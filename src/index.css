@@ -1,1 +1,9 @@
 @layer reset, base, tokens, recipes, utilities;
+
+@layer base {
+	html,
+	body {
+		background: black;
+		overscroll-behavior: none;
+	}
+}
