@@ -15,7 +15,7 @@ export default defineConfig({
 		extend: {
 			tokens: {
 				fonts: {
-					orbitron: { value: '"Orbitron", sans-serif' },
+					michroma: { value: '"Michroma", sans-serif' },
 				},
 				colors: {
 					background: { value: "oklch(0.145 0 0)" },
