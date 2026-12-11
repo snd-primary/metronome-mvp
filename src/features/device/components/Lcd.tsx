@@ -22,6 +22,7 @@ import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
 import { Readout } from "./lcd/Readout";
+import { FocusReadout, ReadoutFocus } from "./lcd/Hybrid";
 
 type Props = {
 	settings: Settings;
@@ -79,6 +80,10 @@ export const Lcd = (props: Props) => {
 				<Score {...props} />
 			) : concept === "readout" ? (
 				<Readout {...props} />
+			) : concept === "readoutFocus" ? (
+				<ReadoutFocus {...props} />
+			) : concept === "focusReadout" ? (
+				<FocusReadout {...props} />
 			) : panel === "sets" ? (
 				<SetsEdit
 					settings={settings}

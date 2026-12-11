@@ -1,5 +1,6 @@
 import { PANEL_ROWS, type ParamId, type Settings } from "../../../metronome/model/params";
 import {
+	MAX_LOOP_BARS,
 	bpmForLoop,
 	formatClock,
 	isBareSets,
@@ -46,3 +47,28 @@ export const SUBDIVISION_NAMES: Record<number, string> = {
 };
 
 export const signed = (v: number) => (v > 0 ? `+${v}` : String(v));
+
+/** 選んでいる値を変えると、何がどうなるか */
+export const consequence = (id: ParamId, props: LcdContentProps): string[] => {
+	const d = derive(props);
+	const { settings } = props;
+	switch (id) {
+		case "bpm":
+			return d.bare ? [] : [`${d.start} → ${d.end ?? "∞"} bpm`, `total ${d.totalText}`];
+		case "playBars":
+		case "restBars":
+			return [`loop ${d.len} bars`, `${MAX_LOOP_BARS - d.len} bars free`];
+		case "loops":
+			return [d.s.loops === 0 ? "until you stop" : `total ${d.totalText}`, `${d.start} → ${d.end ?? "∞"} bpm`];
+		case "bpmStep":
+			return [`${signed(d.s.bpmStep)} bpm each loop`, `${d.start} → ${d.end ?? "∞"} bpm`];
+		case "repeat":
+			return [d.s.repeat ? "back to the start" : "stop after the last loop"];
+		case "subdivision":
+			return [SUBDIVISION_NAMES[settings.subdivision] ?? "", `${settings.subdivision} per beat`];
+		case "beatsPerBar":
+			return [`${settings.beatsPerBar} / 4`];
+		default:
+			return [];
+	}
+};

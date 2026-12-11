@@ -1,9 +1,8 @@
 import { css, cx } from "../../../../../styled-system/css";
 import { PARAMS, type ParamId } from "../../../metronome/model/params";
-import { MAX_LOOP_BARS } from "../../../metronome/model/sets";
 import { SevenSeg } from "../../../../shared/ui/SevenSeg";
 import { useTune } from "../../../../shared/tune/tune";
-import { SUBDIVISION_NAMES, derive, signed } from "./derive";
+import { consequence, derive } from "./derive";
 import { TimeReadout } from "./TimeReadout";
 import { Token } from "./Token";
 import { area, mid, text, tiny } from "./styles";
@@ -18,12 +17,12 @@ export const Focus = (props: LcdContentProps) => {
 	const d = derive(props);
 	return (
 		<div className={cx(area, text, css({ display: "flex", flexDir: "column" }))}>
-			{props.panel ? <Edit {...props} /> : <Run {...props} d={d} />}
+			{props.panel ? <Edit {...props} /> : <FocusRun {...props} d={d} />}
 		</div>
 	);
 };
 
-const Run = (props: LcdContentProps & { d: ReturnType<typeof derive> }) => {
+export const FocusRun = (props: LcdContentProps & { d: ReturnType<typeof derive> }) => {
 	const { d, playback, elapsed, onReset } = props;
 	const setsRunning = !d.bare && d.running;
 	const state = !d.running ? "stopped" : playback.isRest ? "rest" : "playing";
@@ -131,27 +130,4 @@ const Edit = (props: LcdContentProps) => {
 			</div>
 		</>
 	);
-};
-
-/** 選んでいる値を変えると、何がどうなるか */
-const consequence = (id: ParamId, props: LcdContentProps): string[] => {
-	const d = derive(props);
-	const { settings } = props;
-	switch (id) {
-		case "playBars":
-		case "restBars":
-			return [`loop ${d.len} bars`, `${MAX_LOOP_BARS - d.len} bars free`];
-		case "loops":
-			return [d.s.loops === 0 ? "until you stop" : `total ${d.totalText}`, `${d.start} → ${d.end ?? "∞"} bpm`];
-		case "bpmStep":
-			return [`${signed(d.s.bpmStep)} bpm each loop`, `${d.start} → ${d.end ?? "∞"} bpm`];
-		case "repeat":
-			return [d.s.repeat ? "back to the start" : "stop after the last loop"];
-		case "subdivision":
-			return [SUBDIVISION_NAMES[settings.subdivision] ?? "", `${settings.subdivision} per beat`];
-		case "beatsPerBar":
-			return [`${settings.beatsPerBar} / 4`];
-		default:
-			return [];
-	}
 };
