@@ -1,3 +1,4 @@
+import { getTune } from "../../../shared/tune/tune";
 import {
 	clampBpm,
 	isBareSets,
@@ -31,13 +32,13 @@ const LOOKAHEAD_SEC = 0.12;
 const TIMER_MS = 25;
 
 type Sound = { freq: number; gain: number; decay: number };
-const SOUNDS = {
-	accent: { freq: 1760, gain: 1, decay: 0.05 },
-	beat: { freq: 1320, gain: 0.7, decay: 0.04 },
-	sub: { freq: 880, gain: 0.3, decay: 0.03 },
-	// Rest中の専用の音（仮）: 拍頭だけ小さく低く鳴らす
-	rest: { freq: 330, gain: 0.15, decay: 0.03 },
-} satisfies Record<string, Sound>;
+type SoundKind = "accent" | "beat" | "sub" | "rest";
+
+// 音の値は shared/tune（playgroundで調整できる）から毎回読む
+const sound = (kind: SoundKind): Sound => {
+	const t = getTune();
+	return { freq: t[`${kind}Freq`], gain: t[`${kind}Gain`], decay: t[`${kind}Decay`] };
+};
 
 /**
  * Web Audio の先読みスケジューラ。
@@ -196,13 +197,13 @@ export class MetronomeEngine {
 		const isBeat = this.pos.tick % this.subdivision === 0;
 
 		if (isRest) {
-			if (isBeat) this.playSound(SOUNDS.rest, this.nextTime);
+			if (isBeat) this.playSound(sound("rest"), this.nextTime);
 		} else if (this.pos.tick === 0) {
-			this.playSound(SOUNDS.accent, this.nextTime);
+			this.playSound(sound("accent"), this.nextTime);
 		} else if (isBeat) {
-			this.playSound(SOUNDS.beat, this.nextTime);
+			this.playSound(sound("beat"), this.nextTime);
 		} else {
-			this.playSound(SOUNDS.sub, this.nextTime);
+			this.playSound(sound("sub"), this.nextTime);
 		}
 
 		const ev: TickEvent = {
@@ -293,7 +294,7 @@ export class MetronomeEngine {
 		const ctx = this.ctx!;
 		const osc = ctx.createOscillator();
 		const env = ctx.createGain();
-		osc.type = "triangle";
+		osc.type = getTune().wave;
 		osc.frequency.value = sound.freq;
 		env.gain.setValueAtTime(0.0001, time);
 		env.gain.exponentialRampToValueAtTime(sound.gain, time + 0.002);
