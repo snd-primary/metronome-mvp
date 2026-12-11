@@ -3,6 +3,8 @@ import { css } from "../styled-system/css";
 import { useMetronome } from "./features/metronome/hooks/useMetronome";
 import { useTune } from "./shared/tune/tune";
 import { PANEL_ROWS, PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
+import { ArrowKeys } from "./features/device/components/ArrowKeys";
+import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
 import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
 import { Lcd } from "./features/device/components/Lcd";
@@ -49,16 +51,43 @@ const App = () => {
 	};
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
 
+	// 矢印キー（仮）: 選ぶ項目を動かす。キーが開いていなければ sets を開く（グリッドの案は開かずに動ける）
+	const move = (dir: Dir) => {
+		const concept = tune.lcdConcept;
+		let p = panel;
+		if (!p && !navWithoutPanel(concept)) {
+			p = "sets";
+			setPanel(p);
+		}
+		const rows = navRows(concept, p, m.settings);
+		setSelected(moveSelection(rows, selected, dir, p ? PANEL_ROWS[p][0] : null));
+	};
+
 	// キーボード: space = 再生/停止、矢印 = ダイアル、Esc = 選択解除
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.code === "Space") {
 				e.preventDefault();
 				void m.toggle();
-			} else if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+				return;
+			}
+			// 矢印キー（仮）があるときは ← → で選ぶ。4way では ↑ ↓ も選ぶ側になり、値は [ ] / - = で変える
+			const mode = tune.arrowKeys;
+			const nav: Record<string, Dir> =
+				mode === "none"
+					? {}
+					: mode === "lr"
+						? { ArrowLeft: "left", ArrowRight: "right" }
+						: { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+			const up = mode === "4way" ? ["]", "=", "+"] : ["ArrowUp", "ArrowRight", "]", "=", "+"];
+			const down = mode === "4way" ? ["[", "-"] : ["ArrowDown", "ArrowLeft", "[", "-"];
+			if (nav[e.key]) {
+				e.preventDefault();
+				move(nav[e.key]);
+			} else if (up.includes(e.key)) {
 				e.preventDefault();
 				m.turn(active, 1);
-			} else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+			} else if (down.includes(e.key)) {
 				e.preventDefault();
 				m.turn(active, -1);
 			} else if (e.key === "Escape") {
@@ -97,6 +126,7 @@ const App = () => {
 						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 						<PlayButton playing={m.playing} onPress={() => void m.toggle()} />
 						<TapTempoButton onTap={m.tapTempo} />
+						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} />
 						<Indicator
 							beatsPerBar={m.settings.beatsPerBar}
 							subdivision={sub}
