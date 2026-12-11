@@ -3,6 +3,7 @@ import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
 import { TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
+import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
 
 const WAVES: OscillatorType[] = ["triangle", "sine", "square", "sawtooth"];
 
@@ -33,6 +34,7 @@ export const Playground = () => {
 			rest: folder(voice("rest"), { collapsed: true }),
 		}),
 		look: folder({
+			lcdConcept: { value: TUNE.lcdConcept, options: [...LCD_CONCEPTS], label: "lcd concept" },
 			segOffColor: { value: TUNE.segOffColor, label: "7seg off" },
 			segOffDimColor: { value: TUNE.segOffDimColor, label: "7seg off (chip)" },
 			selectColor: { value: TUNE.selectColor, label: "select" },

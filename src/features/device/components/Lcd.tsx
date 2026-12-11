@@ -19,6 +19,9 @@ import {
 import type { Playback } from "../../metronome/hooks/useMetronome";
 import { useTune } from "../../../shared/tune/tune";
 import { SetsEdit } from "./SetsEdit";
+import { Focus } from "./lcd/Focus";
+import { Score } from "./lcd/Score";
+import { Readout } from "./lcd/Readout";
 
 type Props = {
 	settings: Settings;
@@ -43,6 +46,9 @@ const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,2
 export const Lcd = (props: Props) => {
 	const { settings, panel, playback, elapsed, flash } = props;
 	const tune = useTune();
+	const concept = tune.lcdConcept;
+	// 編集中の地: current は SETS のときだけ、ほかの案はどのキーでも
+	const editBg = concept === "current" ? panel === "sets" : panel !== null;
 	const sets = settings.sets;
 	const bare = isBareSets(sets);
 	const showLoop = panel === "sets" || (!bare && panel === null);
@@ -63,11 +69,17 @@ export const Lcd = (props: Props) => {
 			className={css({ position: "absolute", left: 0, top: "204px", w: "386px", h: "251px" })}
 		>
 			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={251} viewBox="0 0 386 251">
-				<path d={LCD_BG} fill={panel === "sets" ? tune.lcdEditBg : "black"} />
+				<path d={LCD_BG} fill={editBg ? tune.lcdEditBg : "black"} />
 				<InsetPath d={LCD_BG} />
 			</svg>
 
-			{panel === "sets" ? (
+			{concept === "focus" ? (
+				<Focus {...props} />
+			) : concept === "score" ? (
+				<Score {...props} />
+			) : concept === "readout" ? (
+				<Readout {...props} />
+			) : panel === "sets" ? (
 				<SetsEdit
 					settings={settings}
 					selected={props.selected}
@@ -112,7 +124,7 @@ export const Lcd = (props: Props) => {
 			</div>
 			)}
 
-			<SetsResult {...props} flash={flash} />
+			{concept === "current" && <SetsResult {...props} flash={flash} />}
 			<ConfigKeys panel={panel} onKey={props.onKey} />
 		</div>
 	);

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { css } from "../styled-system/css";
 import { useMetronome } from "./features/metronome/hooks/useMetronome";
 import { useTune } from "./shared/tune/tune";
-import { PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
+import { PANEL_ROWS, PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
 import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
 import { Lcd } from "./features/device/components/Lcd";
@@ -42,8 +42,10 @@ const App = () => {
 	const accent = selected ? tune.selectColor : "white";
 
 	const onKey = (p: LcdPanel) => {
-		setSelected(null);
-		setPanel((cur) => (cur === p ? null : p));
+		const opening = panel !== p;
+		// current 以外の案では、キーを開いたらすぐ最初の項目をダイアルで変えられるようにする
+		setSelected(opening && tune.lcdConcept !== "current" ? PANEL_ROWS[p][0] : null);
+		setPanel(opening ? p : null);
 	};
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
 
