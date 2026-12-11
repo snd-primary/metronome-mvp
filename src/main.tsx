@@ -1,4 +1,4 @@
-import { StrictMode, Suspense, lazy } from "react";
+import { StrictMode, Suspense, lazy, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
@@ -7,16 +7,27 @@ import App from "./App.tsx";
 const Playground = lazy(() =>
 	import("./playground/Playground").then((m) => ({ default: m.Playground })),
 );
-const isPlayground = window.location.hash === "#playground";
+
+// URL の #playground を付け外ししただけでも、リロードなしで切り替える
+const subscribeHash = (onChange: () => void) => {
+	window.addEventListener("hashchange", onChange);
+	return () => window.removeEventListener("hashchange", onChange);
+};
+const isPlaygroundHash = () => window.location.hash === "#playground";
+
+const Root = () => {
+	const isPlayground = useSyncExternalStore(subscribeHash, isPlaygroundHash);
+	return isPlayground ? (
+		<Suspense fallback={null}>
+			<Playground />
+		</Suspense>
+	) : (
+		<App />
+	);
+};
 
 createRoot(document.getElementById("root")!).render(
 	<StrictMode>
-		{isPlayground ? (
-			<Suspense fallback={null}>
-				<Playground />
-			</Suspense>
-		) : (
-			<App />
-		)}
+		<Root />
 	</StrictMode>,
 );
