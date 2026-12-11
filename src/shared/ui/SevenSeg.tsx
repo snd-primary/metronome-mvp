@@ -1,3 +1,4 @@
+import { useTune } from "../tune/tune";
 // 7セグ表示。形はFigmaの数字SVG（view-bpm）から寸法を取ったもの
 
 const DIGIT_W = 28.49;
@@ -53,9 +54,11 @@ export const SevenSeg = ({
 	value,
 	scale = 1,
 	onColor = "white",
-	offColor = "#272727",
+	offColor,
 	className,
 }: Props) => {
+	const tune = useTune();
+	const off = offColor ?? tune.segOffColor;
 	const chars = [...value];
 	const w = DIGIT_W + (chars.length - 1) * PITCH;
 	return (
@@ -75,7 +78,7 @@ export const SevenSeg = ({
 							<path
 								key={s}
 								d={SEGMENTS[s]}
-								fill={lit.includes(s) ? onColor : offColor}
+								fill={lit.includes(s) ? onColor : off}
 							/>
 						))}
 					</g>

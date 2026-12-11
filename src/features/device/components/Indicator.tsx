@@ -1,6 +1,7 @@
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
+import { useTune } from "../../../shared/tune/tune";
 import { INDICATOR_BG, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
 
 type Props = {
@@ -23,6 +24,7 @@ const cell = css({
 
 // view-indicator: (0,61) 386×154。1小節の中をセルで見せる
 export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => {
+	const tune = useTune();
 	return (
 		<div
 			className={css({ position: "absolute", left: 0, top: "61px", w: "386px", h: "154px" })}
@@ -46,9 +48,8 @@ export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => 
 					display: "flex",
 					alignItems: "center",
 					gap: "6px",
-					transition: "opacity 120ms",
 				})}
-				style={{ opacity: isRest ? 0.35 : 1 }}
+				style={{ opacity: isRest ? tune.restDim : 1, transition: `opacity ${tune.restFadeMs}ms` }}
 			>
 				{Array.from({ length: beatsPerBar }, (_, b) => (
 					<div key={b} className={css({ display: "contents" })}>
