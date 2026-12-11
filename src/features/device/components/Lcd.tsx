@@ -11,14 +11,14 @@ import {
 } from "../../metronome/model/params";
 import {
 	MAX_LOOP_BARS,
-	bpmForLoop,
 	clampBpm,
 	formatClock,
 	isBareSets,
 	loopLength,
-	totalSeconds,
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
+import { useTune } from "../../../shared/tune/tune";
+import { SetsEdit } from "./SetsEdit";
 
 type Props = {
 	settings: Settings;
@@ -38,9 +38,10 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
-// control-lcd: (0,225.5) 386×213.5
+// control-lcd: (0,204) 386×251
 export const Lcd = (props: Props) => {
 	const { settings, panel, playback, elapsed, flash } = props;
+	const tune = useTune();
 	const sets = settings.sets;
 	const bare = isBareSets(sets);
 	const showLoop = panel === "sets" || (!bare && panel === null);
@@ -58,13 +59,21 @@ export const Lcd = (props: Props) => {
 
 	return (
 		<div
-			className={css({ position: "absolute", left: 0, top: "225.5px", w: "386px", h: "213.5px" })}
+			className={css({ position: "absolute", left: 0, top: "204px", w: "386px", h: "251px" })}
 		>
-			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={214} viewBox="0 0 386 214">
-				<path d={LCD_BG} fill="black" />
+			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={251} viewBox="0 0 386 251">
+				<path d={LCD_BG} fill={panel === "sets" ? tune.lcdEditBg : "black"} />
 				<InsetPath d={LCD_BG} />
 			</svg>
 
+			{panel === "sets" ? (
+				<SetsEdit
+					settings={settings}
+					selected={props.selected}
+					onSelect={props.onSelect}
+					startBpm={playback.started ? props.startBpm : settings.bpm}
+				/>
+			) : (
 			<div
 				className={css({
 					position: "absolute",
@@ -99,6 +108,7 @@ export const Lcd = (props: Props) => {
 				{showLoop && <LoopTimeline {...props} />}
 				{panel && <Rows {...props} panel={panel} />}
 			</div>
+			)}
 
 			<SetsResult {...props} flash={flash} />
 			<ConfigKeys panel={panel} onKey={props.onKey} />
@@ -279,20 +289,13 @@ const Rows = ({
 	);
 };
 
-// キーの上の小さな読み出し: 編集中は合計時間とBPM範囲、再生中は次のBPM
-const SetsResult = ({ settings, panel, playback, startBpm }: Props) => {
+// キーの上の小さな読み出し: 再生中は次のBPM
+const SetsResult = ({ settings, panel, playback }: Props) => {
 	const s = settings.sets;
-	const start = playback.started ? startBpm : settings.bpm;
 	const items: { text: string; strong?: boolean }[] = [];
 
-	if (panel === "sets") {
-		const total = totalSeconds(start, s, settings.beatsPerBar);
-		if (total !== null) items.push({ text: `total ${formatClock(total)}` });
-		if (s.bpmStep !== 0) {
-			const last = s.loops > 0 ? bpmForLoop(start, s, s.loops - 1) : null;
-			items.push({ text: last === null ? `bpm ${start} → ∞` : `bpm ${start} → ${last}` });
-		}
-	} else if (panel === null && s.bpmStep !== 0 && playback.started) {
+	// SETS 編集中は SetsEdit の右の列に出す
+	if (panel === null && s.bpmStep !== 0 && playback.started) {
 		const finite = s.loops > 0;
 		const isLast = finite && playback.pos.loop >= s.loops - 1;
 		if (!isLast) {
@@ -306,7 +309,7 @@ const SetsResult = ({ settings, panel, playback, startBpm }: Props) => {
 		<div
 			className={cx(
 				text,
-				css({ position: "absolute", left: "200px", top: "158px", display: "flex", gap: "8px", fontSize: "7px", letterSpacing: "0.7px" }),
+				css({ position: "absolute", left: "200px", top: "186px", display: "flex", gap: "8px", fontSize: "7px", letterSpacing: "0.7px" }),
 			)}
 		>
 			{items.map((it) => (
@@ -318,10 +321,11 @@ const SetsResult = ({ settings, panel, playback, startBpm }: Props) => {
 	);
 };
 
-const KEYS: { id: LcdPanel; left: number; w: number; radius: string }[] = [
-	{ id: "note", left: 0, w: 50, radius: "6px 6px 6px 15px" },
-	{ id: "meter", left: 56, w: 60, radius: "6px" },
-	{ id: "sets", left: 122, w: 50, radius: "6px 6px 14px 6px" },
+// config-btns: (196,201) 183×42, gap 4。meter だけ固定幅
+const KEYS: { id: LcdPanel; w?: number; radius: string }[] = [
+	{ id: "note", radius: "6.207px 6.207px 6.207px 27px" },
+	{ id: "meter", w: 66, radius: "6.207px" },
+	{ id: "sets", radius: "6.207px 6.207px 29px 6.207px" },
 ];
 
 const ConfigKeys = ({
@@ -331,7 +335,7 @@ const ConfigKeys = ({
 	panel: LcdPanel | null;
 	onKey: (p: LcdPanel) => void;
 }) => (
-	<div className={css({ position: "absolute", left: "200px", top: "173.5px", w: "172px", h: "29px" })}>
+	<div className={css({ position: "absolute", left: "196px", top: "201px", w: "183px", h: "42px", display: "flex", gap: "4px" })}>
 		{KEYS.map((k) => {
 			const on = panel === k.id;
 			return (
@@ -342,21 +346,18 @@ const ConfigKeys = ({
 					className={cx(
 						text,
 						css({
-							position: "absolute",
-							top: 0,
-							h: "29px",
+							h: "full",
 							display: "flex",
 							alignItems: "center",
 							justifyContent: "center",
-							border: "0.5px solid white",
-							fontSize: "10px",
-							letterSpacing: "1px",
+							border: "0.517px solid white",
+							fontSize: "11px",
+							letterSpacing: "1.1px",
 							cursor: "pointer",
 						}),
 					)}
 					style={{
-						left: k.left,
-						width: k.w,
+						flex: k.w ? `0 0 ${k.w}px` : "1 0 0",
 						borderRadius: k.radius,
 						background: on ? "white" : "black",
 						color: on ? "black" : "white",

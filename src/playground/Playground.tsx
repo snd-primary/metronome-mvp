@@ -33,6 +33,9 @@ export const Playground = () => {
 		}),
 		look: folder({
 			segOffColor: { value: TUNE.segOffColor, label: "7seg off" },
+			segOffDimColor: { value: TUNE.segOffDimColor, label: "7seg off (chip)" },
+			selectColor: { value: TUNE.selectColor, label: "select" },
+			lcdEditBg: { value: TUNE.lcdEditBg, label: "lcd edit bg" },
 			restDim: { value: TUNE.restDim, min: 0, max: 1, step: 0.05, label: "rest dim" },
 			restFadeMs: { value: TUNE.restFadeMs, min: 0, max: 600, step: 10, label: "rest fade ms" },
 		}),

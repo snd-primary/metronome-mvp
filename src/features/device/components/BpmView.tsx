@@ -1,22 +1,42 @@
 import { css } from "../../../../styled-system/css";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
 
-// view-bpm: (0,389)。7セグは選択中の値、右下のラベルはその単位（通常は bpm）
-export const BpmView = ({ value, unit }: { value: string; unit: string }) => (
-	<div className={css({ position: "absolute", left: 0, top: "389px", h: "63px" })}>
-		<SevenSeg value={value} className={css({ position: "absolute", left: "4px", top: "4px" })} />
+// view-bpm: (-4.19,392)。7セグは選択中の値、右下のラベルはその単位（通常は bpm）
+// 7セグの高さ 62.827 / 54.79
+const SEG_SCALE = 1.1467;
+
+export const BpmView = ({
+	value,
+	unit,
+	color = "white",
+}: {
+	value: string;
+	unit: string;
+	/** 値を選んでいるときは選択色 */
+	color?: string;
+}) => (
+	<div
+		className={css({
+			position: "absolute",
+			left: "-4.19px",
+			top: "392px",
+			display: "flex",
+			alignItems: "flex-end",
+			gap: "6.88px",
+		})}
+	>
+		<div className={css({ p: "4.586px", display: "flex" })}>
+			<SevenSeg value={value} scale={SEG_SCALE} onColor={color} />
+		</div>
 		<p
 			className={css({
-				position: "absolute",
-				left: "113px",
-				top: "43px",
 				fontFamily: "michroma",
-				fontSize: "17px",
-				letterSpacing: "0.68px",
-				color: "white",
+				fontSize: "20.639px",
+				letterSpacing: "2.0639px",
 				whiteSpace: "nowrap",
 				lineHeight: "normal",
 			})}
+			style={{ color }}
 		>
 			{unit}
 		</p>

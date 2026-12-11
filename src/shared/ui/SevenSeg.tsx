@@ -4,6 +4,9 @@ import { useTune } from "../tune/tune";
 const DIGIT_W = 28.49;
 const DIGIT_H = 54.79;
 const PITCH = 33.424;
+/** ":" は桁より細い送り幅で、点を2つ打つ */
+const COLON_ADV = 14;
+const COLON_DOT = 4;
 
 const h = (y: number) =>
 	`M4.383 ${y}L7.537 ${y - 3.153}H20.961L24.109 ${y}L20.961 ${y + 3.148}H7.537Z`;
@@ -60,7 +63,15 @@ export const SevenSeg = ({
 	const tune = useTune();
 	const off = offColor ?? tune.segOffColor;
 	const chars = [...value];
-	const w = DIGIT_W + (chars.length - 1) * PITCH;
+	// 各文字の左端。":" は細い送り幅
+	const xs: number[] = [];
+	let x = 0;
+	for (const ch of chars) {
+		xs.push(x);
+		x += ch === ":" ? COLON_ADV : PITCH;
+	}
+	const last = chars.at(-1);
+	const w = x - (last === ":" ? COLON_ADV : PITCH) + (last === ":" ? COLON_ADV : DIGIT_W);
 	return (
 		<svg
 			className={className}
@@ -71,9 +82,18 @@ export const SevenSeg = ({
 			aria-label={value.trim()}
 		>
 			{chars.map((ch, i) => {
+				if (ch === ":") {
+					const cx = xs[i] + (COLON_ADV - PITCH + DIGIT_W) / 2 - COLON_DOT / 2;
+					return (
+						<g key={i} fill={onColor}>
+							<rect x={cx} y={DIGIT_H * 0.3 - COLON_DOT / 2} width={COLON_DOT} height={COLON_DOT} />
+							<rect x={cx} y={DIGIT_H * 0.7 - COLON_DOT / 2} width={COLON_DOT} height={COLON_DOT} />
+						</g>
+					);
+				}
 				const lit = GLYPHS[ch] ?? "";
 				return (
-					<g key={i} transform={`translate(${i * PITCH} 0)`}>
+					<g key={i} transform={`translate(${xs[i]} 0)`}>
 						{ALL.map((s) => (
 							<path
 								key={s}

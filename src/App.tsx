@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { css } from "../styled-system/css";
 import { useMetronome } from "./features/metronome/hooks/useMetronome";
+import { useTune } from "./shared/tune/tune";
 import { PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
 import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
@@ -30,12 +31,15 @@ const useFitScale = () => {
 const App = () => {
 	const m = useMetronome();
 	const scale = useFitScale();
+	const tune = useTune();
 	const [panel, setPanel] = useState<LcdPanel | null>(null);
 	const [selected, setSelected] = useState<ParamId | null>(null);
 
 	// 何も選んでいないときはダイアル = BPM
 	const active: ParamId = selected ?? "bpm";
 	const param = PARAMS[active];
+	// 値を選んでいるあいだは 7セグ・単位・ダイアルの指針を選択色にする
+	const accent = selected ? tune.selectColor : "white";
 
 	const onKey = (p: LcdPanel) => {
 		setSelected(null);
@@ -87,7 +91,7 @@ const App = () => {
 				>
 					{/* root: 386×858 */}
 					<div className={css({ position: "relative", w: "386px", h: "858px", overflow: "hidden" })}>
-						<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} />
+						<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
 						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 						<PlayButton playing={m.playing} onPress={() => void m.toggle()} />
 						<TapTempoButton onTap={m.tapTempo} />
@@ -97,7 +101,7 @@ const App = () => {
 							tick={m.playback.started ? pos.tick : -1}
 							isRest={m.playback.isRest}
 						/>
-						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} />
+						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
 						<Lcd
 							settings={m.settings}
 							panel={panel}

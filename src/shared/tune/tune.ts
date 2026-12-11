@@ -23,6 +23,9 @@ export const TUNE = {
 
 	// --- 見た目 ---
 	segOffColor: "#272727", // 7セグの消灯セグメント
+	segOffDimColor: "#181818", // SETS 編集のチップ内の7セグの消灯セグメント
+	selectColor: "#f6ff75", // 選択中の値（ブロック・7セグ・ダイアルの指針）
+	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };

@@ -22,12 +22,12 @@ const cell = css({
 	rounded: "2px",
 });
 
-// view-indicator: (0,61) 386×154。1小節の中をセルで見せる
+// view-indicator: (0,45) 386×154。1小節の中をセルで見せる
 export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => {
 	const tune = useTune();
 	return (
 		<div
-			className={css({ position: "absolute", left: 0, top: "61px", w: "386px", h: "154px" })}
+			className={css({ position: "absolute", left: 0, top: "45px", w: "386px", h: "154px" })}
 		>
 			<svg
 				className={css({ position: "absolute", left: 0, top: "1.4px" })}

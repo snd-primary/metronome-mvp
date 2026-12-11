@@ -6,7 +6,7 @@ import { InsetPath } from "../../../shared/ui/InsetPath";
 
 // ダイアルの中心（root座標）と描画範囲
 const CX = 56;
-const CY = 659;
+const CY = 672;
 const R = 187;
 
 const MINOR_TICKS = Array.from({ length: 120 }, (_, i) => i * 3);
@@ -24,6 +24,8 @@ type Props = {
 	/** 1カウントあたりの回転量（度） */
 	detentDeg: number;
 	onStep: (delta: number) => void;
+	/** 指針と大きい目盛りの色（値を選んでいるときは選択色） */
+	color?: string;
 };
 
 const angleOf = (el: Element, x: number, y: number) => {
@@ -31,7 +33,7 @@ const angleOf = (el: Element, x: number, y: number) => {
 	return (Math.atan2(y - (r.top + r.height / 2), x - (r.left + r.width / 2)) * 180) / Math.PI;
 };
 
-export const Dial = ({ detentDeg, onStep }: Props) => {
+export const Dial = ({ detentDeg, onStep, color = "white" }: Props) => {
 	const rotor = useRef<SVGGElement>(null);
 	const drag = useRef<{ last: number; acc: number } | null>(null);
 	const rotation = useRef(0);
@@ -101,17 +103,17 @@ export const Dial = ({ detentDeg, onStep }: Props) => {
 					<circle cx={R} cy={R} r={171.1} stroke="white" strokeWidth={0.8} fill="none" />
 					<circle cx={R} cy={R} r={147.1} stroke="white" strokeWidth={0.8} fill="none" />
 					<path d={MINOR_PATH} stroke="white" strokeWidth={0.3} />
-					<path d={MAJOR_PATH} stroke="white" strokeWidth={0.8} />
+					<path d={MAJOR_PATH} stroke={color} strokeWidth={0.8} />
 				</g>
 			</svg>
 			<svg
 				className={css({ position: "absolute", pointerEvents: "none" })}
-				style={{ left: CX - 8, top: 457 }}
+				style={{ left: CX - 8, top: 470 }}
 				width={16}
 				height={14}
 				viewBox="0 0 16 14"
 			>
-				<InsetPath d={DIAL_POINTER} />
+				<InsetPath d={DIAL_POINTER} stroke={color} />
 			</svg>
 		</>
 	);
