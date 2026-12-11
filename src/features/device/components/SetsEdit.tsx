@@ -24,6 +24,8 @@ type Props = {
 	settings: Settings;
 	selected: ParamId | null;
 	onSelect: (id: ParamId) => void;
+	/** 値を delta だけ動かす（空き枠のタップで1小節足す） */
+	onTurn: (id: ParamId, delta: number) => void;
 	/** 再生中は再生を始めたときのBPM */
 	startBpm: number;
 };
@@ -43,7 +45,7 @@ const CHIP_SEG = 28 / 54.79;
 const MINI_SEG = 14.982 / 54.79;
 const TOTAL_SEG = 19.277 / 54.79;
 
-export const SetsEdit = ({ settings, selected, onSelect, startBpm }: Props) => {
+export const SetsEdit = ({ settings, selected, onSelect, onTurn, startBpm }: Props) => {
 	const tune = useTune();
 	const s = settings.sets;
 	const len = loopLength(s);
@@ -58,6 +60,12 @@ export const SetsEdit = ({ settings, selected, onSelect, startBpm }: Props) => {
 	const end = s.loops > 0 ? bpmForLoop(startBpm, s, s.loops - 1) : null;
 	const total = totalSeconds(startBpm, s, settings.beatsPerBar);
 	const sel = (id: ParamId) => selected === id;
+	// 空き枠のタップ: rest を選んでいれば rest、それ以外は play に1小節足す
+	const addTarget: ParamId = selected === "restBars" ? "restBars" : "playBars";
+	const onAdd = () => {
+		onTurn(addTarget, 1);
+		if (selected !== addTarget) onSelect(addTarget);
+	};
 
 	return (
 		<div
@@ -103,7 +111,8 @@ export const SetsEdit = ({ settings, selected, onSelect, startBpm }: Props) => {
 				{free > 0 && (
 					<button
 						type="button"
-						onClick={() => onSelect("playBars")}
+						onClick={onAdd}
+						title={`${addTarget === "restBars" ? "rest" : "play"} に1小節足す`}
 						className={cx(
 							reset,
 							css({
@@ -134,6 +143,7 @@ export const SetsEdit = ({ settings, selected, onSelect, startBpm }: Props) => {
 						key={id}
 						label={PARAMS[id].label}
 						value={PARAMS[id].seg(PARAMS[id].get(settings))}
+						text={PARAMS[id].format(PARAMS[id].get(settings))}
 						selected={sel(id)}
 						onClick={() => onSelect(id)}
 					/>
@@ -219,7 +229,7 @@ const PlayBlock = ({
 			style={{ background: selected ? color : "white" }}
 		>
 			<span className={css({ fontSize: "12px" })}>{bars}</span>
-			<span className={css({ fontSize: "10px", letterSpacing: "1px" })}>bars</span>
+			{width >= 40 && <span className={css({ fontSize: "10px", letterSpacing: "1px" })}>bars</span>}
 		</div>
 	</button>
 );
@@ -280,17 +290,20 @@ const RestBlock = ({
 				justifyContent: "center",
 				gap: "1px",
 			})}
-			style={{ width: Math.min(36, width - 8) }}
+			style={{ width: Math.max(0, Math.min(36, width - 8)), paddingInline: width < 40 ? 0 : 3 }}
 		>
 			<span className={css({ fontSize: "12px" })} style={{ color: selected ? color : "white" }}>
 				{bars}
 			</span>
-			<span
-				className={css({ fontSize: "10px", letterSpacing: "1px" })}
-				style={{ color: selected ? color : "rgba(255,255,255,0.8)" }}
-			>
-				rest
-			</span>
+			{/* 1小節ぶんの幅では入らないので数だけ */}
+			{width >= 40 && (
+				<span
+					className={css({ fontSize: "10px", letterSpacing: "1px" })}
+					style={{ color: selected ? color : "rgba(255,255,255,0.8)" }}
+				>
+					rest
+				</span>
+			)}
 		</div>
 	</button>
 );
@@ -298,34 +311,54 @@ const RestBlock = ({
 const Chip = ({
 	label,
 	value,
+	text: textValue,
 	selected,
 	onClick,
 }: {
 	label: string;
+	/** 7セグ用（3桁） */
 	value: string;
+	/** 文字で出すとき用 */
+	text: string;
 	selected: boolean;
 	onClick: () => void;
 }) => {
 	const tune = useTune();
+	const style = tune.setsChipStyle;
+	const on = selected ? tune.selectColor : "#f2f2ef";
+	const hierarchy = style === "hierarchy";
+	// noBox / text は黒い箱を描かない（並びが詰まらないよう余白は残す）
+	const boxed = style !== "noBox" && style !== "text";
 	return (
 		<button
 			type="button"
 			onClick={onClick}
-			className={cx(reset, css({ display: "flex", flexDir: "column", gap: "10px", alignItems: "center" }))}
+			className={cx(reset, css({ display: "flex", flexDir: "column", alignItems: "center" }))}
+			style={{ gap: hierarchy ? 3 : 10 }}
 		>
 			<span
-				className={css({ fontSize: "12px", letterSpacing: "0.96px" })}
-				style={{ color: selected ? tune.selectColor : "white" }}
+				style={
+					hierarchy
+						? { fontSize: 8, letterSpacing: 0.8, color: selected ? tune.selectColor : "rgba(255,255,255,0.55)" }
+						: { fontSize: 12, letterSpacing: 0.96, color: selected ? tune.selectColor : "white" }
+				}
 			>
 				{label}
 			</span>
-			<span className={css({ bg: "black", px: "8px", py: "4px", rounded: "7px", display: "flex" })}>
-				<SevenSeg
-					value={value}
-					scale={CHIP_SEG}
-					onColor={selected ? tune.selectColor : "#f2f2ef"}
-					offColor={tune.segOffDimColor}
-				/>
+			<span
+				className={css({ display: "flex", alignItems: "center", justifyContent: "center" })}
+				style={{ padding: "4px 8px", borderRadius: 7, background: boxed ? "black" : "transparent" }}
+			>
+				{style === "text" ? (
+					<span style={{ fontSize: 20, letterSpacing: 1, color: on, lineHeight: "28px" }}>{textValue}</span>
+				) : (
+					<SevenSeg
+						value={value}
+						scale={hierarchy ? 31 / 54.79 : CHIP_SEG}
+						onColor={on}
+						offColor={style === "noGhost" ? "transparent" : boxed ? tune.segOffDimColor : undefined}
+					/>
+				)}
 			</span>
 		</button>
 	);

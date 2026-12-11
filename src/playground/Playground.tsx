@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
 import { TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { CHIP_STYLES } from "../features/device/components/chipStyles";
 
 const WAVES: OscillatorType[] = ["triangle", "sine", "square", "sawtooth"];
 
@@ -36,6 +37,7 @@ export const Playground = () => {
 			segOffDimColor: { value: TUNE.segOffDimColor, label: "7seg off (chip)" },
 			selectColor: { value: TUNE.selectColor, label: "select" },
 			lcdEditBg: { value: TUNE.lcdEditBg, label: "lcd edit bg" },
+			setsChipStyle: { value: TUNE.setsChipStyle, options: [...CHIP_STYLES], label: "sets chip" },
 			restDim: { value: TUNE.restDim, min: 0, max: 1, step: 0.05, label: "rest dim" },
 			restFadeMs: { value: TUNE.restFadeMs, min: 0, max: 600, step: 10, label: "rest fade ms" },
 		}),

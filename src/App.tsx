@@ -112,6 +112,7 @@ const App = () => {
 							flash={flash}
 							onKey={onKey}
 							onSelect={onSelect}
+							onTurn={m.turn}
 							onReset={m.reset}
 						/>
 					</div>

@@ -31,6 +31,7 @@ type Props = {
 	flash: boolean;
 	onKey: (panel: LcdPanel) => void;
 	onSelect: (id: ParamId) => void;
+	onTurn: (id: ParamId, delta: number) => void;
 	onReset: () => void;
 };
 
@@ -71,6 +72,7 @@ export const Lcd = (props: Props) => {
 					settings={settings}
 					selected={props.selected}
 					onSelect={props.onSelect}
+					onTurn={props.onTurn}
 					startBpm={playback.started ? props.startBpm : settings.bpm}
 				/>
 			) : (
