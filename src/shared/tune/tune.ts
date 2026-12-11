@@ -29,8 +29,8 @@ export const TUNE = {
 	segOffDimColor: "#181818", // SETS 編集のチップ内の7セグの消灯セグメント
 	selectColor: "#f6ff75", // 選択中の値（ブロック・7セグ・ダイアルの指針）
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
-	arrowKeys: "none" as ArrowMode, // LCD 操作用の矢印キー（仮）: none / lr / 4way
-	lcdConcept: "current" as LcdConcept, // LCD の中身の案（候補は lcd/types.ts）
+	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
+	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード

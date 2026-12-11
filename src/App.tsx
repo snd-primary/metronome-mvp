@@ -71,16 +71,11 @@ const App = () => {
 				void m.toggle();
 				return;
 			}
-			// 矢印キー（仮）があるときは ← → で選ぶ。4way では ↑ ↓ も選ぶ側になり、値は [ ] / - = で変える
-			const mode = tune.arrowKeys;
-			const nav: Record<string, Dir> =
-				mode === "none"
-					? {}
-					: mode === "lr"
-						? { ArrowLeft: "left", ArrowRight: "right" }
-						: { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
-			const up = mode === "4way" ? ["]", "=", "+"] : ["ArrowUp", "ArrowRight", "]", "=", "+"];
-			const down = mode === "4way" ? ["[", "-"] : ["ArrowDown", "ArrowLeft", "[", "-"];
+			// ◀ ▶ キーがあるときは ← → で選び、↑ ↓ で値を変える（none のときは矢印すべてが値）
+			const lr = tune.arrowKeys === "lr";
+			const nav: Record<string, Dir> = lr ? { ArrowLeft: "left", ArrowRight: "right" } : {};
+			const up = lr ? ["ArrowUp", "]", "=", "+"] : ["ArrowUp", "ArrowRight", "]", "=", "+"];
+			const down = lr ? ["ArrowDown", "[", "-"] : ["ArrowDown", "ArrowLeft", "[", "-"];
 			if (nav[e.key]) {
 				e.preventDefault();
 				move(nav[e.key]);

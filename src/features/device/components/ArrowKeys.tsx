@@ -14,13 +14,6 @@ const KEYS: Record<Exclude<ArrowMode, "none">, Key[]> = {
 		{ id: "left", label: "◀" },
 		{ id: "right", label: "▶" },
 	],
-	"4way": [
-		{ id: "back", label: "back" },
-		{ id: "left", label: "◀" },
-		{ id: "up", label: "▲" },
-		{ id: "down", label: "▼" },
-		{ id: "right", label: "▶" },
-	],
 };
 
 /** LCD 操作用の物理キー（仮）。形は note / meter / sets キーに合わせる */

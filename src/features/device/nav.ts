@@ -2,13 +2,13 @@ import { PANEL_ROWS, type LcdPanel, type ParamId, type Settings } from "../metro
 import type { LcdConcept } from "./components/lcd/types";
 
 /**
- * 矢印キーでの選択の移動（LCD の外に置く仮の ◀ ▶ / ▲ ▼ キー）。
- * ◀ ▶ = 同じ行の前後の項目、▲ ▼ = 上下の行。ダイアルは選んだ値を変える。
+ * 矢印キーでの選択の移動（LCD の外に置く ◀ ▶ キー。位置は仮置き）。
+ * ◀ ▶ = 前後の項目（行をまたいで順に送る）。ダイアルは選んだ値を変える。
  */
 
-export const ARROW_MODES = ["none", "lr", "4way"] as const;
+export const ARROW_MODES = ["none", "lr"] as const;
 export type ArrowMode = (typeof ARROW_MODES)[number];
-export type Dir = "left" | "right" | "up" | "down";
+export type Dir = "left" | "right";
 
 /** 回数∞のときは repeat を飛ばす */
 const withoutRepeat = (rows: ParamId[][], s: Settings) =>
@@ -65,13 +65,9 @@ export const moveSelection = (
 	});
 	if (r < 0) return first && rows.some((row) => row.includes(first)) ? first : rows[0][0];
 
-	if (dir === "left" || dir === "right") {
-		// 行をまたいで前後に送る
-		const flat = rows.flat();
-		const i = flat.indexOf(rows[r][c]);
-		const j = Math.min(flat.length - 1, Math.max(0, i + (dir === "right" ? 1 : -1)));
-		return flat[j];
-	}
-	const nr = Math.min(rows.length - 1, Math.max(0, r + (dir === "down" ? 1 : -1)));
-	return rows[nr][Math.min(c, rows[nr].length - 1)];
+	// 行をまたいで前後に送る。端で止まる
+	const flat = rows.flat();
+	const i = flat.indexOf(rows[r][c]);
+	const j = Math.min(flat.length - 1, Math.max(0, i + (dir === "right" ? 1 : -1)));
+	return flat[j];
 };
