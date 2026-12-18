@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
+import { useTune, type BareLcd } from "../../../shared/tune/tune";
 import { LCD_BG } from "../assets/shapes";
 import {
 	PANEL_ROWS,
@@ -44,7 +45,10 @@ export const Lcd = (props: Props) => {
 	const sets = settings.sets;
 	const bare = isBareSets(sets);
 	const showLoop = panel === "sets" || (!bare && panel === null);
+	const bareLcd = useTune().bareLcd;
 	const bigTime = panel === null && bare;
+	// 素の状態の比較案（now = 現状のまま下で描く）
+	const variant: BareLcd | null = bigTime && bareLcd !== "now" ? bareLcd : null;
 	const barNo = playback.started ? playback.pos.bar + 1 : 0;
 
 	let center = "";
@@ -65,6 +69,8 @@ export const Lcd = (props: Props) => {
 				<InsetPath d={LCD_BG} />
 			</svg>
 
+			{variant && <BareView {...props} variant={variant} />}
+
 			<div
 				className={css({
 					position: "absolute",
@@ -75,6 +81,7 @@ export const Lcd = (props: Props) => {
 					flexDir: "column",
 					gap: "5px",
 				})}
+				style={variant ? { display: "none" } : undefined}
 			>
 				{/* header: bar / 中央の読み出し / time */}
 				<div className={cx(text, css({ display: "flex", alignItems: "baseline", justifyContent: "space-between", h: "14px" }))}>
@@ -111,10 +118,14 @@ const TimeReadout = ({
 	elapsed,
 	onReset,
 	big = false,
+	valueClass,
+	label = true,
 }: {
 	elapsed: number;
 	onReset: () => void;
 	big?: boolean;
+	valueClass?: string;
+	label?: boolean;
 }) => {
 	const timer = useRef<number | null>(null);
 	const cancel = () => {
@@ -136,12 +147,129 @@ const TimeReadout = ({
 			onPointerLeave={cancel}
 			onPointerCancel={cancel}
 		>
-			<span className={small}>time</span>
+			{label && <span className={small}>time</span>}
 			<span
-				className={big ? css({ fontSize: "34px", letterSpacing: "2px", color: "white" }) : mid}
+				className={valueClass ?? (big ? css({ fontSize: "34px", letterSpacing: "2px", color: "white" }) : mid)}
 			>
 				{formatClock(elapsed)}
 			</span>
+		</div>
+	);
+};
+
+// ---- 素の状態（SETSなし）の比較案 ----
+// 共通: 左上 x14 / 上 y11 / 幅358。本文に使えるのはLCDの左下の切り欠き（y≒150）まで
+
+const huge = css({ fontSize: "40px", letterSpacing: "2px", color: "white", lineHeight: "1" });
+const big = css({ fontSize: "34px", letterSpacing: "2px", color: "white", lineHeight: "1" });
+
+/** 4小節ひとまとまりで見せる（素の状態の既定 play=4） */
+const PHRASE = 4;
+
+const BarReadout = ({ value }: { value: number }) => (
+	<div className={css({ display: "flex", gap: "4px", alignItems: "baseline" })}>
+		<span className={small}>bar</span>
+		<span className={mid}>{value}</span>
+	</div>
+);
+
+const BareView = ({
+	settings,
+	playback,
+	elapsed,
+	flash,
+	onReset,
+	variant,
+}: Props & { variant: Exclude<BareLcd, "now"> }) => {
+	const started = playback.started;
+	const barNo = started ? playback.pos.bar + 1 : 0;
+	const frame = css({ position: "absolute", left: "14px", top: "11px", w: "358px", h: "136px" });
+	const header = cx(
+		text,
+		css({ display: "flex", alignItems: "baseline", justifyContent: "space-between", h: "14px" }),
+	);
+
+	// a 配置: 主役（時間）は変えず、LCDの真ん中に置いて小節をその下に添える
+	if (variant === "a") {
+		return (
+			<div className={cx(frame, text, css({ display: "flex", flexDir: "column", alignItems: "center", justifyContent: "center", gap: "10px" }))}>
+				<TimeReadout elapsed={elapsed} onReset={onReset} valueClass={huge} label={false} />
+				<div className={css({ display: "flex", gap: "14px", alignItems: "baseline" })}>
+					<span className={small}>time</span>
+					<span className={css({ w: "0.5px", h: "8px", bg: "rgba(255,255,255,0.3)" })} />
+					<BarReadout value={barNo} />
+				</div>
+			</div>
+		);
+	}
+
+	// b 主役: 小節数を大きく、時間はSETS中と同じ右上の小さい表示に
+	if (variant === "b") {
+		return (
+			<div className={cx(frame, css({ display: "flex", flexDir: "column" }))}>
+				<div className={header}>
+					<span />
+					<TimeReadout elapsed={elapsed} onReset={onReset} />
+				</div>
+				<div className={cx(text, css({ display: "flex", alignItems: "baseline", gap: "8px", pt: "22px", pl: "4px" }))}>
+					<span className={small}>bar</span>
+					<span className={css({ fontSize: "52px", letterSpacing: "2px", color: "white", lineHeight: "1" })}>
+						{barNo}
+					</span>
+				</div>
+			</div>
+		);
+	}
+
+	// c 情報: 現状の配置のまま、空いている左側に「いま何で鳴っているか」を出す
+	if (variant === "c") {
+		const lines: [string, string][] = [
+			["meter", `${settings.beatsPerBar} / 4`],
+			["note", `${settings.subdivision} / beat`],
+			["sets", "off"],
+		];
+		return (
+			<div className={frame}>
+				<div className={header}>
+					<BarReadout value={barNo} />
+					<span />
+				</div>
+				<div className={css({ display: "flex", justifyContent: "space-between", alignItems: "flex-end", pt: "18px", px: "4px" })}>
+					<div className={cx(text, css({ display: "grid", gridTemplateColumns: "auto auto", columnGap: "10px", rowGap: "5px", alignItems: "baseline" }))}>
+						{lines.map(([k, v]) => (
+							<div key={k} className={css({ display: "contents" })}>
+								<span className={small}>{k}</span>
+								<span className={mid}>{v}</span>
+							</div>
+						))}
+					</div>
+					<TimeReadout elapsed={elapsed} onReset={onReset} valueClass={big} />
+				</div>
+			</div>
+		);
+	}
+
+	// d 骨格: SETS中と同じ並び（ヘッダー＋セル列）。セルは4小節ひとまとまりで回る
+	const cur = started ? playback.pos.bar % PHRASE : -1;
+	return (
+		<div className={cx(frame, css({ display: "flex", flexDir: "column", gap: "5px" }))}>
+			<div className={cx(header)}>
+				<BarReadout value={barNo} />
+				<span className={small}>free</span>
+				<TimeReadout elapsed={elapsed} onReset={onReset} />
+			</div>
+			<div className={css({ display: "flex", gap: "2px", w: "full" })}>
+				{Array.from({ length: PHRASE }, (_, i) => {
+					const on = i < cur || (i === cur && flash);
+					return (
+						<div
+							key={i}
+							className={css({ flex: "1 1 0", h: "14px", rounded: "2px", border: "0.5px solid white" })}
+							style={{ background: on ? "white" : "transparent" }}
+						/>
+					);
+				})}
+			</div>
 		</div>
 	);
 };

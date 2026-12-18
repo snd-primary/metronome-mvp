@@ -25,7 +25,17 @@ export const TUNE = {
 	segOffColor: "#272727", // 7セグの消灯セグメント
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
+
+	// --- 案の切り替え（比較用） ---
+	bareLcd: "now" as BareLcd, // SETSなし（素の状態）のLCDの中身
 };
+
+/**
+ * 素の状態のLCD案。2026-12-18 比較中
+ * now = 現状 / a = 配置 / b = 主役 / c = 情報 / d = 骨格
+ */
+export const BARE_LCD_OPTIONS = ["now", "a", "b", "c", "d"] as const;
+export type BareLcd = (typeof BARE_LCD_OPTIONS)[number];
 
 export type Tune = typeof TUNE;
 

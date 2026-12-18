@@ -1,7 +1,13 @@
 import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
-import { TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { BARE_LCD_OPTIONS, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+
+// ?bare=a#playground のように開くと、その案から始まる
+const initialBare = () => {
+	const q = new URLSearchParams(window.location.search).get("bare");
+	return BARE_LCD_OPTIONS.find((o) => o === q) ?? TUNE.bareLcd;
+};
 
 const WAVES: OscillatorType[] = ["triangle", "sine", "square", "sawtooth"];
 
@@ -24,6 +30,19 @@ const diffSnippet = (t: Tune) =>
  */
 export const Playground = () => {
 	const values = useControls(() => ({
+		variants: folder({
+			bareLcd: {
+				value: initialBare(),
+				options: {
+					"now 現状": "now",
+					"a 配置": "a",
+					"b 主役": "b",
+					"c 情報": "c",
+					"d 骨格": "d",
+				} satisfies Record<string, (typeof BARE_LCD_OPTIONS)[number]>,
+				label: "bare lcd",
+			},
+		}),
 		sound: folder({
 			wave: { value: TUNE.wave, options: WAVES },
 			accent: folder(voice("accent"), { collapsed: true }),
