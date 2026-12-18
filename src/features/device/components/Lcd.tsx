@@ -44,7 +44,8 @@ export const Lcd = (props: Props) => {
 	const sets = settings.sets;
 	const bare = isBareSets(sets);
 	const showLoop = panel === "sets" || (!bare && panel === null);
-	const bigTime = panel === null && bare;
+	// 素の状態（SETSなし）は専用の表示
+	const bareView = panel === null && bare;
 	const barNo = playback.started ? playback.pos.bar + 1 : 0;
 
 	let center = "";
@@ -65,40 +66,34 @@ export const Lcd = (props: Props) => {
 				<InsetPath d={LCD_BG} />
 			</svg>
 
-			<div
-				className={css({
-					position: "absolute",
-					left: "14px",
-					top: "11px",
-					w: "358px",
-					display: "flex",
-					flexDir: "column",
-					gap: "5px",
-				})}
-			>
-				{/* header: bar / 中央の読み出し / time */}
-				<div className={cx(text, css({ display: "flex", alignItems: "baseline", justifyContent: "space-between", h: "14px" }))}>
-					<div className={css({ display: "flex", gap: "4px", alignItems: "baseline" })}>
-						<span className={small}>bar</span>
-						<span className={mid}>{barNo}</span>
-					</div>
-					<span className={small}>{center}</span>
-					{bigTime ? (
-						<span />
-					) : (
+			{bareView ? (
+				<BareView {...props} />
+			) : (
+				<div
+					className={css({
+						position: "absolute",
+						left: "14px",
+						top: "11px",
+						w: "358px",
+						display: "flex",
+						flexDir: "column",
+						gap: "5px",
+					})}
+				>
+					{/* header: bar / 中央の読み出し / time */}
+					<div className={cx(text, css({ display: "flex", alignItems: "baseline", justifyContent: "space-between", h: "14px" }))}>
+						<div className={css({ display: "flex", gap: "4px", alignItems: "baseline" })}>
+							<span className={small}>bar</span>
+							<span className={mid}>{barNo}</span>
+						</div>
+						<span className={small}>{center}</span>
 						<TimeReadout elapsed={elapsed} onReset={props.onReset} />
-					)}
-				</div>
-
-				{bigTime && (
-					<div className={css({ display: "flex", justifyContent: "flex-end", pt: "18px", pr: "4px" })}>
-						<TimeReadout elapsed={elapsed} onReset={props.onReset} big />
 					</div>
-				)}
 
-				{showLoop && <LoopTimeline {...props} />}
-				{panel && <Rows {...props} panel={panel} />}
-			</div>
+					{showLoop && <LoopTimeline {...props} />}
+					{panel && <Rows {...props} panel={panel} />}
+				</div>
+			)}
 
 			<SetsResult {...props} flash={flash} />
 			<ConfigKeys panel={panel} onKey={props.onKey} />
@@ -110,11 +105,11 @@ export const Lcd = (props: Props) => {
 const TimeReadout = ({
 	elapsed,
 	onReset,
-	big = false,
+	valueClass = mid,
 }: {
 	elapsed: number;
 	onReset: () => void;
-	big?: boolean;
+	valueClass?: string;
 }) => {
 	const timer = useRef<number | null>(null);
 	const cancel = () => {
@@ -138,10 +133,44 @@ const TimeReadout = ({
 		>
 			<span className={small}>time</span>
 			<span
-				className={big ? css({ fontSize: "34px", letterSpacing: "2px", color: "white" }) : mid}
+				className={valueClass}
 			>
 				{formatClock(elapsed)}
 			</span>
+		</div>
+	);
+};
+
+// ---- 素の状態（SETSなし）----
+// 左上に bar、右に大きく time、空いた左側に「いま何で鳴っているか」を添える
+// 2026-12-18 比較案 a〜d から c を採用（一旦）
+
+const big = css({ fontSize: "34px", letterSpacing: "2px", color: "white", lineHeight: "1" });
+
+const BareView = ({ settings, playback, elapsed, onReset }: Props) => {
+	const barNo = playback.started ? playback.pos.bar + 1 : 0;
+	const lines: [string, string][] = [
+		["meter", `${settings.beatsPerBar} / 4`],
+		["note", `${settings.subdivision} / beat`],
+		["sets", "off"],
+	];
+	return (
+		<div className={css({ position: "absolute", left: "14px", top: "11px", w: "358px" })}>
+			<div className={cx(text, css({ display: "flex", alignItems: "baseline", h: "14px", gap: "4px" }))}>
+				<span className={small}>bar</span>
+				<span className={mid}>{barNo}</span>
+			</div>
+			<div className={css({ display: "flex", justifyContent: "space-between", alignItems: "flex-end", pt: "18px", px: "4px" })}>
+				<div className={cx(text, css({ display: "grid", gridTemplateColumns: "auto auto", columnGap: "10px", rowGap: "5px", alignItems: "baseline" }))}>
+					{lines.map(([k, v]) => (
+						<div key={k} className={css({ display: "contents" })}>
+							<span className={small}>{k}</span>
+							<span className={mid}>{v}</span>
+						</div>
+					))}
+				</div>
+				<TimeReadout elapsed={elapsed} onReset={onReset} valueClass={big} />
+			</div>
 		</div>
 	);
 };
