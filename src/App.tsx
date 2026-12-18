@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { css } from "../styled-system/css";
 import { useMetronome } from "./features/metronome/hooks/useMetronome";
-import { PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
+import { useTune } from "./shared/tune/tune";
+import { PANEL_ROWS, PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
+import { ArrowKeys } from "./features/device/components/ArrowKeys";
+import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
 import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
 import { Lcd } from "./features/device/components/Lcd";
@@ -30,18 +33,35 @@ const useFitScale = () => {
 const App = () => {
 	const m = useMetronome();
 	const scale = useFitScale();
+	const tune = useTune();
 	const [panel, setPanel] = useState<LcdPanel | null>(null);
 	const [selected, setSelected] = useState<ParamId | null>(null);
 
 	// 何も選んでいないときはダイアル = BPM
 	const active: ParamId = selected ?? "bpm";
 	const param = PARAMS[active];
+	// 値を選んでいるあいだは 7セグ・単位・ダイアルの指針を選択色にする
+	const accent = selected ? tune.selectColor : "white";
 
 	const onKey = (p: LcdPanel) => {
-		setSelected(null);
-		setPanel((cur) => (cur === p ? null : p));
+		const opening = panel !== p;
+		// current 以外の案では、キーを開いたらすぐ最初の項目をダイアルで変えられるようにする
+		setSelected(opening && tune.lcdConcept !== "current" ? PANEL_ROWS[p][0] : null);
+		setPanel(opening ? p : null);
 	};
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
+
+	// 矢印キー（仮）: 選ぶ項目を動かす。キーが開いていなければ sets を開く（グリッドの案は開かずに動ける）
+	const move = (dir: Dir) => {
+		const concept = tune.lcdConcept;
+		let p = panel;
+		if (!p && !navWithoutPanel(concept)) {
+			p = "sets";
+			setPanel(p);
+		}
+		const rows = navRows(concept, p, m.settings);
+		setSelected(moveSelection(rows, selected, dir, p ? PANEL_ROWS[p][0] : null));
+	};
 
 	// キーボード: space = 再生/停止、矢印 = ダイアル、Esc = 選択解除
 	useEffect(() => {
@@ -49,10 +69,20 @@ const App = () => {
 			if (e.code === "Space") {
 				e.preventDefault();
 				void m.toggle();
-			} else if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+				return;
+			}
+			// ◀ ▶ キーがあるときは ← → で選び、↑ ↓ で値を変える（none のときは矢印すべてが値）
+			const lr = tune.arrowKeys === "lr";
+			const nav: Record<string, Dir> = lr ? { ArrowLeft: "left", ArrowRight: "right" } : {};
+			const up = lr ? ["ArrowUp", "]", "=", "+"] : ["ArrowUp", "ArrowRight", "]", "=", "+"];
+			const down = lr ? ["ArrowDown", "[", "-"] : ["ArrowDown", "ArrowLeft", "[", "-"];
+			if (nav[e.key]) {
+				e.preventDefault();
+				move(nav[e.key]);
+			} else if (up.includes(e.key)) {
 				e.preventDefault();
 				m.turn(active, 1);
-			} else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+			} else if (down.includes(e.key)) {
 				e.preventDefault();
 				m.turn(active, -1);
 			} else if (e.key === "Escape") {
@@ -87,17 +117,18 @@ const App = () => {
 				>
 					{/* root: 386×858 */}
 					<div className={css({ position: "relative", w: "386px", h: "858px", overflow: "hidden" })}>
-						<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} />
+						<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
 						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 						<PlayButton playing={m.playing} onPress={() => void m.toggle()} />
 						<TapTempoButton onTap={m.tapTempo} />
+						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} />
 						<Indicator
 							beatsPerBar={m.settings.beatsPerBar}
 							subdivision={sub}
 							tick={m.playback.started ? pos.tick : -1}
 							isRest={m.playback.isRest}
 						/>
-						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} />
+						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
 						<Lcd
 							settings={m.settings}
 							panel={panel}
@@ -108,6 +139,7 @@ const App = () => {
 							flash={flash}
 							onKey={onKey}
 							onSelect={onSelect}
+							onTurn={m.turn}
 							onReset={m.reset}
 						/>
 					</div>

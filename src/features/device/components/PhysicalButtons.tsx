@@ -42,7 +42,7 @@ const usePress = () => {
 	};
 };
 
-// play/pause: frame (151,490) 234×186
+// play/pause: frame (151,503) 234×186
 export const PlayButton = ({
 	playing,
 	onPress,
@@ -54,7 +54,7 @@ export const PlayButton = ({
 	const lit = pressed;
 	return (
 		<div
-			className={css({ position: "absolute", left: "151px", top: "490px", w: "234px", h: "186px", pointerEvents: "none" })}
+			className={css({ position: "absolute", left: "151px", top: "503px", w: "234px", h: "186px", pointerEvents: "none" })}
 		>
 			<svg
 				className={hitStyle}
@@ -101,7 +101,7 @@ export const TapTempoButton = ({ onTap }: { onTap: () => void }) => {
 	const { pressed, bind } = usePress();
 	return (
 		<div
-			className={css({ position: "absolute", left: "210px", top: "641px", w: "176px", h: "144px", pointerEvents: "none" })}
+			className={css({ position: "absolute", left: "210px", top: "654px", w: "176px", h: "144px", pointerEvents: "none" })}
 		>
 			<svg
 				className={hitStyle}
@@ -157,7 +157,7 @@ export const VolumeSlider = ({
 	};
 	return (
 		<svg
-			className={css({ position: "absolute", left: "157px", top: "796px", touchAction: "none", cursor: "pointer" })}
+			className={css({ position: "absolute", left: "157px", top: "809px", touchAction: "none", cursor: "pointer" })}
 			width={229}
 			height={34}
 			viewBox="0 0 229 34"

@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from "react";
+import type { ChipStyle } from "../../features/device/components/chipStyles";
+import type { LcdConcept } from "../../features/device/components/lcd/types";
+import type { ArrowMode } from "../../features/device/nav";
 
 /**
  * 体験の手触りに関わる調整値。ここが正本。
@@ -23,6 +26,12 @@ export const TUNE = {
 
 	// --- 見た目 ---
 	segOffColor: "#272727", // 7セグの消灯セグメント
+	segOffDimColor: "#181818", // SETS 編集のチップ内の7セグの消灯セグメント
+	selectColor: "#f6ff75", // 選択中の値（ブロック・7セグ・ダイアルの指針）
+	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
+	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
+	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
+	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };

@@ -2,6 +2,9 @@ import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
 import { TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { CHIP_STYLES } from "../features/device/components/chipStyles";
+import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
+import { ARROW_MODES } from "../features/device/nav";
 
 const WAVES: OscillatorType[] = ["triangle", "sine", "square", "sawtooth"];
 
@@ -32,7 +35,13 @@ export const Playground = () => {
 			rest: folder(voice("rest"), { collapsed: true }),
 		}),
 		look: folder({
+			lcdConcept: { value: TUNE.lcdConcept, options: [...LCD_CONCEPTS], label: "lcd concept" },
+			arrowKeys: { value: TUNE.arrowKeys, options: [...ARROW_MODES], label: "arrow keys" },
 			segOffColor: { value: TUNE.segOffColor, label: "7seg off" },
+			segOffDimColor: { value: TUNE.segOffDimColor, label: "7seg off (chip)" },
+			selectColor: { value: TUNE.selectColor, label: "select" },
+			lcdEditBg: { value: TUNE.lcdEditBg, label: "lcd edit bg" },
+			setsChipStyle: { value: TUNE.setsChipStyle, options: [...CHIP_STYLES], label: "sets chip" },
 			restDim: { value: TUNE.restDim, min: 0, max: 1, step: 0.05, label: "rest dim" },
 			restFadeMs: { value: TUNE.restFadeMs, min: 0, max: 600, step: 10, label: "rest fade ms" },
 		}),
