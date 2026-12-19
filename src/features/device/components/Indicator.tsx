@@ -1,7 +1,7 @@
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
-import { useTune } from "../../../shared/tune/tune";
+import { glowStyle, restFill, useTune } from "../../../shared/tune/tune";
 import { INDICATOR_BG, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
 
 type Props = {
@@ -25,9 +25,13 @@ const cell = css({
 // view-indicator: (0,45) 386×154。1小節の中をセルで見せる
 export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => {
 	const tune = useTune();
+	// 網点の案では、Rest 中は全体を暗くする代わりに、済みセルを網点で塗る
+	const dotsRest = isRest && tune.tone === "dots";
+	const litStyle = dotsRest ? restFill("dots", 0.9) : { background: "white" };
 	return (
 		<div
 			className={css({ position: "absolute", left: 0, top: "45px", w: "386px", h: "154px" })}
+			style={glowStyle(tune, "display")}
 		>
 			<svg
 				className={css({ position: "absolute", left: 0, top: "1.4px" })}
@@ -49,7 +53,7 @@ export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => 
 					alignItems: "center",
 					gap: "6px",
 				})}
-				style={{ opacity: isRest ? tune.restDim : 1, transition: `opacity ${tune.restFadeMs}ms` }}
+				style={{ opacity: isRest && !dotsRest ? tune.restDim : 1, transition: `opacity ${tune.restFadeMs}ms` }}
 			>
 				{Array.from({ length: beatsPerBar }, (_, b) => (
 					<div key={b} className={css({ display: "contents" })}>
@@ -73,7 +77,7 @@ export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => 
 									<div
 										key={s}
 										className={cx(cell)}
-										style={{ background: i <= tick ? "white" : "transparent" }}
+										style={i <= tick ? litStyle : { background: "transparent" }}
 									/>
 								);
 							})}

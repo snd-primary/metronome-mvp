@@ -1,5 +1,6 @@
 import { css } from "../../../../styled-system/css";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
+import { glowStyle, useTune } from "../../../shared/tune/tune";
 
 // view-bpm: (-4.19,392)。7セグは選択中の値、右下のラベルはその単位（通常は bpm）
 // 7セグの高さ 62.827 / 54.79
@@ -24,6 +25,7 @@ export const BpmView = ({
 			alignItems: "flex-end",
 			gap: "6.88px",
 		})}
+		style={glowStyle(useTune(), "display")}
 	>
 		<div className={css({ p: "4.586px", display: "flex" })}>
 			<SevenSeg value={value} scale={SEG_SCALE} onColor={color} />

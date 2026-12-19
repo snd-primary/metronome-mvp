@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { css } from "../styled-system/css";
 import { useMetronome } from "./features/metronome/hooks/useMetronome";
-import { useTune } from "./shared/tune/tune";
+import { GLOW_FILTER_ID, glowStyle, useTune } from "./shared/tune/tune";
 import { PANEL_ROWS, PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
 import { ArrowKeys } from "./features/device/components/ArrowKeys";
 import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
@@ -116,7 +116,23 @@ const App = () => {
 					style={{ width: FRAME_W, height: FRAME_H, transform: `scale(${scale})` }}
 				>
 					{/* root: 386×858 */}
-					<div className={css({ position: "relative", w: "386px", h: "858px", overflow: "hidden" })}>
+					{/* 発光: ぼかした像を元の絵に重ねる（暗い部品は光らない） */}
+					<svg width={0} height={0} className={css({ position: "absolute" })} aria-hidden>
+						<filter id={GLOW_FILTER_ID} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+							<feGaussianBlur stdDeviation={tune.glowSize} result="blur" />
+							<feComponentTransfer in="blur" result="halo">
+								<feFuncA type="linear" slope={tune.glowGain} />
+							</feComponentTransfer>
+							<feMerge>
+								<feMergeNode in="halo" />
+								<feMergeNode in="SourceGraphic" />
+							</feMerge>
+						</filter>
+					</svg>
+					<div
+						className={css({ position: "relative", w: "386px", h: "858px", overflow: "hidden" })}
+						style={glowStyle(tune, "all")}
+					>
 						<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
 						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 						<PlayButton playing={m.playing} onPress={() => void m.toggle()} />

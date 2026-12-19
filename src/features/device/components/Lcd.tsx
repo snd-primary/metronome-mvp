@@ -17,7 +17,7 @@ import {
 	loopLength,
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
-import { useTune } from "../../../shared/tune/tune";
+import { glowStyle, restFill, useTune } from "../../../shared/tune/tune";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
@@ -69,6 +69,7 @@ export const Lcd = (props: Props) => {
 	return (
 		<div
 			className={css({ position: "absolute", left: 0, top: "204px", w: "386px", h: "251px" })}
+			style={glowStyle(tune, "display")}
 		>
 			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={251} viewBox="0 0 386 251">
 				<path d={LCD_BG} fill={editBg ? tune.lcdEditBg : "black"} />
@@ -202,11 +203,9 @@ const BareView = ({ settings, playback, elapsed, onReset }: Props) => {
 	);
 };
 
-const hatch = (alpha: number) =>
-	`repeating-linear-gradient(135deg, rgba(255,255,255,${alpha}) 0 0.8px, transparent 0.8px 2.8px)`;
-
 // 1ループ分のタイムラインと、セッション全体の細いバー
 const LoopTimeline = ({ settings, panel, playback, flash }: Props) => {
+	const { tone } = useTune();
 	const s = settings.sets;
 	const len = loopLength(s);
 	const progress = playback.started;
@@ -242,7 +241,7 @@ const LoopTimeline = ({ settings, panel, playback, flash }: Props) => {
 						<div
 							key={i}
 							className={css({ flex: "1 1 0", h: "14px", rounded: "4px", border: "0.5px solid rgba(255,255,255,0.9)", bg: "black" })}
-							style={{ backgroundImage: hatch(on ? 0.75 : 0.25) }}
+							style={restFill(tone, on ? 0.75 : 0.25, 135, 2.8)}
 						/>
 					);
 				})}

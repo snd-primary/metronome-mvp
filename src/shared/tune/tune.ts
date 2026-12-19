@@ -3,6 +3,14 @@ import type { ChipStyle } from "../../features/device/components/chipStyles";
 import type { LcdConcept } from "../../features/device/components/lcd/types";
 import type { ArrowMode } from "../../features/device/nav";
 
+export const GLOW_MODES = ["none", "display", "all"] as const;
+export type GlowMode = (typeof GLOW_MODES)[number];
+export const TONE_MODES = ["hatch", "dots"] as const;
+export type ToneMode = (typeof TONE_MODES)[number];
+
+/** 発光フィルタ（App に置く SVG フィルタ）の id */
+export const GLOW_FILTER_ID = "device-glow";
+
 /**
  * 体験の手触りに関わる調整値。ここが正本。
  * playground（#playground）では調整パネルからライブで上書きでき、
@@ -32,6 +40,10 @@ export const TUNE = {
 	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
+	glow: "none" as GlowMode, // 発光（にじみ）: none / display（表示部だけ）/ all（線も含めて全部）
+	glowSize: 2.5, // にじみの広がり（px）
+	glowGain: 1.2, // にじみの強さ
+	tone: "hatch" as ToneMode, // Rest の階調の出し方: hatch（斜線）/ dots（網点）
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };
@@ -54,3 +66,25 @@ const subscribe = (l: () => void) => {
 };
 
 export const useTune = () => useSyncExternalStore(subscribe, getTune);
+
+/** scope に発光をかけるときの style。display = 表示部（インジケーター・7セグ・LCD）、all = 画面全体 */
+export const glowStyle = (t: Tune, scope: "display" | "all") =>
+	t.glow === scope ? { filter: `url(#${GLOW_FILTER_ID})` } : undefined;
+
+/**
+ * Rest の塗り。hatch = 斜線、dots = 45°の網点。
+ * alpha は濃さ（網点は点の濃さで表す）
+ */
+export const restFill = (tone: ToneMode, alpha = 0.75, hatchDeg = 124, hatchPitch = 3.31) => {
+	if (tone === "dots") {
+		const dot = `radial-gradient(circle, rgba(255,255,255,${alpha}) 0 0.7px, transparent 0.95px)`;
+		return {
+			backgroundImage: `${dot}, ${dot}`,
+			backgroundSize: "3px 3px, 3px 3px",
+			backgroundPosition: "0 0, 1.5px 1.5px",
+		};
+	}
+	return {
+		backgroundImage: `repeating-linear-gradient(${hatchDeg}deg, rgba(255,255,255,${alpha}) 0 0.8px, transparent 0.8px ${hatchPitch}px)`,
+	};
+};

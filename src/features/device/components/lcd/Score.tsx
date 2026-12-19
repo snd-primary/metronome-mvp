@@ -1,11 +1,11 @@
 import { css, cx } from "../../../../../styled-system/css";
 import { PARAMS, type ParamId } from "../../../metronome/model/params";
 import { bpmForLoop } from "../../../metronome/model/sets";
-import { useTune } from "../../../../shared/tune/tune";
+import { restFill, useTune } from "../../../../shared/tune/tune";
 import { derive, signed } from "./derive";
 import { TimeReadout } from "./TimeReadout";
 import { Token } from "./Token";
-import { REST_HATCH, area, mid, plain, text, tiny } from "./styles";
+import { area, mid, plain, text, tiny } from "./styles";
 import type { LcdContentProps } from "./types";
 
 /**
@@ -107,7 +107,7 @@ export const Score = (props: LcdContentProps) => {
 									className={cx(plain, css({ h: "full", rounded: "2px", bg: "black" }))}
 									style={{
 										width: rest * unit,
-										backgroundImage: REST_HATCH,
+										...restFill(tune.tone),
 										border: `${sel("restBars") ? 1 : 0.5}px solid ${sel("restBars") ? tune.selectColor : "rgba(255,255,255,0.6)"}`,
 										cursor: editing ? "pointer" : "default",
 									}}

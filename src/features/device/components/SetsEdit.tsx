@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { css, cx } from "../../../../styled-system/css";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
-import { useTune } from "../../../shared/tune/tune";
+import { restFill, useTune, type ToneMode } from "../../../shared/tune/tune";
 import arrowUrl from "../assets/sets-arrow.svg";
 import colonUrl from "../assets/sets-colon.svg";
 import {
@@ -102,6 +102,7 @@ export const SetsEdit = ({ settings, selected, onSelect, onTurn, startBpm }: Pro
 					onClick={() => onSelect("playBars")}
 				/>
 				<RestBlock
+					tone={tune.tone}
 					bars={s.restBars}
 					width={hasRest ? perBar * s.restBars : EMPTY_REST_W}
 					selected={sel("restBars")}
@@ -234,21 +235,20 @@ const PlayBlock = ({
 	</button>
 );
 
-// 斜線（Figma の rest アセット: 横4px間隔・0.8px・白75%）
-const REST_HATCH =
-	"repeating-linear-gradient(124deg, rgba(255,255,255,0.75) 0 0.8px, transparent 0.8px 3.31px)";
-
 const RestBlock = ({
 	bars,
 	width,
 	selected,
 	color,
+	tone,
 	onClick,
 }: {
 	bars: number;
 	width: number;
 	selected: boolean;
 	color: string;
+	/** Rest の塗り（Figma の rest アセットは斜線: 横4px間隔・0.8px・白75%） */
+	tone: ToneMode;
 	onClick: () => void;
 }) => (
 	<button
@@ -269,7 +269,7 @@ const RestBlock = ({
 		)}
 		style={{
 			width,
-			backgroundImage: bars > 0 ? REST_HATCH : undefined,
+			...(bars > 0 ? restFill(tone) : undefined),
 			border: selected
 				? `1px solid ${color}`
 				: bars > 0
