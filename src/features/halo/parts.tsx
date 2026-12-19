@@ -12,6 +12,20 @@ const platePath = (w: number, h: number, [tl, tr, br, bl]: Cut, inset = 0.5) => 
 	return `M${x0 + tl} ${y0}H${x1 - tr}L${x1} ${y0 + tr}V${y1 - br}L${x1 - br} ${y1}H${x0 + bl}L${x0} ${y1 - bl}V${y0 + tl}Z`;
 };
 
+/**
+ * 押した瞬間に動かす（離すのを待たない）。キーボードの Enter / Space は click で受ける。
+ * マウスで押してもフォーカスは移さない（あとの Space が再生ではなくこのボタンに効いてしまうため）
+ */
+const press = (fn: () => void) => ({
+	onPointerDown: (e: React.PointerEvent) => {
+		if (e.button === 0) fn();
+	},
+	onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
+	onClick: (e: React.MouseEvent) => {
+		if (e.detail === 0) fn();
+	},
+});
+
 export type PlateState = "idle" | "focus" | "on";
 
 export const Plate = ({
@@ -57,7 +71,7 @@ export const Plate = ({
 	);
 	const box: CSSProperties = { position: "relative", width: w, height: h, flex: "none", display: "block", ...style };
 	return onPress ? (
-		<button type="button" className="halo-plate" aria-label={label} aria-pressed={state !== "idle"} onClick={onPress} style={box}>
+		<button type="button" className="halo-plate" aria-label={label} aria-pressed={state !== "idle"} {...press(onPress)} style={box}>
 			{body}
 		</button>
 	) : (
@@ -125,7 +139,10 @@ export const NudgeButton = ({ w, h, sign, onStep }: { w: number; h: number; sign
 			type="button"
 			className="halo-plate"
 			aria-label={sign > 0 ? "increase" : "decrease"}
-			onPointerDown={start}
+			onPointerDown={(e) => {
+				if (e.button === 0) start();
+			}}
+			onMouseDown={(e) => e.preventDefault()}
 			onPointerUp={stop}
 			onPointerLeave={stop}
 			onPointerCancel={stop}
@@ -161,7 +178,8 @@ export const Volume = ({ w, h, value, steps, onChange }: { w: number; h: number;
 	const set = (e: React.PointerEvent) => {
 		const rect = ref.current!.getBoundingClientRect();
 		const x = ((e.clientX - rect.left) / rect.width) * w - LABEL - SLANT / 2;
-		onChange(Math.min(steps, Math.max(0, Math.ceil(x / pitch))));
+		const v = Math.min(steps, Math.max(0, Math.ceil(x / pitch)));
+		if (v !== value) onChange(v);
 	};
 	return (
 		<svg
@@ -236,12 +254,12 @@ export const SetsBars = ({
 	const GAP = 3;
 	const bw = (w - GAP * (slots - 1)) / slots;
 	return (
-		<div style={{ display: "flex", gap: GAP, height: 20, opacity: armed ? 1 : 0.45 }}>
+		<div style={{ display: "flex", gap: GAP, height: 28, opacity: armed ? 1 : 0.45 }}>
 			{Array.from({ length: slots }, (_, i) => {
 				const kind = i < playBars ? "play" : i < playBars + restBars ? "rest" : "empty";
 				const done = current >= 0 && i < current;
 				const now = i === current;
-				const base: CSSProperties = { width: bw, height: 20, flex: "none", padding: 0, display: "block" };
+				const base: CSSProperties = { width: bw, height: 20, display: "block", transition: "background-color 120ms" };
 				const look: CSSProperties =
 					kind === "play"
 						? { border: `0.75px solid ${now ? ACCENT : "white"}`, background: now ? ACCENT : done ? "white" : "transparent" }
@@ -249,13 +267,17 @@ export const SetsBars = ({
 							? { border: `0.75px solid rgba(255,255,255,${now ? 1 : 0.6})`, ...dots(now ? 1 : done ? 0.8 : 0.45) }
 							: { border: "0.75px dashed rgba(255,255,255,0.28)" };
 				return (
+					// 当たり判定は見た目より上下に広くとる
 					<button
 						key={i}
 						type="button"
+						className="halo-bar"
 						aria-label={kind === "play" ? "play bars" : "rest bars"}
-						onClick={kind === "play" ? onPlay : onRest}
-						style={{ ...base, ...look }}
-					/>
+						{...press(kind === "play" ? onPlay : onRest)}
+						style={{ width: bw, height: 28, flex: "none", padding: "4px 0", display: "block" }}
+					>
+						<span style={{ ...base, ...look }} />
+					</button>
 				);
 			})}
 		</div>

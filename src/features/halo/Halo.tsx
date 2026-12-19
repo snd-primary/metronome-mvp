@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMetronome } from "../metronome/hooks/useMetronome";
-import { PARAMS, type ParamId, type Settings } from "../metronome/model/params";
+import { PARAMS, nextLevel, type ParamId, type Settings } from "../metronome/model/params";
 import { MAX_LOOP_BARS, formatClock, isBareSets } from "../metronome/model/sets";
 import { SevenSeg } from "../../shared/ui/SevenSeg";
 import { DotText } from "./DotText";
@@ -97,8 +97,74 @@ export const Halo = () => {
 	const s = m.settings;
 	const active: ParamId = focus ?? "bpm";
 	const param = PARAMS[active];
-	const toggleFocus = (id: ParamId) => setFocus((cur) => (cur === id ? null : id));
-	const step = (d: number) => m.turn(active, d);
+	const toggleFocus = (id: ParamId) => {
+		m.engine.uiTick(1);
+		navigator.vibrate?.(6);
+		setFocus((cur) => (cur === id ? null : id));
+	};
+
+	// 最初に触れたときに音の準備を済ませる（再生を押してから鳴るまでを短くする）
+	useEffect(() => {
+		const prime = () => m.engine.prime();
+		window.addEventListener("pointerdown", prime, { once: true, capture: true });
+		window.addEventListener("keydown", prime, { once: true, capture: true });
+		return () => {
+			window.removeEventListener("pointerdown", prime, { capture: true });
+			window.removeEventListener("keydown", prime, { capture: true });
+		};
+	}, [m.engine]);
+
+	/** 値を動かす。手応え: 刻みごとに小さな音と振動、区切りのよい値は少し強く、端は鈍い音（音は止まっているときだけ） */
+	const step = (d: number) => {
+		const moved = m.turn(active, d);
+		if (!moved) {
+			m.engine.uiTick(2);
+			navigator.vibrate?.([10, 30, 10]);
+			return false;
+		}
+		if (active === "voice") {
+			// 音色は、選んだ音そのものを聞かせる（設定がエンジンに届いてから）
+			window.setTimeout(() => m.engine.audition("accent"), 40);
+		} else {
+			const v = param.get(param.step(s, d));
+			const round = active === "bpm" ? v % 10 === 0 : active === "bpmStep" ? v % 5 === 0 : true;
+			m.engine.uiTick(round ? 1 : 0);
+			navigator.vibrate?.(round ? 7 : 3);
+		}
+		return true;
+	};
+
+	/** 拍の強弱を送る。変えた結果を音で聞かせる */
+	const tapBeat = (beat: number) => {
+		const next = nextLevel(s.beatLevels[beat] ?? "normal");
+		m.cycleBeat(beat);
+		if (next === "mute") m.engine.uiTick(2);
+		else m.engine.audition(next === "accent" ? "accent" : "beat");
+		navigator.vibrate?.(next === "accent" ? 12 : 6);
+	};
+
+	// タップテンポ: 叩いた数をランプで見せ、止まっているときは叩くたびに鳴らす
+	const [taps, setTaps] = useState(0);
+	const tapClock = useRef({ last: 0, timer: 0 });
+	useEffect(() => () => window.clearTimeout(tapClock.current.timer), []);
+	const tap = () => {
+		const now = performance.now();
+		const c = tapClock.current;
+		const fresh = now - c.last > 2000;
+		c.last = now;
+		window.clearTimeout(c.timer);
+		c.timer = window.setTimeout(() => setTaps(0), 2000);
+		setTaps((n) => (fresh ? 1 : Math.min(5, n + 1)));
+		m.tapTempo();
+		m.engine.audition("beat");
+		navigator.vibrate?.(8);
+	};
+
+	const setVolume = (v: number) => {
+		m.setVolume(v);
+		window.setTimeout(() => m.engine.audition("beat"), 30);
+		navigator.vibrate?.(4);
+	};
 
 	// キーボード: space = 再生/停止、↑↓ = 値（shift で 10 倍）、←→ = 項目、Esc = BPM に戻る、T = タップ
 	useEffect(() => {
@@ -107,13 +173,13 @@ export const Halo = () => {
 			const big = e.shiftKey ? 10 : 1;
 			if (e.code === "Space") {
 				e.preventDefault();
-				void m.toggle();
+				if (!e.repeat) void m.toggle();
 			} else if (e.key === "ArrowUp") {
 				e.preventDefault();
-				m.turn(active, big);
+				step(big);
 			} else if (e.key === "ArrowDown") {
 				e.preventDefault();
-				m.turn(active, -big);
+				step(-big);
 			} else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
 				e.preventDefault();
 				const dir = e.key === "ArrowRight" ? 1 : -1;
@@ -123,7 +189,7 @@ export const Halo = () => {
 			} else if (e.key === "Escape") {
 				setFocus(null);
 			} else if (e.key === "t" || e.key === "T") {
-				m.tapTempo();
+				if (!e.repeat) tap();
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);
@@ -225,8 +291,11 @@ export const Halo = () => {
 							marks={dialScale(active, s)}
 							detentDeg={param.detentDeg}
 							onStep={step}
-							onBeatTap={m.cycleBeat}
-							onCenterTap={() => setFocus(null)}
+							onBeatTap={tapBeat}
+							onCenterTap={() => {
+								if (focus) m.engine.uiTick(1);
+								setFocus(null);
+							}}
 						/>
 						<Corner label="meter" value={`${s.beatsPerBar} / ${s.beatUnit}`} pos={{ left: PAD, top: 6 }} />
 						<Corner label="cells" value={`${s.beatsPerBar} × ${s.subdivision}`} pos={{ right: PAD, top: 6 }} right />
@@ -243,8 +312,8 @@ export const Halo = () => {
 					</div>
 
 					{/* SETS */}
-					<Plate w={W} h={96} cut={[0, 12, 0, 12]} dim={false}>
-						<div style={{ padding: "9px 10px", display: "flex", flexDirection: "column", gap: 8, color: "white" }}>
+					<Plate w={W} h={108} cut={[0, 12, 0, 12]} dim={false}>
+						<div style={{ padding: "9px 10px", display: "flex", flexDirection: "column", gap: 5, color: "white" }}>
 							<div style={{ display: "flex", justifyContent: "space-between", height: 8 }}>
 								<span style={{ ...micro, opacity: 0.55 }}>sets — play / rest / loop</span>
 								<DotText text={setsStatus} px={1.2} color={armed ? ACCENT : "white"} opacity={armed ? 1 : 0.45} style={{ marginRight: 8, marginTop: -1 }} />
@@ -260,18 +329,22 @@ export const Halo = () => {
 								onRest={() => toggleFocus("restBars")}
 							/>
 							<div style={{ display: "flex", gap: 5 }}>
-								{plate("playBars", 63, 32)}
-								{plate("restBars", 63, 32)}
-								{plate("loops", 63, 32)}
-								{plate("bpmStep", 63, 32, "step")}
+								{plate("playBars", 63, 38)}
+								{plate("restBars", 63, 38)}
+								{plate("loops", 63, 38)}
+								{plate("bpmStep", 63, 38, "step")}
 								<ParamPlate
 									w={86}
-									h={32}
+									h={38}
 									label="repeat"
 									value={s.sets.repeat ? "on" : "off"}
 									focused={false}
 									on={s.sets.repeat}
-									onPress={() => m.turn("repeat", s.sets.repeat ? -1 : 1)}
+									onPress={() => {
+										m.turn("repeat", s.sets.repeat ? -1 : 1);
+										m.engine.uiTick(1);
+										navigator.vibrate?.(6);
+									}}
 								/>
 							</div>
 						</div>
@@ -280,9 +353,15 @@ export const Halo = () => {
 					{/* − / タップ / ＋ */}
 					<div style={{ display: "flex", gap: 6, width: W }}>
 						<NudgeButton w={62} h={54} sign={-1} onStep={step} />
-						<Plate w={W - 62 * 2 - 12} h={54} cut={[0, 0, 0, 0]} onPress={m.tapTempo} label="tap tempo">
+						<Plate w={W - 62 * 2 - 12} h={54} cut={[0, 0, 0, 0]} onPress={tap} label="tap tempo">
 							<div style={{ height: "100%", display: "grid", placeItems: "center", fontFamily: FONT, fontSize: 11, letterSpacing: "0.1em" }}>
 								tap tempo
+							</div>
+							{/* 叩いた数（直近 5 打で平均する） */}
+							<div style={{ position: "absolute", left: 0, right: 0, bottom: 7, display: "flex", justifyContent: "center", gap: 4 }}>
+								{Array.from({ length: 5 }, (_, i) => (
+									<span key={i} style={{ width: 5, height: 3, background: i < taps ? ACCENT : "rgba(255,255,255,0.18)" }} />
+								))}
 							</div>
 						</Plate>
 						<NudgeButton w={62} h={54} sign={1} onStep={step} />
@@ -291,7 +370,7 @@ export const Halo = () => {
 					{/* 再生 */}
 					<Plate
 						w={W}
-						h={112}
+						h={100}
 						cut={[0, 24, 0, 24]}
 						state={m.playing ? "on" : "idle"}
 						onPress={() => void m.toggle()}
@@ -332,7 +411,7 @@ export const Halo = () => {
 						</span>
 					</Plate>
 
-					<Volume w={W} h={28} value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
+					<Volume w={W} h={28} value={m.volume} steps={m.volumeSteps} onChange={setVolume} />
 				</div>
 			</div>
 		</div>

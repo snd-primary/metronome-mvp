@@ -53,6 +53,8 @@ export class MetronomeEngine {
 	private voices: { time: number; src: AudioScheduledSourceNode }[] = [];
 	private noise: AudioBuffer | null = null;
 	private last: TickEvent | null = null;
+	private starting = false;
+	private lastUiTick = 0;
 
 	private pos: Position = { ...ZERO_POSITION };
 	private nextTime = 0;
@@ -106,25 +108,51 @@ export class MetronomeEngine {
 	now() {
 		return this.ctx?.currentTime ?? 0;
 	}
+	/**
+	 * いま耳に届いている音の時刻。予約した音は出力の遅れ（スピーカー・Bluetooth など）のぶん遅れて聞こえるので、
+	 * 絵はこの時刻に合わせる
+	 */
+	heard() {
+		if (!this.ctx) return 0;
+		const lag = this.ctx.outputLatency || this.ctx.baseLatency || 0;
+		return this.ctx.currentTime - Math.min(0.3, Math.max(0, lag));
+	}
 	elapsed() {
 		if (!this.playing || !this.ctx) return this.elapsedBase;
 		return this.elapsedBase + Math.max(0, this.ctx.currentTime - this.playStartedAt);
 	}
 
 	// --- 再生制御 ---
-	async start() {
-		if (this.playing) return;
+	private ensureContext() {
 		if (!this.ctx) {
-			this.ctx = new AudioContext();
+			this.ctx = new AudioContext({ latencyHint: "interactive" });
 			this.master = this.ctx.createGain();
 			this.master.gain.value = this.volume;
 			this.master.connect(this.ctx.destination);
 		}
-		if (this.ctx.state !== "running") await this.ctx.resume();
+		return this.ctx;
+	}
+
+	/** 最初の操作のときに音の準備を済ませておく（再生を押してから鳴るまでを短くする） */
+	prime() {
+		const ctx = this.ensureContext();
+		if (ctx.state !== "running") void ctx.resume().catch(() => {});
+	}
+
+	async start() {
+		if (this.playing || this.starting) return;
+		this.starting = true;
+		try {
+			const ctx = this.ensureContext();
+			if (ctx.state !== "running") await ctx.resume();
+		} finally {
+			this.starting = false;
+		}
+		if (!this.ctx) return;
 		if (this.isAtStart()) this.startBpm = this.bpm;
 		this.ended = false;
 		this.playing = true;
-		this.nextTime = this.ctx.currentTime + 0.05;
+		this.nextTime = this.ctx.currentTime + 0.03;
 		this.playStartedAt = this.nextTime;
 		this.schedule();
 		this.timer = window.setInterval(() => this.schedule(), TIMER_MS);
@@ -180,7 +208,7 @@ export class MetronomeEngine {
 
 	/** 鳴り終わったイベントを取り出す（UI用） */
 	drain(): TickEvent[] {
-		const now = this.now();
+		const now = this.heard();
 		const out: TickEvent[] = [];
 		while (this.queue.length && this.queue[0].time <= now) {
 			const ev = this.queue.shift()!;
@@ -196,13 +224,48 @@ export class MetronomeEngine {
 	 */
 	current(): TickEvent | null {
 		if (!this.playing) return null;
-		const now = this.now();
+		const now = this.heard();
 		let cur = this.last;
 		for (const e of this.queue) {
 			if (e.time > now || e.end) break;
 			cur = e;
 		}
 		return cur;
+	}
+
+	// --- 操作の手応え（止まっているときだけ鳴らす。再生中はクリックと紛れるので鳴らさない） ---
+
+	/** 操作音。0 = 刻み、1 = 区切りのよい刻み、2 = 端に当たった */
+	uiTick(strength: 0 | 1 | 2) {
+		const ctx = this.ctx;
+		if (!ctx || !this.master || this.playing || ctx.state !== "running") return;
+		const now = ctx.currentTime;
+		if (now - this.lastUiTick < 0.012) return;
+		this.lastUiTick = now;
+		const [freq, gain, len] = ([
+			[3400, 0.16, 0.012],
+			[2300, 0.3, 0.018],
+			[520, 0.4, 0.05],
+		] as const)[strength];
+		const src = ctx.createBufferSource();
+		src.buffer = this.noiseBuffer();
+		const bq = ctx.createBiquadFilter();
+		bq.type = "bandpass";
+		bq.frequency.value = freq;
+		bq.Q.value = strength === 2 ? 1.2 : 2.5;
+		const env = ctx.createGain();
+		env.gain.setValueAtTime(gain, now);
+		env.gain.exponentialRampToValueAtTime(0.0001, now + len);
+		src.connect(bq).connect(env).connect(this.master);
+		src.start(now, Math.random() * 0.1);
+		src.stop(now + len + 0.01);
+	}
+
+	/** いまの音色でひとつ鳴らして聞かせる（音色・音量・拍の強弱を変えたとき） */
+	audition(kind: "accent" | "beat" | "sub") {
+		const ctx = this.ctx;
+		if (!ctx || this.playing || ctx.state !== "running") return;
+		this.playSound(kind, ctx.currentTime + 0.005);
 	}
 
 	// --- スケジューラ ---

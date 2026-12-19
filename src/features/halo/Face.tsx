@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { MetronomeEngine } from "../metronome/engine/MetronomeEngine";
 import type { BeatLevel } from "../metronome/model/params";
 import { SevenSeg } from "../../shared/ui/SevenSeg";
@@ -80,7 +80,8 @@ type Props = {
 	marks: { key: string; deg: number; text: string }[];
 	/** 1カウントあたりの回転量（度） */
 	detentDeg: number;
-	onStep: (delta: number) => void;
+	/** delta カウント動かす。値が動いたら true、端に当たっていたら false */
+	onStep: (delta: number) => boolean;
 	onBeatTap: (beat: number) => void;
 	onCenterTap: () => void;
 };
@@ -103,7 +104,7 @@ const paint = (ctx: CanvasRenderingContext2D, k: number, engine: MetronomeEngine
 	const ev = live.playing ? engine.current() : null;
 	if (ev) {
 		const tickDur = 60 / ev.bpm / sub;
-		const tickF = ev.pos.tick + Math.min(0.999, Math.max(0, (engine.now() - ev.time) / tickDur));
+		const tickF = ev.pos.tick + Math.min(0.999, Math.max(0, (engine.heard() - ev.time) / tickDur));
 		phase = tickF / ticksPerBar;
 		isRest = ev.isRest;
 		const beat = Math.floor(tickF / sub);
@@ -159,10 +160,53 @@ const paint = (ctx: CanvasRenderingContext2D, k: number, engine: MetronomeEngine
 	}
 };
 
+/** 指を離したあとの回り方 */
+const COAST_MIN = 0.3; // これより速く離したら惰性で回る（度/ms）
+const COAST_TAU = 260; // 惰性の減り方（ms）
+const SETTLE = "transform 240ms cubic-bezier(0.25, 1.5, 0.5, 1)"; // 刻みに落ち着く（少し行き過ぎて戻る）
+const FOLLOW = "transform 130ms cubic-bezier(0.3, 1.4, 0.5, 1)"; // ±・キーで動かしたとき
+
+type Gesture = {
+	active: boolean; // 指で回している、または惰性で回っている
+	down: boolean;
+	a: number; // 直前の角度
+	a0: number; // 押した位置
+	r0: number;
+	moved: number;
+	t: number; // 直前の時刻
+	v: number; // 角速度（度/ms）
+	startDeg: number; // 押したときの目盛りの角度
+	applied: number; // 進めたカウント
+	acc: number; // 刻みに満たない端数（度）
+	endDir: number; // 端に当たっている向き（0 = 当たっていない）
+	raf: number;
+};
+
 export const Face = (p: Props) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const root = useRef<HTMLDivElement>(null);
-	const drag = useRef<{ a: number; a0: number; r0: number; acc: number; moved: number } | null>(null);
+	const spin = useRef<SVGGElement>(null);
+	const shown = useRef(p.rulerDeg);
+	const g = useRef<Gesture>({
+		active: false,
+		down: false,
+		a: 0,
+		a0: 0,
+		r0: 0,
+		moved: 0,
+		t: 0,
+		v: 0,
+		startDeg: 0,
+		applied: 0,
+		acc: 0,
+		endDir: 0,
+		raf: 0,
+	});
+	// 惰性で回っているあいだも最新の値を使う
+	const latest = useRef(p);
+	useEffect(() => {
+		latest.current = p;
+	});
 
 	const { engine, scale, playing, started, isRest, tick, beatsPerBar, subdivision, levels } = p;
 	const k = Math.max(1, (window.devicePixelRatio || 1) * scale);
@@ -182,6 +226,75 @@ export const Face = (p: Props) => {
 		return () => cancelAnimationFrame(raf);
 	}, [engine, k, playing, started, isRest, tick, beatsPerBar, subdivision, levels]);
 
+	// --- 目盛りの回転 ---
+	// 回しているあいだは指の角度にそのまま付いていく（刻みで止めない）。離すと刻みに落ち着く
+	const setSpin = (deg: number, transition: string) => {
+		const el = spin.current;
+		if (!el) return;
+		el.style.transition = transition;
+		el.style.transform = `rotate(${deg}deg)`;
+		shown.current = deg;
+	};
+	useLayoutEffect(() => {
+		if (g.current.active) return;
+		// 項目を切り替えたときなど、大きく飛ぶときは回さずに置き換える
+		const jump = Math.abs(p.rulerDeg - shown.current) > 60;
+		setSpin(p.rulerDeg, jump ? "none" : FOLLOW);
+	}, [p.rulerDeg]);
+	useEffect(() => () => cancelAnimationFrame(g.current.raf), []);
+
+	/** delta 度ぶん回す */
+	const rotate = (delta: number) => {
+		const d = g.current;
+		const { detentDeg, onStep } = latest.current;
+		d.acc += delta;
+		const want = Math.trunc(d.acc / detentDeg);
+		if (want !== 0 && Math.sign(want) !== d.endDir) {
+			if (onStep(want)) {
+				d.acc -= want * detentDeg;
+				d.applied += want;
+				d.endDir = 0;
+			} else {
+				d.endDir = Math.sign(want);
+			}
+		}
+		let rest = d.acc;
+		if (d.endDir !== 0) {
+			// 端: 押し返されるように、行き過ぎを縮めて見せる
+			d.acc = Math.max(-70, Math.min(70, d.acc));
+			if (Math.sign(d.acc) !== d.endDir) d.endDir = 0;
+			rest = d.endDir === 0 ? d.acc : Math.sign(d.acc) * 11 * (1 - Math.exp(-Math.abs(d.acc) / 36));
+		}
+		setSpin(d.startDeg + d.applied * detentDeg + rest, "none");
+	};
+	const settle = () => {
+		const d = g.current;
+		cancelAnimationFrame(d.raf);
+		// 刻みの半分を越えていたら、次の刻みに吸い込まれる（戻されない）
+		const { detentDeg, onStep } = latest.current;
+		if (d.endDir === 0 && Math.abs(d.acc) > detentDeg / 2) {
+			const one = Math.sign(d.acc);
+			if (onStep(one)) d.applied += one;
+		}
+		d.acc = 0;
+		d.active = false;
+		setSpin(d.startDeg + d.applied * detentDeg, SETTLE);
+		if (root.current) root.current.style.cursor = "grab";
+	};
+	const coast = () => {
+		const d = g.current;
+		let last = performance.now();
+		const loop = (now: number) => {
+			const dt = Math.min(40, now - last);
+			last = now;
+			rotate(d.v * dt);
+			d.v *= Math.exp(-dt / COAST_TAU);
+			if (d.endDir !== 0 || Math.abs(d.v) < 0.03) settle();
+			else d.raf = requestAnimationFrame(loop);
+		};
+		d.raf = requestAnimationFrame(loop);
+	};
+
 	// --- 操作 ---
 	const polar = (e: { clientX: number; clientY: number }) => {
 		const rect = root.current!.getBoundingClientRect();
@@ -191,41 +304,73 @@ export const Face = (p: Props) => {
 		return { r: Math.hypot(x, y), a: (Math.atan2(y, x) * 180) / Math.PI };
 	};
 	const onPointerDown = (e: React.PointerEvent) => {
+		if (e.button !== 0) return;
 		const { r, a } = polar(e);
 		if (r > C) return;
-		e.currentTarget.setPointerCapture(e.pointerId);
-		drag.current = { a, a0: a, r0: r, acc: 0, moved: 0 };
+		e.currentTarget.setPointerCapture?.(e.pointerId);
+		const d = g.current;
+		// 惰性で回っているところを押さえたら、その場で止まる
+		const wasCoasting = d.active && !d.down;
+		cancelAnimationFrame(d.raf);
+		const startDeg = wasCoasting ? d.startDeg + d.applied * p.detentDeg : p.rulerDeg;
+		Object.assign(d, { active: true, down: true, a, a0: a, r0: r, moved: wasCoasting ? 4 : 0, t: e.timeStamp, v: 0, startDeg, applied: 0, acc: 0, endDir: 0 });
+		if (root.current) root.current.style.cursor = "grabbing";
 	};
 	const onPointerMove = (e: React.PointerEvent) => {
-		const d = drag.current;
-		if (!d) return;
+		const d = g.current;
+		if (!d.down) return;
 		const { r, a } = polar(e);
 		if (r < 24) return; // 中心の近くは角度が暴れる
 		let delta = a - d.a;
 		if (delta > 180) delta -= 360;
 		if (delta < -180) delta += 360;
+		const dt = Math.max(1, e.timeStamp - d.t);
 		d.a = a;
+		d.t = e.timeStamp;
+		d.v = Math.max(-3, Math.min(3, d.v * 0.6 + (delta / dt) * 0.4));
+		const before = d.moved;
 		d.moved += Math.abs(delta);
 		if (d.moved < 4) return;
-		d.acc += delta;
-		const steps = Math.trunc(d.acc / p.detentDeg);
-		if (steps !== 0) {
-			d.acc -= steps * p.detentDeg;
-			p.onStep(steps);
-			navigator.vibrate?.(4);
-		}
+		// 動き始めの遊びは捨てる（タップと回すの見分けに使ったぶん）
+		rotate(before < 4 ? Math.sign(delta) * (d.moved - 4) : delta);
 	};
-	const onPointerUp = () => {
-		const d = drag.current;
-		drag.current = null;
-		if (!d || d.moved >= 4) return;
-		if (d.r0 < R_DOT_IN - 4) p.onCenterTap();
-		else if (d.r0 > R_CELL_IN - 8 && d.r0 < R_CELL_OUT + 10) {
-			const turn = ((d.a0 + 90 + 360) % 360) / 360;
-			p.onBeatTap(Math.min(beatsPerBar - 1, Math.floor(turn * beatsPerBar)));
+	const onPointerUp = (e: React.PointerEvent) => {
+		const d = g.current;
+		if (!d.down) return;
+		d.down = false;
+		if (d.moved < 4) {
+			d.active = false;
+			if (root.current) root.current.style.cursor = "grab";
+			if (d.r0 < R_DOT_IN - 4) p.onCenterTap();
+			else if (d.r0 > R_CELL_IN - 8 && d.r0 < R_CELL_OUT + 10) {
+				const turn = ((d.a0 + 90 + 360) % 360) / 360;
+				p.onBeatTap(Math.min(beatsPerBar - 1, Math.floor(turn * beatsPerBar)));
+			}
+			return;
 		}
+		// しばらく止めてから離したら惰性なし
+		if (e.timeStamp - d.t > 80) d.v = 0;
+		if (Math.abs(d.v) > COAST_MIN && d.endDir === 0) coast();
+		else settle();
 	};
-	const onWheel = (e: React.WheelEvent) => p.onStep(e.deltaY < 0 ? 1 : -1);
+
+	// ホイール・トラックパッド: 動かした量に応じて進める（イベント1回 = 1カウントにしない）
+	useEffect(() => {
+		const el = root.current;
+		if (!el) return;
+		let acc = 0;
+		const onWheel = (e: WheelEvent) => {
+			e.preventDefault();
+			acc -= e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+			const steps = Math.trunc(acc / 16);
+			if (steps !== 0) {
+				acc -= steps * 16;
+				if (!latest.current.onStep(steps)) acc = 0;
+			}
+		};
+		el.addEventListener("wheel", onWheel, { passive: false });
+		return () => el.removeEventListener("wheel", onWheel);
+	}, []);
 
 	// --- セル ---
 	const beatSpan = 360 / beatsPerBar;
@@ -239,8 +384,8 @@ export const Face = (p: Props) => {
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={onPointerUp}
-			onPointerCancel={() => (drag.current = null)}
-			onWheel={onWheel}
+			onPointerCancel={onPointerUp}
+			onContextMenu={(e) => e.preventDefault()}
 			style={{ position: "relative", width: FACE, height: FACE, touchAction: "none", cursor: "grab", flex: "none" }}
 		>
 			<svg width={FACE} height={FACE} viewBox={`0 0 ${FACE} ${FACE}`} style={{ position: "absolute", inset: 0 }}>
@@ -250,49 +395,44 @@ export const Face = (p: Props) => {
 					</pattern>
 				</defs>
 
-				{/* 値の目盛り: 回すと一緒に動く。3°ごとに小、30°ごとに大 */}
-				<g
-					style={{
-						transform: `rotate(${p.rulerDeg}deg)`,
-						transformOrigin: `${C}px ${C}px`,
-						transition: "transform 90ms ease-out",
-					}}
-					stroke={color}
-				>
-					{Array.from({ length: 120 }, (_, i) => {
-						const major = i % 10 === 0;
-						const a = i * 3 - 90;
-						return (
-							<path
-								key={i}
-								d={`M${pt(major ? R_RULER - 8 : R_RULER - 4, a)}L${pt(R_RULER, a)}`}
-								strokeWidth={major ? 1 : 0.5}
-								opacity={major ? 0.9 : 0.45}
-							/>
-						);
-					})}
+				{/* 値の目盛りと数字: 回すと一緒に動く。3°ごとに小、30°ごとに大。上の三角に来た値が、いまの値 */}
+				<g ref={spin} style={{ transformOrigin: `${C}px ${C}px`, willChange: "transform" }}>
+					<g stroke={color}>
+						{Array.from({ length: 120 }, (_, i) => {
+							const major = i % 10 === 0;
+							const a = i * 3 - 90;
+							return (
+								<path
+									key={i}
+									d={`M${pt(major ? R_RULER - 8 : R_RULER - 4, a)}L${pt(R_RULER, a)}`}
+									strokeWidth={major ? 1 : 0.5}
+									opacity={major ? 0.9 : 0.45}
+								/>
+							);
+						})}
+					</g>
+					{p.marks.map((m) => (
+						<text
+							key={m.key}
+							x={C}
+							y={C - R_SCALE}
+							textAnchor="middle"
+							fill={color}
+							style={{
+								fontFamily: FONT,
+								fontSize: 6,
+								letterSpacing: "0.06em",
+								// 目盛りの上での位置（目盛りごと回る）
+								transform: `rotate(${m.deg - p.rulerDeg}deg)`,
+								transformOrigin: `${C}px ${C}px`,
+								opacity: Math.max(0.25, 1 - Math.abs(m.deg) / 190),
+								transition: "opacity 120ms",
+							}}
+						>
+							{m.text}
+						</text>
+					))}
 				</g>
-				{/* 目盛りの値: 上の三角に来た値が、いまの値 */}
-				{p.marks.map((m) => (
-					<text
-						key={m.key}
-						x={C}
-						y={C - R_SCALE}
-						textAnchor="middle"
-						fill={color}
-						style={{
-							fontFamily: FONT,
-							fontSize: 6,
-							letterSpacing: "0.06em",
-							transform: `rotate(${m.deg}deg)`,
-							transformOrigin: `${C}px ${C}px`,
-							transition: "transform 90ms ease-out, opacity 90ms",
-							opacity: Math.max(0.25, 1 - Math.abs(m.deg) / 190),
-						}}
-					>
-						{m.text}
-					</text>
-				))}
 				{/* 目盛りの基準（上） */}
 				<path d={`M${C - 5} 0H${C + 5}L${C} 8Z`} fill={color} />
 
