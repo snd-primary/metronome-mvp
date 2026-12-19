@@ -146,7 +146,7 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, onBeatTa
 								{style === "meter" &&
 									cells.map((s) => <div key={s} className={meterCell} style={cellStyle(s)} />)}
 								{style === "segment" && (
-									<SegmentBeat cells={cells} cellStyle={cellStyle} mute={mute} accent={accent} markColor={markColor} />
+									<SegmentBeat cells={cells} cellStyle={cellStyle} mute={mute} accent={accent} markColor={markColor} tuplet={tune.tupletMark} />
 								)}
 								{style === "ruler" && (
 									<RulerBeat
@@ -209,15 +209,18 @@ type SegmentProps = {
 	mute: boolean;
 	accent: boolean;
 	markColor: string;
+	/** 連符の括弧を下に出す（その分、枠は低くなる） */
+	tuplet: boolean;
 };
 
 /**
  * segment: 1拍 = 1本の枠。中を分割数で区切り、すき間なしで塗っていく。
  * 3連でも16分でも枠の大きさは同じで、仕切りの本数だけが変わる。
  */
-const SegmentBeat = ({ cells, cellStyle, mute, accent, markColor }: SegmentProps) => (
+const SegmentBeat = ({ cells, cellStyle, mute, accent, markColor, tuplet }: SegmentProps) => (
+	<div className={css({ flex: "1 1 0", minW: 0, h: "84px", display: "flex", flexDir: "column", gap: "4px" })}>
 	<div
-		className={css({ flex: "1 1 0", h: "84px", display: "flex", overflow: "hidden", rounded: "2px" })}
+		className={css({ flex: "1 1 0", minH: 0, display: "flex", overflow: "hidden", rounded: "2px" })}
 		style={{
 			border: mute ? "0.5px dashed rgba(255,255,255,0.4)" : `${accent ? 1 : 0.5}px solid ${accent ? markColor : "white"}`,
 		}}
@@ -242,6 +245,52 @@ const SegmentBeat = ({ cells, cellStyle, mute, accent, markColor }: SegmentProps
 				/>
 			);
 		})}
+	</div>
+		{tuplet && <TupletBracket n={cells.length} dim={mute} />}
+	</div>
+);
+
+/** 2や4で割れない分割（3連・5連・6連）か */
+const isTuplet = (n: number) => n > 1 && (n & (n - 1)) !== 0;
+
+/**
+ * 連符の印: 拍の下に、上向きに開いた括弧と分割数（楽譜の連符の括弧と同じ読み方）。
+ * 連符でないときも高さは空けておき、分割を変えても枠の大きさが動かないようにする
+ */
+const TupletBracket = ({ n, dim }: { n: number; dim: boolean }) => (
+	<div className={css({ position: "relative", flexShrink: 0, h: "10px" })} style={{ opacity: dim ? 0.4 : 1 }}>
+		{isTuplet(n) && (
+			<>
+				<div
+					className={css({
+						position: "absolute",
+						left: 0,
+						right: 0,
+						top: 0,
+						h: "5px",
+						borderWidth: "0 0.5px 0.5px 0.5px",
+						borderStyle: "solid",
+						borderColor: "white",
+					})}
+				/>
+				<span
+					className={css({
+						position: "absolute",
+						left: "50%",
+						top: "0",
+						transform: "translateX(-50%)",
+						px: "3px",
+						bg: "black",
+						fontFamily: "michroma",
+						fontSize: "8px",
+						lineHeight: "10px",
+						color: "white",
+					})}
+				>
+					{n}
+				</span>
+			</>
+		)}
 	</div>
 );
 

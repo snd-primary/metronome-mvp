@@ -52,7 +52,8 @@ export const TUNE = {
 	brushHalftone: false, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
 	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
-	indicatorStyle: "bars" as IndicatorStyle, // 拍インジケーターの見せ方（候補は INDICATOR_STYLES）
+	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）
+	tupletMark: true, // segment の下に連符の括弧と数字（3連・5連・6連のとき）
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };

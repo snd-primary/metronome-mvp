@@ -38,6 +38,7 @@ export const Playground = () => {
 			lcdConcept: { value: TUNE.lcdConcept, options: [...LCD_CONCEPTS], label: "lcd concept" },
 			arrowKeys: { value: TUNE.arrowKeys, options: [...ARROW_MODES], label: "arrow keys" },
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
+			tupletMark: { value: TUNE.tupletMark, label: "tuplet mark" },
 			glow: { value: TUNE.glow, options: [...GLOW_MODES], label: "glow" },
 			glowSize: { value: TUNE.glowSize, min: 0.5, max: 8, step: 0.1, label: "glow size" },
 			glowGain: { value: TUNE.glowGain, min: 0.2, max: 3, step: 0.05, label: "glow gain" },
