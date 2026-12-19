@@ -1,0 +1,31 @@
+.halo {
+	width: 100vw;
+	height: 100dvh;
+	background: black;
+	color: white;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.halo button {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.halo button:focus-visible {
+	outline: 1px solid #f6ff75;
+	outline-offset: 2px;
+}
+
+/* 押しているあいだは面を薄く塗る（塗り = 状態） */
+.halo .halo-plate:active .halo-plate-bg[fill="transparent"] {
+	fill: rgba(255, 255, 255, 0.22);
+}

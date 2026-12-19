@@ -143,6 +143,7 @@ export const useMetronome = () => {
 	};
 
 	return {
+		engine,
 		settings,
 		volume,
 		volumeSteps: VOLUME_STEPS,

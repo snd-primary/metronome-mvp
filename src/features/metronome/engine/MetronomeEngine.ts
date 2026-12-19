@@ -52,6 +52,7 @@ export class MetronomeEngine {
 	private queue: TickEvent[] = [];
 	private voices: { time: number; src: AudioScheduledSourceNode }[] = [];
 	private noise: AudioBuffer | null = null;
+	private last: TickEvent | null = null;
 
 	private pos: Position = { ...ZERO_POSITION };
 	private nextTime = 0;
@@ -152,6 +153,7 @@ export class MetronomeEngine {
 		}
 		this.ended = false;
 		this.queue = [];
+		this.last = null;
 		for (const v of this.voices) {
 			if (v.time > now) {
 				try {
@@ -181,9 +183,26 @@ export class MetronomeEngine {
 		const now = this.now();
 		const out: TickEvent[] = [];
 		while (this.queue.length && this.queue[0].time <= now) {
-			out.push(this.queue.shift()!);
+			const ev = this.queue.shift()!;
+			if (!ev.end) this.last = ev;
+			out.push(ev);
 		}
 		return out;
+	}
+
+	/**
+	 * いま鳴っている tick（なめらかな描画用）。
+	 * drain を待たずに音の時計から直接読むので、tick の途中の位置まで求められる
+	 */
+	current(): TickEvent | null {
+		if (!this.playing) return null;
+		const now = this.now();
+		let cur = this.last;
+		for (const e of this.queue) {
+			if (e.time > now || e.end) break;
+			cur = e;
+		}
+		return cur;
 	}
 
 	// --- スケジューラ ---
