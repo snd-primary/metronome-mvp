@@ -45,9 +45,9 @@ export const TUNE = {
 	glowGain: 1.2, // にじみの強さ
 	tone: "dots" as ToneMode, // Rest の階調の出し方は dots（網点）を採用。候補: hatch（斜線）/ dots
 	// ブラッシュアップの案（それぞれ独立に重ねられる）
-	brushMicro: false, // 細部の密度: 極小の文字・番号・目盛りを足す
-	brushHalftone: false, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
-	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
+	brushMicro: true, // 細部の密度: 極小の文字・番号・目盛りを足す
+	brushHalftone: true, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
+	brushAccent: true, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
