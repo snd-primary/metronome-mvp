@@ -141,7 +141,10 @@ const App = () => {
 						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} />
 						<Indicator
 							beatsPerBar={m.settings.beatsPerBar}
+							beatUnit={m.settings.beatUnit}
 							subdivision={sub}
+							levels={m.settings.beatLevels}
+							onBeatTap={m.cycleBeat}
 							tick={m.playback.started ? pos.tick : -1}
 							isRest={m.playback.isRest}
 						/>

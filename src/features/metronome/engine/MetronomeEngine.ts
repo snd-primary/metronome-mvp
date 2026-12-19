@@ -1,4 +1,5 @@
 import { getTune } from "../../../shared/tune/tune";
+import type { BeatLevel, Voice } from "../model/params";
 import {
 	clampBpm,
 	isBareSets,
@@ -49,7 +50,8 @@ export class MetronomeEngine {
 	private master: GainNode | null = null;
 	private timer: number | null = null;
 	private queue: TickEvent[] = [];
-	private voices: { time: number; osc: OscillatorNode }[] = [];
+	private voices: { time: number; src: AudioScheduledSourceNode }[] = [];
+	private noise: AudioBuffer | null = null;
 
 	private pos: Position = { ...ZERO_POSITION };
 	private nextTime = 0;
@@ -59,6 +61,8 @@ export class MetronomeEngine {
 	private startBpm = 120;
 	private beatsPerBar = 4;
 	private subdivision = 4;
+	private levels: BeatLevel[] = ["accent", "normal", "normal", "normal"];
+	private voice: Voice = "click";
 	private sets: SetsConfig = DEFAULT_SETS;
 	private volume = 0.6;
 
@@ -71,9 +75,13 @@ export class MetronomeEngine {
 		this.bpm = clampBpm(bpm);
 		if (!this.playing && this.isAtStart()) this.startBpm = this.bpm;
 	}
-	setMeter(beatsPerBar: number, subdivision: number) {
+	setMeter(beatsPerBar: number, subdivision: number, levels: BeatLevel[]) {
 		this.beatsPerBar = beatsPerBar;
 		this.subdivision = subdivision;
+		this.levels = levels;
+	}
+	setVoice(voice: Voice) {
+		this.voice = voice;
 	}
 	setSets(sets: SetsConfig) {
 		this.sets = sets;
@@ -147,7 +155,7 @@ export class MetronomeEngine {
 		for (const v of this.voices) {
 			if (v.time > now) {
 				try {
-					v.osc.stop();
+					v.src.stop();
 				} catch {
 					/* already stopped */
 				}
@@ -195,15 +203,17 @@ export class MetronomeEngine {
 		const bare = isBareSets(s);
 		const isRest = !bare && this.pos.barInLoop >= s.playBars;
 		const isBeat = this.pos.tick % this.subdivision === 0;
+		const level = this.levels[Math.floor(this.pos.tick / this.subdivision)] ?? "normal";
 
-		if (isRest) {
-			if (isBeat) this.playSound(sound("rest"), this.nextTime);
-		} else if (this.pos.tick === 0) {
-			this.playSound(sound("accent"), this.nextTime);
+		// 無音の拍は、拍頭も分割も鳴らさない
+		if (level === "mute") {
+			// no sound
+		} else if (isRest) {
+			if (isBeat) this.playSound("rest", this.nextTime);
 		} else if (isBeat) {
-			this.playSound(sound("beat"), this.nextTime);
+			this.playSound(level === "accent" ? "accent" : "beat", this.nextTime);
 		} else {
-			this.playSound(sound("sub"), this.nextTime);
+			this.playSound("sub", this.nextTime);
 		}
 
 		const ev: TickEvent = {
@@ -290,19 +300,81 @@ export class MetronomeEngine {
 		});
 	}
 
-	private playSound(sound: Sound, time: number) {
+	private noiseBuffer() {
 		const ctx = this.ctx!;
-		const osc = ctx.createOscillator();
+		if (!this.noise) {
+			const len = Math.floor(ctx.sampleRate * 0.2);
+			this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+			const data = this.noise.getChannelData(0);
+			for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+		}
+		return this.noise;
+	}
+
+	/**
+	 * 1打を予約する。音の高さ・大きさ・長さは tune から（種類ごと）、音色で鳴らし方を変える。
+	 * click = 発振器（tune.wave）/ beep = 正弦波で長め / wood = 帯域を絞ったノイズ＋低い芯 / hat = 高域のノイズ
+	 */
+	private playSound(kind: SoundKind, time: number) {
+		const ctx = this.ctx!;
+		const { freq, gain, decay } = sound(kind);
 		const env = ctx.createGain();
-		osc.type = getTune().wave;
-		osc.frequency.value = sound.freq;
-		env.gain.setValueAtTime(0.0001, time);
-		env.gain.exponentialRampToValueAtTime(sound.gain, time + 0.002);
-		env.gain.exponentialRampToValueAtTime(0.0001, time + sound.decay);
-		osc.connect(env).connect(this.master!);
-		osc.start(time);
-		osc.stop(time + sound.decay + 0.01);
-		this.voices.push({ time, osc });
+		env.connect(this.master!);
+		const envelope = (peak: number, len: number) => {
+			env.gain.setValueAtTime(0.0001, time);
+			env.gain.exponentialRampToValueAtTime(peak, time + 0.002);
+			env.gain.exponentialRampToValueAtTime(0.0001, time + len);
+		};
+		const add = (src: AudioScheduledSourceNode, len: number) => {
+			src.start(time);
+			src.stop(time + len + 0.01);
+			this.voices.push({ time, src });
+		};
+		const osc = (type: OscillatorType, f: number, len: number, to: AudioNode = env) => {
+			const o = ctx.createOscillator();
+			o.type = type;
+			o.frequency.value = f;
+			o.connect(to);
+			add(o, len);
+			return o;
+		};
+		const noise = (filter: BiquadFilterType, f: number, q: number, len: number) => {
+			const n = ctx.createBufferSource();
+			n.buffer = this.noiseBuffer();
+			const bq = ctx.createBiquadFilter();
+			bq.type = filter;
+			bq.frequency.value = f;
+			bq.Q.value = q;
+			n.connect(bq).connect(env);
+			add(n, len);
+		};
+
+		switch (this.voice) {
+			case "beep": {
+				const len = Math.max(0.06, decay * 2.2);
+				envelope(gain * 0.8, len);
+				osc("sine", freq * 0.6, len);
+				break;
+			}
+			case "wood": {
+				const len = Math.max(0.04, decay * 1.3);
+				envelope(gain, len);
+				noise("bandpass", freq * 0.75, 6, len);
+				const core = osc("sine", freq * 0.4, len);
+				core.frequency.setValueAtTime(freq * 0.45, time);
+				core.frequency.exponentialRampToValueAtTime(freq * 0.35, time + len);
+				break;
+			}
+			case "hat": {
+				const len = Math.max(0.025, decay * 0.9);
+				envelope(gain * 0.9, len);
+				noise("highpass", kind === "accent" ? 5000 : kind === "rest" ? 3000 : 7000, 0.7, len);
+				break;
+			}
+			default:
+				envelope(gain, decay);
+				osc(getTune().wave, freq, decay);
+		}
 		// 古いものを捨てる
 		if (this.voices.length > 64) this.voices.splice(0, this.voices.length - 64);
 	}

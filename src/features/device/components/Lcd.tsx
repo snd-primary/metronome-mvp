@@ -178,8 +178,9 @@ const big = css({ fontSize: "34px", letterSpacing: "2px", color: "white", lineHe
 const BareView = ({ settings, playback, elapsed, onReset }: Props) => {
 	const barNo = playback.started ? playback.pos.bar + 1 : 0;
 	const lines: [string, string][] = [
-		["meter", `${settings.beatsPerBar} / 4`],
+		["meter", `${settings.beatsPerBar} / ${settings.beatUnit}`],
 		["note", `${settings.subdivision} / beat`],
+		["sound", settings.voice],
 		["sets", "off"],
 	];
 	return (

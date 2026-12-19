@@ -5,17 +5,45 @@ import {
 	type SetsConfig,
 } from "./sets";
 
+/** 拍ごとの鳴らし方: 強（小節頭の音）/ 普通 / 無音 */
+export type BeatLevel = "accent" | "normal" | "mute";
+export const BEAT_LEVELS: BeatLevel[] = ["accent", "normal", "mute"];
+
+/** 拍子の分母。BPM はこの音符を1拍として数える */
+export const BEAT_UNITS = [2, 4, 8, 16] as const;
+
+/** クリックの音色 */
+export const VOICES = ["click", "beep", "wood", "hat"] as const;
+export type Voice = (typeof VOICES)[number];
+const VOICE_SEG: Record<Voice, string> = { click: "cLc", beep: "bEP", wood: "uud", hat: "hAt" };
+
 export type Settings = {
 	bpm: number;
-	beatsPerBar: number; // 拍子の分子（分母は4固定）
+	beatsPerBar: number; // 拍子の分子
+	beatUnit: number; // 拍子の分母（BEAT_UNITS）
 	subdivision: number; // 1拍の分割数
+	/** 拍ごとの強弱。長さは beatsPerBar */
+	beatLevels: BeatLevel[];
+	voice: Voice;
 	sets: SetsConfig;
 };
+
+/** 拍の数に合わせて強弱の並びを伸び縮みさせる（足した拍は「普通」） */
+export const resizeLevels = (levels: BeatLevel[], n: number): BeatLevel[] =>
+	Array.from({ length: n }, (_, i) => levels[i] ?? (i === 0 ? "accent" : "normal"));
+
+export const defaultLevels = (n: number): BeatLevel[] => resizeLevels([], n);
+
+/** 拍のタップで 普通 → 強 → 無音 → 普通 と送る */
+export const nextLevel = (l: BeatLevel): BeatLevel =>
+	l === "normal" ? "accent" : l === "accent" ? "mute" : "normal";
 
 export type ParamId =
 	| "bpm"
 	| "beatsPerBar"
+	| "beatUnit"
 	| "subdivision"
+	| "voice"
 	| "playBars"
 	| "restBars"
 	| "loops"
@@ -68,8 +96,24 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 		unit: "beats",
 		detentDeg: 30,
 		get: (s) => s.beatsPerBar,
-		step: (s, d) => ({ ...s, beatsPerBar: clamp(s.beatsPerBar + d, 1, 12) }),
+		step: (s, d) => {
+			const beatsPerBar = clamp(s.beatsPerBar + d, 1, 12);
+			return { ...s, beatsPerBar, beatLevels: resizeLevels(s.beatLevels, beatsPerBar) };
+		},
 		format: (v) => String(v),
+		seg: pad3,
+	},
+	beatUnit: {
+		id: "beatUnit",
+		label: "unit",
+		unit: "note",
+		detentDeg: 30,
+		get: (s) => s.beatUnit,
+		step: (s, d) => {
+			const i = Math.max(0, BEAT_UNITS.indexOf(s.beatUnit as (typeof BEAT_UNITS)[number]));
+			return { ...s, beatUnit: BEAT_UNITS[clamp(i + d, 0, BEAT_UNITS.length - 1)] };
+		},
+		format: (v) => `1/${v}`,
 		seg: pad3,
 	},
 	subdivision: {
@@ -81,6 +125,19 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 		step: (s, d) => ({ ...s, subdivision: clamp(s.subdivision + d, 1, 6) }),
 		format: (v) => String(v),
 		seg: pad3,
+	},
+	voice: {
+		id: "voice",
+		label: "sound",
+		unit: "sound",
+		detentDeg: 30,
+		get: (s) => VOICES.indexOf(s.voice),
+		step: (s, d) => ({
+			...s,
+			voice: VOICES[clamp(VOICES.indexOf(s.voice) + d, 0, VOICES.length - 1)],
+		}),
+		format: (v) => VOICES[v] ?? "",
+		seg: (v) => VOICE_SEG[VOICES[v]] ?? "   ",
 	},
 	playBars: {
 		id: "playBars",
@@ -155,7 +212,7 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 export type LcdPanel = "note" | "meter" | "sets";
 
 export const PANEL_ROWS: Record<LcdPanel, ParamId[]> = {
-	note: ["subdivision"],
-	meter: ["beatsPerBar"],
+	note: ["subdivision", "voice"],
+	meter: ["beatsPerBar", "beatUnit"],
 	sets: ["playBars", "restBars", "loops", "bpmStep", "repeat"],
 };

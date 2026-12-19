@@ -67,7 +67,7 @@ export const consequence = (id: ParamId, props: LcdContentProps): string[] => {
 		case "subdivision":
 			return [SUBDIVISION_NAMES[settings.subdivision] ?? "", `${settings.subdivision} per beat`];
 		case "beatsPerBar":
-			return [`${settings.beatsPerBar} / 4`];
+			return [`${settings.beatsPerBar} / ${settings.beatUnit}`];
 		default:
 			return [];
 	}

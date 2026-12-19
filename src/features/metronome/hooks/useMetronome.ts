@@ -4,8 +4,10 @@ import {
 	ZERO_POSITION,
 	type Position,
 } from "../engine/MetronomeEngine";
-import { PARAMS, type ParamId, type Settings } from "../model/params";
-import { DEFAULT_SETS, clampBpm } from "../model/sets";
+import { PARAMS, nextLevel, type ParamId, type Settings } from "../model/params";
+import { clampBpm } from "../model/sets";
+import { loadSaved, save } from "../storage/persist";
+import { useWakeLock } from "./useWakeLock";
 
 export type Playback = {
 	pos: Position;
@@ -13,25 +15,21 @@ export type Playback = {
 	started: boolean; // 頭から動いたか（プログレス表示の切り替え）
 };
 
-const INITIAL_SETTINGS: Settings = {
-	bpm: 120,
-	beatsPerBar: 4,
-	subdivision: 4,
-	sets: DEFAULT_SETS,
-};
-
 const VOLUME_STEPS = 8;
 const INITIAL_VOLUME = 6;
 const volumeToGain = (v: number) => (v / VOLUME_STEPS) ** 2;
 
 export const useMetronome = () => {
+	// 前回の設定を読み込んで始める
+	const [initial] = useState(() => loadSaved(INITIAL_VOLUME, VOLUME_STEPS));
 	const [engine] = useState(() => {
 		const e = new MetronomeEngine();
-		e.setVolume(volumeToGain(INITIAL_VOLUME));
+		e.setVolume(volumeToGain(initial.volume));
+		e.setBpm(initial.settings.bpm);
 		return e;
 	});
-	const [settings, setSettings] = useState<Settings>(INITIAL_SETTINGS);
-	const [volume, setVolumeState] = useState(INITIAL_VOLUME);
+	const [settings, setSettings] = useState<Settings>(initial.settings);
+	const [volume, setVolumeState] = useState(initial.volume);
 	const [playing, setPlaying] = useState(false);
 	const [playback, setPlayback] = useState<Playback>({
 		pos: ZERO_POSITION,
@@ -43,8 +41,20 @@ export const useMetronome = () => {
 
 	// 拍子・SETSはエンジンへそのまま反映
 	useEffect(() => {
-		engine.setMeter(settings.beatsPerBar, settings.subdivision);
-	}, [engine, settings.beatsPerBar, settings.subdivision]);
+		engine.setMeter(settings.beatsPerBar, settings.subdivision, settings.beatLevels);
+	}, [engine, settings.beatsPerBar, settings.subdivision, settings.beatLevels]);
+	useEffect(() => {
+		engine.setVoice(settings.voice);
+	}, [engine, settings.voice]);
+
+	// 設定の保存。SETS の BPM 増減で動いた BPM ではなく、始めたときの BPM を残す
+	const savedBpm = playback.started ? engine.getStartBpm() : settings.bpm;
+	useEffect(() => {
+		save({ settings: { ...settings, bpm: savedBpm }, volume });
+	}, [settings, savedBpm, volume]);
+
+	// 再生中は画面を消さない
+	useWakeLock(playing);
 	useEffect(() => {
 		engine.setSets(settings.sets);
 	}, [engine, settings.sets]);
@@ -111,6 +121,14 @@ export const useMetronome = () => {
 		engine.setVolume(volumeToGain(v));
 	};
 
+	/** 拍のタップ: 普通 → 強 → 無音 → 普通 */
+	const cycleBeat = (beat: number) => {
+		setSettings((s) => ({
+			...s,
+			beatLevels: s.beatLevels.map((l, i) => (i === beat ? nextLevel(l) : l)),
+		}));
+	};
+
 	const tapTempo = () => {
 		const now = performance.now();
 		const prev = taps.current.at(-1);
@@ -137,5 +155,6 @@ export const useMetronome = () => {
 		turn,
 		setVolume,
 		tapTempo,
+		cycleBeat,
 	};
 };
