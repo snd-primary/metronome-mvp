@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ACCENT, FONT, dots, micro } from "./style";
+import { DotText } from "./DotText";
+import { ACCENT, dots, micro } from "./style";
 
 /** 角を斜めに落とした板。cut = 左上・右上・右下・左下 の落とし幅 */
 type Cut = [number, number, number, number];
@@ -95,7 +96,7 @@ export const ParamPlate = ({
 			}}
 		>
 			<span style={{ ...micro, opacity: focused || on ? 0.8 : 0.55 }}>{label}</span>
-			<span style={{ fontFamily: FONT, fontSize: h < 40 ? 10 : 14, letterSpacing: "0.06em", lineHeight: 1 }}>{value}</span>
+			<DotText text={value} px={h < 40 ? 1.5 : 2} />
 		</div>
 	</Plate>
 );

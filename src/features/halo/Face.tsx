@@ -2,21 +2,23 @@ import { useEffect, useRef } from "react";
 import type { MetronomeEngine } from "../metronome/engine/MetronomeEngine";
 import type { BeatLevel } from "../metronome/model/params";
 import { SevenSeg } from "../../shared/ui/SevenSeg";
+import { DotText } from "./DotText";
 import { ACCENT, FONT, micro } from "./style";
 
 /**
  * 文字盤。1周 = 1小節。
- * 外から順に: 値の目盛り（回すと動く）/ 拍 × 分割のセル / 網点の面（拍で波が広がる）/ 7セグ
+ * 外から順に: 値の目盛りと数字（回すと動く。ラジオの周波数盤のように前後の値が見える）/ 拍 × 分割のセル / 網点の面（拍で波が広がる）/ 7セグ
  * 面のどこを回しても値が変わり、セルの輪をタップすると拍の強弱が変わる。
  */
 
 export const FACE = 402;
 const C = FACE / 2;
 const R_RULER = 192;
-const R_CELL_OUT = 176;
-const R_CELL_IN = 156;
-const R_DOT_OUT = 148;
-const R_DOT_IN = 102;
+const R_SCALE = 173.5; // 目盛りの数字
+const R_CELL_OUT = 166;
+const R_CELL_IN = 148;
+const R_DOT_OUT = 140;
+const R_DOT_IN = 100;
 const DOT_PITCH = 6.5;
 const TAU = Math.PI * 2;
 
@@ -74,6 +76,8 @@ type Props = {
 	focused: boolean;
 	/** 目盛りの回転（度） */
 	rulerDeg: number;
+	/** 目盛りに添える値。deg = 上からの角度（時計回りが正） */
+	marks: { key: string; deg: number; text: string }[];
 	/** 1カウントあたりの回転量（度） */
 	detentDeg: number;
 	onStep: (delta: number) => void;
@@ -261,13 +265,34 @@ export const Face = (p: Props) => {
 						return (
 							<path
 								key={i}
-								d={`M${pt(major ? R_RULER - 10 : R_RULER - 4.5, a)}L${pt(R_RULER, a)}`}
+								d={`M${pt(major ? R_RULER - 8 : R_RULER - 4, a)}L${pt(R_RULER, a)}`}
 								strokeWidth={major ? 1 : 0.5}
 								opacity={major ? 0.9 : 0.45}
 							/>
 						);
 					})}
 				</g>
+				{/* 目盛りの値: 上の三角に来た値が、いまの値 */}
+				{p.marks.map((m) => (
+					<text
+						key={m.key}
+						x={C}
+						y={C - R_SCALE}
+						textAnchor="middle"
+						fill={color}
+						style={{
+							fontFamily: FONT,
+							fontSize: 6,
+							letterSpacing: "0.06em",
+							transform: `rotate(${m.deg}deg)`,
+							transformOrigin: `${C}px ${C}px`,
+							transition: "transform 90ms ease-out, opacity 90ms",
+							opacity: Math.max(0.25, 1 - Math.abs(m.deg) / 190),
+						}}
+					>
+						{m.text}
+					</text>
+				))}
 				{/* 目盛りの基準（上） */}
 				<path d={`M${C - 5} 0H${C + 5}L${C} 8Z`} fill={color} />
 
@@ -279,7 +304,7 @@ export const Face = (p: Props) => {
 					return (
 						<g key={b} opacity={mute ? 0.55 : 1}>
 							{level === "accent" && (
-								<path d={arc(R_CELL_OUT + 3.5, a0, a0 + span)} stroke="white" strokeWidth={2} fill="none" />
+								<path d={arc(R_CELL_OUT + 2.75, a0, a0 + span)} stroke="white" strokeWidth={1.5} fill="none" />
 							)}
 							{Array.from({ length: subdivision }, (_, s) => {
 								const i = b * subdivision + s;
@@ -345,7 +370,7 @@ export const Face = (p: Props) => {
 				<div style={{ ...micro, fontSize: 8, opacity: p.focused ? 1 : 0.6 }}>{p.label}</div>
 				<SevenSeg value={p.value} scale={1.38} onColor={color} />
 				<div style={{ fontFamily: FONT, fontSize: 13, letterSpacing: "0.08em", lineHeight: 1 }}>{p.unit}</div>
-				<div style={{ ...micro, opacity: p.focused ? 1 : 0.6, marginTop: -2 }}>{p.caption}</div>
+				<DotText text={p.caption} px={1.5} opacity={p.focused ? 1 : 0.75} style={{ marginTop: 1 }} />
 			</div>
 		</div>
 	);

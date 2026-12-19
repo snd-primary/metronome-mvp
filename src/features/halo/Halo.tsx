@@ -1,8 +1,9 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { useMetronome } from "../metronome/hooks/useMetronome";
-import { PARAMS, type ParamId } from "../metronome/model/params";
+import { PARAMS, type ParamId, type Settings } from "../metronome/model/params";
 import { MAX_LOOP_BARS, formatClock, isBareSets } from "../metronome/model/sets";
 import { SevenSeg } from "../../shared/ui/SevenSeg";
+import { DotText } from "./DotText";
 import { FACE, Face } from "./Face";
 import { HoldToReset, NudgeButton, ParamPlate, Plate, SetsBars, Volume } from "./parts";
 import { ACCENT, FONT, micro } from "./style";
@@ -37,6 +38,29 @@ const TEMPO_MARKS: [number, string][] = [
 ];
 const tempoMark = (bpm: number) => TEMPO_MARKS.find(([max]) => bpm < max)![1];
 
+/** ダイアルの目盛りに添える値。上（いまの値）から ±150° の範囲で、前後の値を並べる */
+const dialScale = (id: ParamId, s: Settings) => {
+	const p = PARAMS[id];
+	const every = p.detentDeg === 3 ? 10 : p.detentDeg === 9 ? 5 : 1;
+	const maxK = Math.floor(150 / p.detentDeg);
+	const out: { key: string; deg: number; text: string }[] = [];
+	for (const dir of [1, -1]) {
+		let prev = p.get(s);
+		for (let k = dir === 1 ? 0 : -1; Math.abs(k) <= maxK; k += dir) {
+			const v = p.get(p.step(s, k));
+			if (k !== 0 && v === prev) break; // 範囲の端
+			prev = v;
+			if (v % every === 0) out.push({ key: `${id}:${v}`, deg: -k * p.detentDeg, text: p.format(v) });
+		}
+	}
+	return out;
+};
+
+/** 表示の旗（点いているものだけ明るい） */
+const Flag = ({ text, on }: { text: string; on: boolean }) => (
+	<DotText text={text} px={1.25} color={on ? ACCENT : "white"} opacity={on ? 1 : 0.16} />
+);
+
 const useFitScale = () => {
 	const calc = () => Math.min(window.innerWidth / FRAME_W, window.innerHeight / FRAME_H);
 	const [scale, setScale] = useState(calc);
@@ -61,7 +85,7 @@ const corner = (pos: CSSProperties): CSSProperties => ({
 const Corner = ({ label, value, pos, right = false }: { label: string; value: string; pos: CSSProperties; right?: boolean }) => (
 	<div style={{ ...corner(pos), alignItems: right ? "flex-end" : "flex-start" }}>
 		<span style={{ ...micro, opacity: 0.45 }}>{label}</span>
-		<span style={{ ...micro, fontSize: 8 }}>{value}</span>
+		<DotText text={value} px={1.25} />
 	</div>
 );
 
@@ -111,7 +135,7 @@ export const Halo = () => {
 	const inSets = armed && started;
 
 	const caption = focus
-		? "tap center to close"
+		? "tap to close"
 		: inSets
 			? isRest
 				? `rest ${pos.barInLoop - s.sets.playBars + 1} / ${s.sets.restBars}`
@@ -150,20 +174,34 @@ export const Halo = () => {
 						gap: 8,
 					}}
 				>
-					{/* 上: 小節・SETS の状態・経過時間。長押しで頭に戻す */}
-					<HoldToReset onReset={m.reset} style={{ width: W, height: 30, flex: "none" }}>
-						<div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", height: 30, paddingBottom: 6 }}>
-							<div style={{ display: "flex", alignItems: "flex-end", gap: 6 }}>
-								<span style={{ ...micro, opacity: 0.55 }}>bar</span>
-								<SevenSeg value={String(started ? pos.bar + 1 : 0).padStart(3, "0")} scale={0.3} />
-							</div>
-							<span style={{ ...micro, opacity: started ? 0.55 : 0.3 }}>{started ? "hold to reset" : "metronome"}</span>
-							<div style={{ display: "flex", alignItems: "flex-end", gap: 6 }}>
-								<span style={{ ...micro, opacity: 0.55 }}>time</span>
-								<SevenSeg value={formatClock(m.elapsed)} scale={0.3} />
-							</div>
+					{/* 上: 液晶の窓。小節・状態の旗・経過時間。長押しで頭に戻す */}
+					<HoldToReset onReset={m.reset} style={{ width: W, height: 46, flex: "none" }}>
+						<div style={{ display: "flex", justifyContent: "space-between", height: 11, padding: "0 2px" }}>
+							<span style={{ ...micro, opacity: 0.55 }}>bar</span>
+							<span style={{ ...micro, opacity: 0.55 }}>{started ? "hold to reset" : "rhythm unit / halo"}</span>
+							<span style={{ ...micro, opacity: 0.55 }}>time</span>
 						</div>
-						<span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 0.5, background: "rgba(255,255,255,0.35)" }} />
+						<div
+							style={{
+								height: 35,
+								border: "0.75px solid white",
+								outline: "0.5px solid rgba(255,255,255,0.3)",
+								outlineOffset: -3.5,
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "space-between",
+								padding: "0 10px",
+							}}
+						>
+							<SevenSeg value={String(started ? pos.bar + 1 : 0).padStart(3, " ")} scale={0.32} />
+							<div style={{ display: "flex", gap: 9 }}>
+								<Flag text="run" on={m.playing && !isRest} />
+								<Flag text="rest" on={m.playing && isRest} />
+								<Flag text="sets" on={armed} />
+								<Flag text="rpt" on={armed && s.sets.repeat} />
+							</div>
+							<SevenSeg value={formatClock(m.elapsed)} scale={0.32} />
+						</div>
 					</HoldToReset>
 
 					{/* 文字盤 */}
@@ -184,6 +222,7 @@ export const Halo = () => {
 							caption={caption}
 							focused={focus !== null}
 							rulerDeg={param.get(s) * param.detentDeg}
+							marks={dialScale(active, s)}
 							detentDeg={param.detentDeg}
 							onStep={step}
 							onBeatTap={m.cycleBeat}
@@ -208,7 +247,7 @@ export const Halo = () => {
 						<div style={{ padding: "9px 10px", display: "flex", flexDirection: "column", gap: 8, color: "white" }}>
 							<div style={{ display: "flex", justifyContent: "space-between", height: 8 }}>
 								<span style={{ ...micro, opacity: 0.55 }}>sets — play / rest / loop</span>
-								<span style={{ ...micro, color: armed ? ACCENT : "white", opacity: armed ? 1 : 0.45, marginRight: 8 }}>{setsStatus}</span>
+								<DotText text={setsStatus} px={1.2} color={armed ? ACCENT : "white"} opacity={armed ? 1 : 0.45} style={{ marginRight: 8, marginTop: -1 }} />
 							</div>
 							<SetsBars
 								w={W - 20}
@@ -252,7 +291,7 @@ export const Halo = () => {
 					{/* 再生 */}
 					<Plate
 						w={W}
-						h={128}
+						h={112}
 						cut={[0, 24, 0, 24]}
 						state={m.playing ? "on" : "idle"}
 						onPress={() => void m.toggle()}
@@ -264,6 +303,29 @@ export const Halo = () => {
 							</svg>
 							<span style={{ fontFamily: FONT, fontSize: 17, letterSpacing: "0.12em", lineHeight: 1 }}>{m.playing ? "pause" : "play"}</span>
 						</div>
+						{/* 斜めの縞（つまみの滑り止め） */}
+						<span
+							style={{
+								position: "absolute",
+								left: 12,
+								bottom: 30,
+								top: 26,
+								width: 12,
+								backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 5px)",
+								opacity: 0.8,
+							}}
+						/>
+						<span
+							style={{
+								position: "absolute",
+								right: 12,
+								top: 30,
+								bottom: 26,
+								width: 12,
+								backgroundImage: "repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 5px)",
+								opacity: 0.8,
+							}}
+						/>
 						<span style={{ ...micro, position: "absolute", right: 12, bottom: 9, opacity: 0.5 }}>space</span>
 						<span style={{ ...micro, position: "absolute", left: 12, top: 9, opacity: 0.5 }}>
 							{m.playing ? (isRest ? "rest" : "running") : started ? "paused" : "stopped"}
