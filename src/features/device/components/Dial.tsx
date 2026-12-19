@@ -3,6 +3,7 @@ import { css } from "../../../../styled-system/css";
 import { polarToCartesian } from "../../../shared/utils/svg";
 import { DIAL_POINTER } from "../assets/shapes";
 import { InsetPath } from "../../../shared/ui/InsetPath";
+import { useTune } from "../../../shared/tune/tune";
 
 // ダイアルの中心（root座標）と描画範囲
 const CX = 56;
@@ -19,6 +20,25 @@ const tick = (deg: number, r1: number, r2: number) => {
 };
 const MINOR_PATH = MINOR_TICKS.map((d) => tick(d, 160, 170)).join("");
 const MAJOR_PATH = MAJOR_TICKS.map((d) => tick(d, 150.5, 170.5)).join("");
+
+// 網点の面（brushHalftone）: 中心ほど小さく、縁ほど大きい点。ダイアルと一緒に回る
+const FACE_R = 128;
+const FACE_DOTS = (() => {
+	const step = 7;
+	let d = "";
+	for (let gy = -FACE_R; gy <= FACE_R; gy += step) {
+		// 1行おきに半分ずらして 45° の網にする
+		const shift = Math.round(gy / step) % 2 === 0 ? 0 : step / 2;
+		for (let gx = -FACE_R; gx <= FACE_R; gx += step) {
+			const x = gx + shift;
+			const dist = Math.hypot(x, gy);
+			if (dist > FACE_R) continue;
+			const r = 0.25 + 1.9 * (dist / FACE_R) ** 2;
+			d += `M${(R + x - r).toFixed(2)} ${R + gy}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(r * 2).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-r * 2).toFixed(2)} 0`;
+		}
+	}
+	return d;
+})();
 
 type Props = {
 	/** 1カウントあたりの回転量（度） */
@@ -37,6 +57,7 @@ export const Dial = ({ detentDeg, onStep, color = "white" }: Props) => {
 	const rotor = useRef<SVGGElement>(null);
 	const drag = useRef<{ last: number; acc: number } | null>(null);
 	const rotation = useRef(0);
+	const tune = useTune();
 
 	const rotate = (deg: number) => {
 		rotation.current += deg;
@@ -104,6 +125,26 @@ export const Dial = ({ detentDeg, onStep, color = "white" }: Props) => {
 					<circle cx={R} cy={R} r={147.1} stroke="white" strokeWidth={0.8} fill="none" />
 					<path d={MINOR_PATH} stroke="white" strokeWidth={0.3} />
 					<path d={MAJOR_PATH} stroke={color} strokeWidth={0.8} />
+					{tune.brushHalftone && <path d={FACE_DOTS} fill="rgba(255,255,255,0.8)" />}
+					{tune.brushMicro &&
+						MAJOR_TICKS.map((deg, i) => {
+							const p = polarToCartesian(R, R, 139, deg);
+							return (
+								<text
+									key={deg}
+									x={p.x}
+									y={p.y}
+									transform={`rotate(${deg} ${p.x} ${p.y})`}
+									textAnchor="middle"
+									dominantBaseline="central"
+									fontFamily="Michroma"
+									fontSize={5.5}
+									fill="rgba(255,255,255,0.6)"
+								>
+									{String(i).padStart(2, "0")}
+								</text>
+							);
+						})}
 				</g>
 			</svg>
 			<svg

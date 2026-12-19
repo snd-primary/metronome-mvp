@@ -5,6 +5,7 @@ import { GLOW_FILTER_ID, glowStyle, useTune } from "./shared/tune/tune";
 import { PANEL_ROWS, PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
 import { ArrowKeys } from "./features/device/components/ArrowKeys";
 import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
+import { MicroLabels } from "./features/device/components/MicroLabels";
 import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
 import { Lcd } from "./features/device/components/Lcd";
@@ -41,7 +42,7 @@ const App = () => {
 	const active: ParamId = selected ?? "bpm";
 	const param = PARAMS[active];
 	// 値を選んでいるあいだは 7セグ・単位・ダイアルの指針を選択色にする
-	const accent = selected ? tune.selectColor : "white";
+	const accent = selected ? tune.selectColor : tune.brushAccent ? tune.accentColor : "white";
 
 	const onKey = (p: LcdPanel) => {
 		const opening = panel !== p;
@@ -144,6 +145,7 @@ const App = () => {
 							tick={m.playback.started ? pos.tick : -1}
 							isRest={m.playback.isRest}
 						/>
+						{tune.brushMicro && <MicroLabels settings={m.settings} volume={m.volume} />}
 						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
 						<Lcd
 							settings={m.settings}

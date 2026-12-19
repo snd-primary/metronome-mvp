@@ -28,6 +28,9 @@ export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => 
 	// 網点の案では、Rest 中は全体を暗くする代わりに、済みセルを網点で塗る
 	const dotsRest = isRest && tune.tone === "dots";
 	const litStyle = dotsRest ? restFill("dots", 0.9) : { background: "white" };
+	// アクセント色の案: 小節頭のセルを色で示す
+	const headColor = tune.brushAccent ? tune.accentColor : undefined;
+	const headLit = dotsRest ? litStyle : { background: headColor };
 	return (
 		<div
 			className={css({ position: "absolute", left: 0, top: "45px", w: "386px", h: "154px" })}
@@ -62,6 +65,7 @@ export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => 
 						)}
 						<div
 							className={css({
+								position: "relative",
 								flex: "1 1 0",
 								minW: 0,
 								display: "flex",
@@ -71,13 +75,32 @@ export const Indicator = ({ beatsPerBar, subdivision, tick, isRest }: Props) => 
 								p: "4px",
 							})}
 						>
+							{tune.brushMicro && (
+								<span
+									className={css({
+										position: "absolute",
+										left: "4px",
+										top: "-9px",
+										fontFamily: "michroma",
+										fontSize: "5.5px",
+										letterSpacing: "0.7px",
+										lineHeight: "normal",
+										color: "rgba(255,255,255,0.55)",
+									})}
+								>
+									{String(b + 1).padStart(2, "0")}
+								</span>
+							)}
 							{Array.from({ length: subdivision }, (_, s) => {
 								const i = b * subdivision + s;
 								return (
 									<div
 										key={s}
 										className={cx(cell)}
-										style={i <= tick ? litStyle : { background: "transparent" }}
+										style={{
+											...(i <= tick ? (i === 0 && headColor ? headLit : litStyle) : { background: "transparent" }),
+											...(i === 0 && headColor ? { borderColor: headColor } : undefined),
+										}}
 									/>
 								);
 							})}

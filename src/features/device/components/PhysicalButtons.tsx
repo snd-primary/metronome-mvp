@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { css } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
+import { useTune } from "../../../shared/tune/tune";
 import {
 	PLAY_INNER,
 	PLAY_OUTER,
@@ -28,6 +29,16 @@ const hitStyle = css({
 	overflow: "visible",
 });
 
+/** 網点の面（brushHalftone）で使う SVG パターン */
+const DotPattern = ({ id, color = "white" }: { id: string; color?: string }) => (
+	<defs>
+		<pattern id={id} width={5} height={5} patternUnits="userSpaceOnUse">
+			<circle cx={1.25} cy={1.25} r={0.8} fill={color} />
+			<circle cx={3.75} cy={3.75} r={0.8} fill={color} />
+		</pattern>
+	</defs>
+);
+
 /** 押している間だけ内側を光らせる */
 const usePress = () => {
 	const [pressed, setPressed] = useState(false);
@@ -51,7 +62,18 @@ export const PlayButton = ({
 	onPress: () => void;
 }) => {
 	const { pressed, bind } = usePress();
+	const tune = useTune();
 	const lit = pressed;
+	// 面の塗り: 押下 = 白。案に応じて、アクセント色のベタ / 網点 / 両方（色つきの網点）
+	const accent = tune.brushAccent ? tune.accentColor : undefined;
+	const face = lit
+		? { fill: "white", fillOpacity: 1 }
+		: tune.brushHalftone
+			? { fill: "url(#play-dots)", fillOpacity: playing ? 1 : 0.6 }
+			: accent
+				? { fill: accent, fillOpacity: 1 }
+				: { fill: "white", fillOpacity: playing ? 0.08 : 0 };
+	const labelDark = lit || (!!accent && !tune.brushHalftone);
 	return (
 		<div
 			className={css({ position: "absolute", left: "151px", top: "503px", w: "234px", h: "186px", pointerEvents: "none" })}
@@ -63,6 +85,7 @@ export const PlayButton = ({
 				height={186}
 				viewBox="0 0 212 186"
 			>
+				<DotPattern id="play-dots" color={accent} />
 				<path
 					d={PLAY_OUTER}
 					fill="black"
@@ -81,14 +104,22 @@ export const PlayButton = ({
 					<InsetPath
 						d={PLAY_INNER}
 						strokeWidth={0.7}
-						fill="white"
-						fillOpacity={lit ? 1 : playing ? 0.08 : 0}
+						fill={face.fill}
+						fillOpacity={face.fillOpacity}
 					/>
 				</g>
 			</svg>
 			<p
 				className={labelStyle}
-				style={{ left: 117, top: 66, color: lit ? "black" : "white" }}
+				style={{
+					left: 117,
+					top: 66,
+					color: labelDark ? "black" : "white",
+					// 網点の上でも読めるように、文字の下だけ黒く抜く
+					background: tune.brushHalftone && !lit ? "black" : undefined,
+					padding: tune.brushHalftone ? "2px 4px" : undefined,
+					margin: tune.brushHalftone ? "-2px -4px" : undefined,
+				}}
 			>
 				play/pause
 			</p>
@@ -99,6 +130,8 @@ export const PlayButton = ({
 // tap tempo: frame (210,641) 176×144
 export const TapTempoButton = ({ onTap }: { onTap: () => void }) => {
 	const { pressed, bind } = usePress();
+	const tune = useTune();
+	const dots = tune.brushHalftone && !pressed;
 	return (
 		<div
 			className={css({ position: "absolute", left: "210px", top: "654px", w: "176px", h: "144px", pointerEvents: "none" })}
@@ -110,6 +143,7 @@ export const TapTempoButton = ({ onTap }: { onTap: () => void }) => {
 				height={144}
 				viewBox="0 0 171 144"
 			>
+				<DotPattern id="tap-dots" />
 				<path
 					d={TAP_OUTER}
 					fill="black"
@@ -125,12 +159,23 @@ export const TapTempoButton = ({ onTap }: { onTap: () => void }) => {
 				/>
 				<InsetPath d={TAP_OUTER} />
 				<g transform="translate(27.2 18)" pointerEvents="none">
-					<InsetPath d={TAP_INNER} fill="white" fillOpacity={pressed ? 1 : 0} />
+					<InsetPath
+						d={TAP_INNER}
+						fill={dots ? "url(#tap-dots)" : "white"}
+						fillOpacity={pressed ? 1 : dots ? 0.3 : 0}
+					/>
 				</g>
 			</svg>
 			<p
 				className={labelStyle}
-				style={{ left: 62, top: 83, color: pressed ? "black" : "white" }}
+				style={{
+					left: 62,
+					top: 83,
+					color: pressed ? "black" : "white",
+					background: dots ? "black" : undefined,
+					padding: tune.brushHalftone ? "2px 4px" : undefined,
+					margin: tune.brushHalftone ? "-2px -4px" : undefined,
+				}}
 			>
 				tap tempo
 			</p>
@@ -155,6 +200,7 @@ export const VolumeSlider = ({
 		const v = Math.round(((x - 27) / (218 - 27)) * steps);
 		onChange(Math.min(steps, Math.max(0, v)));
 	};
+	const tune = useTune();
 	return (
 		<svg
 			className={css({ position: "absolute", left: "157px", top: "809px", touchAction: "none", cursor: "pointer" })}
@@ -170,9 +216,16 @@ export const VolumeSlider = ({
 			}}
 			aria-label={`volume ${value}`}
 		>
+			<DotPattern id="vol-dots" />
 			<path d={VOLUME_FRAME} fill="black" />
 			{VOLUME_SEGMENTS.map((d, i) => (
-				<InsetPath key={i} d={d} strokeWidth={2} fill="white" fillOpacity={i < value ? 1 : 0} />
+				<InsetPath
+					key={i}
+					d={d}
+					strokeWidth={2}
+					fill={i < value || !tune.brushHalftone ? "white" : "url(#vol-dots)"}
+					fillOpacity={i < value ? 1 : tune.brushHalftone ? 0.5 : 0}
+				/>
 			))}
 			<InsetPath d={VOLUME_FRAME} />
 		</svg>
