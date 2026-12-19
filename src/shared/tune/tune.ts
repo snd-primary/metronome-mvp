@@ -43,7 +43,7 @@ export const TUNE = {
 	glow: "none" as GlowMode, // 発光（にじみ）: none / display（表示部だけ）/ all（線も含めて全部）
 	glowSize: 2.5, // にじみの広がり（px）
 	glowGain: 1.2, // にじみの強さ
-	tone: "hatch" as ToneMode, // Rest の階調の出し方: hatch（斜線）/ dots（網点）
+	tone: "dots" as ToneMode, // Rest の階調の出し方は dots（網点）を採用。候補: hatch（斜線）/ dots
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };
