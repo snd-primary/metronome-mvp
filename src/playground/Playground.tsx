@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
-import { GLOW_MODES, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { GLOW_MODES, INDICATOR_STYLES, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
 import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
 import { ARROW_MODES } from "../features/device/nav";
@@ -37,6 +37,7 @@ export const Playground = () => {
 		look: folder({
 			lcdConcept: { value: TUNE.lcdConcept, options: [...LCD_CONCEPTS], label: "lcd concept" },
 			arrowKeys: { value: TUNE.arrowKeys, options: [...ARROW_MODES], label: "arrow keys" },
+			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
 			glow: { value: TUNE.glow, options: [...GLOW_MODES], label: "glow" },
 			glowSize: { value: TUNE.glowSize, min: 0.5, max: 8, step: 0.1, label: "glow size" },
 			glowGain: { value: TUNE.glowGain, min: 0.2, max: 3, step: 0.05, label: "glow gain" },

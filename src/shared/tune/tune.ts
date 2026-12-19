@@ -7,6 +7,9 @@ export const GLOW_MODES = ["none", "display", "all"] as const;
 export type GlowMode = (typeof GLOW_MODES)[number];
 export const TONE_MODES = ["hatch", "dots"] as const;
 export type ToneMode = (typeof TONE_MODES)[number];
+/** 拍インジケーターの見せ方の案。bars = 現行 */
+export const INDICATOR_STYLES = ["bars", "fill", "segment", "meter", "ruler"] as const;
+export type IndicatorStyle = (typeof INDICATOR_STYLES)[number];
 
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
@@ -49,6 +52,7 @@ export const TUNE = {
 	brushHalftone: false, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
 	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
+	indicatorStyle: "bars" as IndicatorStyle, // 拍インジケーターの見せ方（候補は INDICATOR_STYLES）
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };
