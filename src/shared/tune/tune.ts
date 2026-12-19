@@ -7,6 +7,8 @@ export const GLOW_MODES = ["none", "display", "all"] as const;
 export type GlowMode = (typeof GLOW_MODES)[number];
 export const TONE_MODES = ["hatch", "dots"] as const;
 export type ToneMode = (typeof TONE_MODES)[number];
+export const INDICATOR_SHAPES = ["bars", "donut"] as const;
+export type IndicatorShape = (typeof INDICATOR_SHAPES)[number];
 
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
@@ -49,6 +51,7 @@ export const TUNE = {
 	brushHalftone: false, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
 	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
+	indicatorShape: "donut" as IndicatorShape, // 拍のインジケーター: bars（セルを横に並べる）/ donut（1拍を1つのドーナツにして分割数で切る）
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };
