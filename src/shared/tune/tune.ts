@@ -8,8 +8,14 @@ export type GlowMode = (typeof GLOW_MODES)[number];
 export const TONE_MODES = ["hatch", "dots"] as const;
 export type ToneMode = (typeof TONE_MODES)[number];
 /** 拍インジケーターの見せ方の案。bars = 現行 */
-export const INDICATOR_STYLES = ["bars", "fill", "segment", "meter", "ruler"] as const;
+export const INDICATOR_STYLES = ["bars", "fill", "segment", "meter", "ruler", "matrix", "matrix-level", "matrix-trail"] as const;
 export type IndicatorStyle = (typeof INDICATOR_STYLES)[number];
+/** ドットマトリクスの案（MatrixBeat.tsx） */
+export type MatrixStyle = Extract<IndicatorStyle, `matrix${string}`>;
+export const isMatrix = (s: IndicatorStyle): s is MatrixStyle => s.startsWith("matrix");
+/** matrix 系の点の形 */
+export const DOT_SHAPES = ["round", "square"] as const;
+export type DotShape = (typeof DOT_SHAPES)[number];
 
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
@@ -53,7 +59,8 @@ export const TUNE = {
 	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）
-	tupletMark: true, // segment の下に連符の括弧と数字（3連・5連・6連のとき）
+	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
+	tupletMark: true, // segment と matrix 系の下に連符の括弧と数字（3連・5連・6連のとき）
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };

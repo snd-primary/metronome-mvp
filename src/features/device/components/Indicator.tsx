@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import { css } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
-import { glowStyle, restFill, useTune } from "../../../shared/tune/tune";
+import { glowStyle, isMatrix, restFill, useTune } from "../../../shared/tune/tune";
 import { INDICATOR_BG, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
+import { MatrixBeat } from "./MatrixBeat";
 import type { BeatLevel } from "../../metronome/model/params";
 
 type Props = {
@@ -72,6 +73,8 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, onBeatTa
 	const markColor = headColor ?? "white";
 	const headLit = dotsRest ? litStyle : { background: headColor };
 	const style = tune.indicatorStyle;
+	// 1拍の内側の幅: 全体 350 から拍の間（線 1 + すき間 6×2）を引いて割り、左右の余白 4×2 を除く
+	const beatW = (350 - (beatsPerBar - 1) * 13) / beatsPerBar - 8;
 	return (
 		<div
 			className={css({ position: "absolute", left: 0, top: "45px", w: "386px", h: "154px" })}
@@ -147,6 +150,24 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, onBeatTa
 									cells.map((s) => <div key={s} className={meterCell} style={cellStyle(s)} />)}
 								{style === "segment" && (
 									<SegmentBeat cells={cells} cellStyle={cellStyle} mute={mute} accent={accent} markColor={markColor} tuplet={tune.tupletMark} />
+								)}
+								{isMatrix(style) && (
+									<div className={css({ h: "84px", display: "flex", flexDir: "column", gap: "4px" })}>
+										<MatrixBeat
+											variant={style}
+											shape={tune.matrixDot}
+											width={beatW}
+											height={tune.tupletMark ? 70 : 84}
+											subdivision={subdivision}
+											local={tick - b * subdivision}
+											accent={accent}
+											mute={mute}
+											small={dotsRest}
+											offColor={tune.segOffColor}
+											headColor={markColor}
+										/>
+										{tune.tupletMark && <TupletBracket n={subdivision} dim={mute} />}
+									</div>
 								)}
 								{style === "ruler" && (
 									<RulerBeat
