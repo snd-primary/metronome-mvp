@@ -17,7 +17,7 @@ import {
 	loopLength,
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
-import { glowStyle, lcdShift, restFill, useTune } from "../../../shared/tune/tune";
+import { glowStyle, lcdShift, lcdTabLift, restFill, useTune } from "../../../shared/tune/tune";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
@@ -44,13 +44,14 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
-// control-lcd: (0,204) 386×251。lcdShift のぶん上端だけ下がる（下のキーの位置は動かない）
+// control-lcd: (0,204) 386×251。lcdShift のぶん上端が下がり、lcdTabLift のぶん右下の出っ張りとキーが上がる
 export const Lcd = (props: Props) => {
 	const { settings, panel, playback, elapsed, flash } = props;
 	const tune = useTune();
 	const concept = tune.lcdConcept;
 	const shift = lcdShift(tune);
-	const bg = lcdBg(shift);
+	const lift = lcdTabLift(tune);
+	const bg = lcdBg(shift, lift);
 	// 編集中の地: current は SETS のときだけ、ほかの案はどのキーでも
 	const editBg = concept === "current" ? panel === "sets" : panel !== null;
 	const sets = settings.sets;
@@ -127,7 +128,7 @@ export const Lcd = (props: Props) => {
 			)}
 
 			{concept === "current" && <SetsResult {...props} flash={flash} />}
-			<ConfigKeys panel={panel} onKey={props.onKey} top={201 - shift} />
+			<ConfigKeys panel={panel} onKey={props.onKey} top={201 - shift - lift} />
 		</div>
 	);
 };

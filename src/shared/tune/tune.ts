@@ -57,6 +57,7 @@ export const TUNE = {
 	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	lcdShift: 28, // 上のLCD（インジケーター）を高くし、下の LCD を同じだけ低くする量（px）
+	lcdTabLift: 20, // 下の LCD の右下の出っ張り（note / meter / sets キーのところ）を引っ込める量（px）。20 でキーの上端が左側の下端とそろう
 	bareLcd: "sweep" as BareLcd, // 素の状態の LCD は sweep（BPM の弧）を一旦採用。候補は BARE_LCDS
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
 	glow: "none" as GlowMode, // 発光（にじみ）: none / display（表示部だけ）/ all（線も含めて全部）
@@ -102,6 +103,9 @@ export const useTune = () => useSyncExternalStore(subscribe, getTune);
 
 /** 上下の LCD の境目を下げる量。下の LCD の中身が score のときだけ（ほかの案は元の高さで作ってあるため） */
 export const lcdShift = (t: Tune) => (t.lcdConcept === "score" ? t.lcdShift : 0);
+
+/** 右下の出っ張りを引っ込める量。lcdShift と同じ理由で score のときだけ */
+export const lcdTabLift = (t: Tune) => (t.lcdConcept === "score" ? t.lcdTabLift : 0);
 
 /** 切り欠きのない枠で描くか（bar は案に関係なく現行の枠） */
 export const isFullFrame = (t: Tune, view: string) =>

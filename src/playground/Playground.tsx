@@ -38,6 +38,7 @@ export const Playground = () => {
 			lcdConcept: { value: TUNE.lcdConcept, options: [...LCD_CONCEPTS], label: "lcd concept" },
 			bareLcd: { value: TUNE.bareLcd, options: [...BARE_LCDS], label: "bare lcd" },
 			lcdShift: { value: TUNE.lcdShift, min: 0, max: 40, step: 1, label: "lcd shift" },
+			lcdTabLift: { value: TUNE.lcdTabLift, min: 0, max: 24, step: 1, label: "lcd tab lift" },
 			arrowKeys: { value: TUNE.arrowKeys, options: [...ARROW_MODES], label: "arrow keys" },
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
 			matrixDot: { value: TUNE.matrixDot, options: [...DOT_SHAPES], label: "matrix dot" },
