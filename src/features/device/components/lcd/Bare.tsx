@@ -11,7 +11,7 @@ import type { LcdContentProps } from "./types";
 /**
  * 素の状態（SETS なし・キーを開いていない）の LCD を計器らしくする案。
  * playground の look > bare lcd で切り替える。
- * - sweep: 車のメーター。BPM の弧が主役で、下に時計と表示灯
+ * - sweep: 車のメーター。BPM の弧が主役で、下に時計と表示灯。左上に小節の物差しの小窓
  * - tape: 送り目盛り。小節の物差しが中央の指針の下を流れる
  * - panel: 小窓の集合。60秒の円形目盛りと、区切った窓
  *
@@ -60,13 +60,107 @@ const Canvas = ({ children }: { children: ReactNode }) => (
 	</svg>
 );
 
+// ---- 小節の物差し（tape と sweep で使う） ----
+
+/**
+ * 指針の位置（x）を「いま」として流れる目盛り。小節頭・拍・分割の順に短くなる。
+ * 切り抜きは親がする。hang = 上の縁から下げる
+ */
+const Strip = ({
+	p,
+	x,
+	h,
+	beatPx,
+	before,
+	after,
+	head,
+	accent,
+	beat,
+	sub,
+	hang = false,
+}: {
+	p: LcdContentProps;
+	x: number;
+	h: number;
+	beatPx: number;
+	/** 指針の左右に見える幅 */
+	before: number;
+	after: number;
+	/** 目盛りの長さ */
+	head: number;
+	accent: number;
+	beat: number;
+	sub: number;
+	hang?: boolean;
+}) => {
+	const tune = useTune();
+	const { beatsPerBar, subdivision, beatLevels, bpm } = p.settings;
+	const { pos, started } = p.playback;
+	const now = started ? pos.bar * beatsPerBar + pos.tick / subdivision : 0;
+	// 小節番号が端で急に消えないよう、左は1拍余分に描く
+	const first = Math.max(0, Math.floor(now - before / beatPx) - 1);
+	const last = Math.ceil(now + after / beatPx);
+	const beats = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+	// 目盛りの送りは音の間隔より短く
+	const ms = Math.min(90, (60000 / bpm / subdivision) * 0.6);
+	const line = (tx: number, len: number) => `M${tx} ${hang ? 0 : h}v${hang ? len : -len}`;
+	return (
+		<div
+			className={css({ position: "absolute", left: 0, top: 0 })}
+			style={{ transform: `translateX(${x - now * beatPx}px)`, transition: started ? `transform ${ms}ms ease-out` : undefined }}
+		>
+			{/* 始まりより前は網点 */}
+			<div
+				className={css({ position: "absolute", top: 0 })}
+				style={{ left: -before, width: before, height: h, ...restFill(tune.tone, 0.3) }}
+			/>
+			<svg
+				className={css({ position: "absolute", left: 0, top: 0, overflow: "visible", fontFamily: "michroma" })}
+				width={before + after}
+				height={h}
+				aria-hidden
+			>
+				{beats.map((b) => {
+					const tx = b * beatPx;
+					const inBar = b % beatsPerBar;
+					const isHead = inBar === 0;
+					const level = beatLevels[inBar] ?? "normal";
+					return (
+						<g key={b}>
+							<path
+								d={line(tx, isHead ? head : level === "accent" ? accent : beat)}
+								stroke="white"
+								strokeWidth={isHead || level === "accent" ? 1.5 : 1}
+								strokeDasharray={level === "mute" ? "1.5 2" : undefined}
+							/>
+							{Array.from({ length: subdivision - 1 }, (_, i) => (
+								<path
+									key={i}
+									d={line(tx + ((i + 1) / subdivision) * beatPx, sub)}
+									stroke={LINE}
+									strokeWidth={beatPx / subdivision < 4 ? 0.5 : 0.75}
+								/>
+							))}
+							{isHead && (
+								<text x={tx + 4} y={hang ? head : h - head + 7} fontSize={9} fill="white">
+									{b / beatsPerBar + 1}
+								</text>
+							)}
+						</g>
+					);
+				})}
+			</svg>
+		</div>
+	);
+};
+
 // ---- sweep ----
 
 const SWEEP = [
-	[24, 112],
-	[74, 50],
-	[176, 26],
-	[370, 26],
+	[24, 116],
+	[92, 62],
+	[180, 30],
+	[370, 30],
 ] as const;
 
 /** 弧の上の点と法線（t = 0〜1） */
@@ -97,6 +191,9 @@ const SWEEP_T = (() => {
 	};
 })();
 
+/** 弧の太さ。右へ行くほど太くする（f = 長さの割合） */
+const sweepWidth = (f: number) => 7 + 9 * f;
+
 const SWEEP_STEP = 4; // 1セグメントあたりの BPM
 const SWEEP_CELLS = Array.from({ length: (BPM_MAX - BPM_MIN) / SWEEP_STEP }, (_, i) => {
 	const span = BPM_MAX - BPM_MIN;
@@ -104,8 +201,7 @@ const SWEEP_CELLS = Array.from({ length: (BPM_MAX - BPM_MIN) / SWEEP_STEP }, (_,
 	const to = ((i + 1) * SWEEP_STEP) / span;
 	const a = sweepPoint(SWEEP_T(from + 0.0012));
 	const b = sweepPoint(SWEEP_T(to - 0.0036));
-	// 右へ行くほど太くする
-	const w = 7 + 9 * from;
+	const w = sweepWidth(from);
 	const p = (q: typeof a, k: number) => `${(q.x - q.nx * k).toFixed(2)} ${(q.y - q.ny * k).toFixed(2)}`;
 	return { bpm: BPM_MIN + i * SWEEP_STEP, d: `M${p(a, 0)}L${p(b, 0)}L${p(b, w)}L${p(a, w)}Z` };
 });
@@ -113,6 +209,28 @@ const SWEEP_MARKS = Array.from({ length: (BPM_MAX - BPM_MIN) / 10 + 1 }, (_, i) 
 	const bpm = BPM_MIN + i * 10;
 	return { bpm, major: bpm % 50 === 0, ...sweepPoint(SWEEP_T((bpm - BPM_MIN) / (BPM_MAX - BPM_MIN))) };
 });
+
+/** 左上の小窓。下の縁は弧に沿わせる */
+const WINDOW = { left: 14, top: 12, bottom: 60, right: 164, index: 74 };
+const WINDOW_PATH = (() => {
+	const gap = 6;
+	const edge = Array.from({ length: 200 }, (_, i) => i / 400)
+		.map((f) => {
+			const q = sweepPoint(SWEEP_T(f));
+			const k = sweepWidth(f) + gap;
+			return [q.x - q.nx * k, q.y - q.ny * k] as const;
+		})
+		.filter(([x, y]) => y < WINDOW.bottom && x < WINDOW.right);
+	const [sx] = edge[0];
+	const [ex, ey] = edge[edge.length - 1];
+	// 角の丸みのぶん、縁の両端を少し手前で止める
+	const mid = edge.filter(([x]) => x > sx + 3 && x < ex - 4);
+	const { left: l, top: t, bottom: b } = WINDOW;
+	return `M${l + 20} ${t}H${ex - 4}Q${ex} ${t} ${ex} ${t + 4}V${(ey - 3).toFixed(2)}Q${ex} ${ey.toFixed(2)} ${mid[mid.length - 1].map((v) => v.toFixed(2)).join(" ")}${[...mid]
+		.reverse()
+		.map(([x, y]) => `L${x.toFixed(2)} ${y.toFixed(2)}`)
+		.join("")}Q${sx.toFixed(2)} ${b} ${(sx - 5).toFixed(2)} ${b}H${l + 4}Q${l} ${b} ${l} ${b - 4}V${t + 20}Q${l} ${t} ${l + 20} ${t}Z`;
+})();
 
 const Sweep = (p: LcdContentProps) => {
 	const tune = useTune();
@@ -146,6 +264,29 @@ const Sweep = (p: LcdContentProps) => {
 						</g>
 					);
 				})}
+			</Canvas>
+			{/* 小節の物差し。目盛りは上の縁から下げ、指針は下から指す */}
+			<div className={css({ position: "absolute", left: 0, top: 0, w: "386px", h: "180px", pointerEvents: "none" })} style={{ clipPath: `path("${WINDOW_PATH}")` }}>
+				<div className={css({ position: "absolute", left: 0 })} style={{ top: WINDOW.top }}>
+					<Strip
+						p={p}
+						x={WINDOW.index}
+						h={WINDOW.bottom - WINDOW.top}
+						beatPx={18}
+						before={WINDOW.index - WINDOW.left}
+						after={WINDOW.right - WINDOW.index}
+						head={20}
+						accent={14}
+						beat={10}
+						sub={5}
+						hang
+					/>
+				</div>
+			</div>
+			<Canvas>
+				<path d={WINDOW_PATH} fill="none" stroke={LINE} strokeWidth={0.5} />
+				<path d={`M${WINDOW.index} ${WINDOW.top}V46`} stroke="white" strokeWidth={2} />
+				<path d={DIAL_POINTER} transform={`translate(${WINDOW.index + 4.6} 54) rotate(180) scale(0.6)`} fill="white" />
 			</Canvas>
 			<At x={146} y={78}>
 				<span className={tiny}>bar</span>
@@ -187,68 +328,13 @@ const TAPE = { x: 14, y: 12, w: 358, h: 62 };
 const TAPE_MID = TAPE.w / 2;
 
 const Tape = (p: LcdContentProps) => {
-	const tune = useTune();
-	const { beatsPerBar, subdivision, beatLevels, bpm } = p.settings;
-	const { pos, started } = p.playback;
-	const now = started ? pos.bar * beatsPerBar + pos.tick / subdivision : 0;
-	const reach = Math.ceil(TAPE_MID / BEAT_PX) + 1;
-	const first = Math.max(0, Math.floor(now) - reach);
-	const beats = Array.from({ length: Math.floor(now) + reach - first + 1 }, (_, i) => first + i);
-	// 目盛りの送りは音の間隔より短く
-	const ms = Math.min(90, (60000 / bpm / subdivision) * 0.6);
 	return (
 		<>
 			<div
 				className={css({ position: "absolute", overflow: "hidden", rounded: "20px 20px 4px 4px", border: "0.5px solid" })}
 				style={{ left: TAPE.x, top: TAPE.y, width: TAPE.w, height: TAPE.h, borderColor: LINE }}
 			>
-				<div
-					className={css({ position: "absolute", left: 0, top: 0 })}
-					style={{ transform: `translateX(${TAPE_MID - now * BEAT_PX}px)`, transition: started ? `transform ${ms}ms ease-out` : undefined }}
-				>
-					{/* 始まりより前は網点 */}
-					<div
-						className={css({ position: "absolute", top: 0 })}
-						style={{ left: -TAPE_MID, width: TAPE_MID, height: TAPE.h, ...restFill(tune.tone, 0.3) }}
-					/>
-					<svg
-						className={css({ position: "absolute", left: 0, top: 0, overflow: "visible", fontFamily: "michroma" })}
-						width={TAPE.w}
-						height={TAPE.h}
-						aria-hidden
-					>
-					{beats.map((b) => {
-						const x = b * BEAT_PX;
-						const inBar = b % beatsPerBar;
-						const head = inBar === 0;
-						const level = beatLevels[inBar] ?? "normal";
-						const h = head ? 30 : level === "accent" ? 22 : 15;
-						return (
-							<g key={b}>
-								<path
-									d={`M${x} ${TAPE.h}v${-h}`}
-									stroke="white"
-									strokeWidth={head || level === "accent" ? 1.5 : 1}
-									strokeDasharray={level === "mute" ? "1.5 2" : undefined}
-								/>
-								{Array.from({ length: subdivision - 1 }, (_, i) => (
-									<path
-										key={i}
-										d={`M${x + ((i + 1) / subdivision) * BEAT_PX} ${TAPE.h}v-7`}
-										stroke={LINE}
-										strokeWidth={0.75}
-									/>
-								))}
-								{head && (
-									<text x={x + 4} y={TAPE.h - 23} fontSize={9} fill="white">
-										{b / beatsPerBar + 1}
-									</text>
-								)}
-							</g>
-						);
-					})}
-					</svg>
-				</div>
+				<Strip p={p} x={TAPE_MID} h={TAPE.h} beatPx={BEAT_PX} before={TAPE_MID} after={TAPE_MID} head={30} accent={22} beat={15} sub={7} />
 				{/* 指針 */}
 				<svg className={css({ position: "absolute", inset: 0 })} width={TAPE.w} height={TAPE.h} aria-hidden>
 					<path d={DIAL_POINTER} transform={`translate(${TAPE_MID - 5.35} 3) scale(0.7)`} fill="white" />
