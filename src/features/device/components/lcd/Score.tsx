@@ -1,7 +1,7 @@
 import { css, cx } from "../../../../../styled-system/css";
 import { PARAMS, type ParamId } from "../../../metronome/model/params";
 import { bpmForLoop } from "../../../metronome/model/sets";
-import { isFullFrame, restFill, useTune } from "../../../../shared/tune/tune";
+import { isFullFrame, lcdShift, restFill, useTune } from "../../../../shared/tune/tune";
 import { derive, signed } from "./derive";
 import { TimeReadout } from "./TimeReadout";
 import { Token } from "./Token";
@@ -16,6 +16,7 @@ import type { LcdContentProps } from "./types";
  */
 
 const W = 358;
+/** 帯の高さの上限 */
 const STRIP_H = 84;
 const GAP = 2;
 /** ∞ のときに描くループの数 */
@@ -26,6 +27,9 @@ export const Score = (props: LcdContentProps) => {
 	const d = derive(props);
 	const { s } = d;
 	const { panel, selected, onSelect, settings, playback, elapsed, onReset } = props;
+	// LCD が低くなったぶん、帯も低くする
+	const areaH = 162 - lcdShift(tune);
+	const stripH = Math.min(STRIP_H, areaH - 62);
 	const editing = panel === "sets";
 	const sel = (id: ParamId) => editing && selected === id;
 	const pick = (id: ParamId) => editing && onSelect(id);
@@ -39,7 +43,7 @@ export const Score = (props: LcdContentProps) => {
 	const bpms = Array.from({ length: n }, (_, i) => bpmForLoop(d.start, s, i));
 	const lo = Math.min(...bpms);
 	const hi = Math.max(...bpms);
-	const heightOf = (bpm: number) => (hi === lo ? 56 : 30 + ((bpm - lo) / (hi - lo)) * (STRIP_H - 34));
+	const heightOf = (bpm: number) => (hi === lo ? 56 : 30 + ((bpm - lo) / (hi - lo)) * (stripH - 34));
 	const loopX = (i: number) => i * (d.len * unit + GAP);
 
 	// プレイヘッド（ループ内の位置まで）
@@ -51,7 +55,7 @@ export const Score = (props: LcdContentProps) => {
 	const labelEvery = d.len * unit >= 24 ? 1 : Math.ceil(24 / (d.len * unit));
 
 	return (
-		<div className={cx(area, text, css({ display: "flex", flexDir: "column", gap: "4px" }))}>
+		<div className={cx(area, text, css({ display: "flex", flexDir: "column", gap: "4px" }))} style={{ height: areaH }}>
 			{/* header: 回数・repeat / 時間・合計 */}
 			<div className={css({ display: "flex", justifyContent: "space-between", alignItems: "baseline", h: "14px" })}>
 				<div className={css({ display: "flex", gap: "10px", alignItems: "baseline" })}>
@@ -83,7 +87,7 @@ export const Score = (props: LcdContentProps) => {
 			{/* 帯 */}
 			<div
 				className={css({ position: "relative", w: "full", flexShrink: 0 })}
-				style={{ height: STRIP_H, opacity: panel && !editing ? 0.35 : 1 }}
+				style={{ height: stripH, opacity: panel && !editing ? 0.35 : 1 }}
 			>
 				{bpms.map((bpm, i) => {
 					const h = heightOf(bpm);

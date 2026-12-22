@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
-import { LCD_BG } from "../assets/shapes";
+import { lcdBg } from "../assets/shapes";
 import {
 	PANEL_ROWS,
 	PARAMS,
@@ -17,7 +17,7 @@ import {
 	loopLength,
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
-import { glowStyle, restFill, useTune } from "../../../shared/tune/tune";
+import { glowStyle, lcdShift, restFill, useTune } from "../../../shared/tune/tune";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
@@ -43,11 +43,13 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
-// control-lcd: (0,204) 386×251
+// control-lcd: (0,204) 386×251。lcdShift のぶん上端だけ下がる（下のキーの位置は動かない）
 export const Lcd = (props: Props) => {
 	const { settings, panel, playback, elapsed, flash } = props;
 	const tune = useTune();
 	const concept = tune.lcdConcept;
+	const shift = lcdShift(tune);
+	const bg = lcdBg(shift);
 	// 編集中の地: current は SETS のときだけ、ほかの案はどのキーでも
 	const editBg = concept === "current" ? panel === "sets" : panel !== null;
 	const sets = settings.sets;
@@ -68,12 +70,12 @@ export const Lcd = (props: Props) => {
 
 	return (
 		<div
-			className={css({ position: "absolute", left: 0, top: "204px", w: "386px", h: "251px" })}
-			style={glowStyle(tune, "display")}
+			className={css({ position: "absolute", left: 0, w: "386px" })}
+			style={{ top: 204 + shift, height: 251 - shift, ...glowStyle(tune, "display") }}
 		>
-			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={251} viewBox="0 0 386 251">
-				<path d={LCD_BG} fill={editBg ? tune.lcdEditBg : "black"} />
-				<InsetPath d={LCD_BG} />
+			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={251 - shift} viewBox={`0 0 386 ${251 - shift}`}>
+				<path d={bg} fill={editBg ? tune.lcdEditBg : "black"} />
+				<InsetPath d={bg} />
 			</svg>
 
 			{bareView ? (
@@ -124,7 +126,7 @@ export const Lcd = (props: Props) => {
 			)}
 
 			{concept === "current" && <SetsResult {...props} flash={flash} />}
-			<ConfigKeys panel={panel} onKey={props.onKey} />
+			<ConfigKeys panel={panel} onKey={props.onKey} top={201 - shift} />
 		</div>
 	);
 };
@@ -377,11 +379,13 @@ const KEYS: { id: LcdPanel; w?: number; radius: string }[] = [
 const ConfigKeys = ({
 	panel,
 	onKey,
+	top,
 }: {
 	panel: LcdPanel | null;
 	onKey: (p: LcdPanel) => void;
+	top: number;
 }) => (
-	<div className={css({ position: "absolute", left: "196px", top: "201px", w: "183px", h: "42px", display: "flex", gap: "4px" })}>
+	<div className={css({ position: "absolute", left: "196px", w: "183px", h: "42px", display: "flex", gap: "4px" })} style={{ top }}>
 		{KEYS.map((k) => {
 			const on = panel === k.id;
 			return (

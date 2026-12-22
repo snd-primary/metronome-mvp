@@ -36,6 +36,7 @@ export const Playground = () => {
 		}),
 		look: folder({
 			lcdConcept: { value: TUNE.lcdConcept, options: [...LCD_CONCEPTS], label: "lcd concept" },
+			lcdShift: { value: TUNE.lcdShift, min: 0, max: 40, step: 1, label: "lcd shift" },
 			arrowKeys: { value: TUNE.arrowKeys, options: [...ARROW_MODES], label: "arrow keys" },
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
 			matrixDot: { value: TUNE.matrixDot, options: [...DOT_SHAPES], label: "matrix dot" },

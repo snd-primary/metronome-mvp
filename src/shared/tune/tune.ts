@@ -52,6 +52,7 @@ export const TUNE = {
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
 	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
+	lcdShift: 28, // 上のLCD（インジケーター）を高くし、下の LCD を同じだけ低くする量（px）
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
 	glow: "none" as GlowMode, // 発光（にじみ）: none / display（表示部だけ）/ all（線も含めて全部）
 	glowSize: 2.5, // にじみの広がり（px）
@@ -93,6 +94,9 @@ const subscribe = (l: () => void) => {
 };
 
 export const useTune = () => useSyncExternalStore(subscribe, getTune);
+
+/** 上下の LCD の境目を下げる量。下の LCD の中身が score のときだけ（ほかの案は元の高さで作ってあるため） */
+export const lcdShift = (t: Tune) => (t.lcdConcept === "score" ? t.lcdShift : 0);
 
 /** 切り欠きのない枠で描くか（bar は案に関係なく現行の枠） */
 export const isFullFrame = (t: Tune, view: string) =>

@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import { css } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
-import { glowStyle, isFullFrame, isMatrix, restFill, useTune } from "../../../shared/tune/tune";
-import { INDICATOR_BG, INDICATOR_BG_FULL, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
+import { glowStyle, isFullFrame, isMatrix, lcdShift, restFill, useTune } from "../../../shared/tune/tune";
+import { METER_BAR, NOTE_PIXELS, indicatorBg, indicatorBgFull } from "../assets/shapes";
 import { donutLayout } from "../donutLayout";
 import { DonutBeat } from "./DonutBeat";
 import { MatrixBeat } from "./MatrixBeat";
@@ -48,10 +48,10 @@ const cellBase = {
 } as const;
 
 // bars（現行）: 幅14pxのセルを拍の中に均等に散らす。分割が少ないと間が空く
-const barCell = css({ ...cellBase, flex: "0 1 14px", minW: "2px", h: "84px" });
+const barCell = css({ ...cellBase, flex: "0 1 14px", minW: "2px", h: "var(--cell-h)" });
 
 // fill: セルが拍の幅いっぱいに伸びる。分割数が変わってもすき間は一定
-const fillCell = css({ ...cellBase, flex: "1 1 0", minW: "2px", h: "84px", mx: "1px" });
+const fillCell = css({ ...cellBase, flex: "1 1 0", minW: "2px", h: "var(--cell-h)", mx: "1px" });
 
 // meter: セルを縦に積む（下から上へ点灯）。レベルメーターの見え方
 const meterCell = css({ ...cellBase, flex: "1 1 0", w: "full", minH: "2px", my: "1px" });
@@ -74,7 +74,7 @@ const DONUT_AREA_FULL = { x: 12, y: 13.4, w: 362, h: 126 };
 const DONUT_GAP = 5; // 左右のすき間
 const DONUT_MAX = 88;
 
-// view-indicator: (0,45) 386×154。1小節の中をセルで見せる
+// view-indicator: (0,45) 386×(154 + lcdShift)。1小節の中をセルで見せる
 export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, view, onBeatTap, tick, isRest }: Props) => {
 	const tune = useTune();
 	// 網点の案では、Rest 中は全体を暗くする代わりに、済みセルを網点で塗る
@@ -88,20 +88,24 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 	const donut = style === "donut";
 	const full = isFullFrame(tune, view);
 	const area = full ? DONUT_AREA_FULL : DONUT_AREA;
-	const bg = full ? INDICATOR_BG_FULL : INDICATOR_BG;
+	const shift = lcdShift(tune);
+	const bg = full ? indicatorBgFull(shift) : indicatorBg(shift);
+	/** セルの高さ */
+	const cellH = 84 + shift;
 	// 速いテンポでは、次の音までに点灯・消灯が終わるように縮める
 	const cellMs = 60000 / bpm / subdivision;
 	const fadeInMs = Math.min(tune.donutFadeInMs, cellMs * 0.6);
 	const fadeOutMs = Math.min(tune.donutFadeOutMs, cellMs);
+	const areaH = area.h + shift;
 	const donuts = donutLayout(beatsPerBar, {
 		w: area.w,
-		h: area.h,
+		h: areaH,
 		gap: DONUT_GAP,
 		rowGap: tune.donutRowGap,
-		max: full ? area.h : DONUT_MAX,
+		max: full ? areaH : DONUT_MAX + shift,
 		stagger: tune.donutStagger,
 	});
-	const donutArea: CSSProperties = { left: area.x, top: area.y, width: area.w, height: area.h };
+	const donutArea: CSSProperties = { left: area.x, top: area.y, width: area.w, height: areaH };
 	// 段をずらすと四角い範囲どうしが重なるので、タップの範囲も円にする
 	const donutBox = (b: number): CSSProperties => ({
 		position: "absolute",
@@ -116,14 +120,14 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 	const beatW = (350 - (beatsPerBar - 1) * 13) / beatsPerBar - 8;
 	return (
 		<div
-			className={css({ position: "absolute", left: 0, top: "45px", w: "386px", h: "154px" })}
-			style={glowStyle(tune, "display")}
+			className={css({ position: "absolute", left: 0, top: "45px", w: "386px" })}
+			style={{ height: 154 + shift, ...glowStyle(tune, "display") }}
 		>
 			<svg
 				className={css({ position: "absolute", left: 0, top: "1.4px" })}
 				width={386}
-				height={150}
-				viewBox="0 0 386 150"
+				height={150 + shift}
+				viewBox={`0 0 386 ${150 + shift}`}
 			>
 				<path d={bg} fill="black" />
 				<InsetPath d={bg} />
@@ -134,16 +138,17 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 					left: "18px",
 					top: "15.55px",
 					w: "350px",
-					h: "84.4px",
 					display: "flex",
 					alignItems: "center",
 					gap: "6px",
 				})}
 				style={{
+					"--cell-h": `${cellH}px`,
+					height: cellH + 0.4,
 					opacity: isRest && !dotsRest ? tune.restDim : 1,
 					transition: `opacity ${tune.restFadeMs}ms`,
 					...(donut ? donutArea : undefined),
-				}}
+				} as CSSProperties}
 			>
 				{Array.from({ length: beatsPerBar }, (_, b) => {
 					const level = levels[b] ?? "normal";
@@ -168,7 +173,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 					const cells = Array.from({ length: subdivision }, (_, s) => s);
 					return (
 						<div key={b} className={css({ display: "contents" })}>
-							{b > 0 && !donut && <div className={css({ w: "1px", h: "84.4px", bg: "white", flexShrink: 0 })} />}
+							{b > 0 && !donut && <div className={css({ w: "1px", h: "full", bg: "white", flexShrink: 0 })} />}
 							<button
 								type="button"
 								aria-label={`beat ${b + 1}: ${level}`}
@@ -213,12 +218,12 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 									<SegmentBeat cells={cells} cellStyle={cellStyle} mute={mute} accent={accent} markColor={markColor} tuplet={tune.tupletMark} />
 								)}
 								{isMatrix(style) && (
-									<div className={css({ h: "84px", display: "flex", flexDir: "column", gap: "4px" })}>
+									<div className={css({ h: "var(--cell-h)", display: "flex", flexDir: "column", gap: "4px" })}>
 										<MatrixBeat
 											variant={style}
 											shape={tune.matrixDot}
 											width={beatW}
-											height={tune.tupletMark ? 70 : 84}
+											height={tune.tupletMark ? cellH - 14 : cellH}
 											subdivision={subdivision}
 											local={tick - b * subdivision}
 											accent={accent}
@@ -246,7 +251,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 					);
 				})}
 			</div>
-			{!full && <StatusView beatsPerBar={beatsPerBar} beatUnit={beatUnit} />}
+			{!full && <StatusView beatsPerBar={beatsPerBar} beatUnit={beatUnit} shift={shift} />}
 		</div>
 	);
 };
@@ -254,16 +259,16 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 // status-view: 拍子（小さい7セグを縦積み）と音符アイコン
 const SMALL = 6.442 / 28.49;
 
-const StatusView = ({ beatsPerBar, beatUnit }: { beatsPerBar: number; beatUnit: number }) => (
+const StatusView = ({ beatsPerBar, beatUnit, shift }: { beatsPerBar: number; beatUnit: number; shift: number }) => (
 	<div
 		className={css({
 			position: "absolute",
 			left: "18px",
-			top: "109.95px",
 			display: "flex",
 			gap: "10px",
 			alignItems: "flex-start",
 		})}
+		style={{ top: 109.95 + shift }}
 	>
 		<div className={css({ position: "relative", display: "flex", flexDir: "column", alignItems: "center", h: "28.5px" })}>
 			<SevenSeg value={String(beatsPerBar)} scale={SMALL} offColor="transparent" />
@@ -300,7 +305,7 @@ type SegmentProps = {
  * 3連でも16分でも枠の大きさは同じで、仕切りの本数だけが変わる。
  */
 const SegmentBeat = ({ cells, cellStyle, mute, accent, markColor, tuplet }: SegmentProps) => (
-	<div className={css({ flex: "1 1 0", minW: 0, h: "84px", display: "flex", flexDir: "column", gap: "4px" })}>
+	<div className={css({ flex: "1 1 0", minW: 0, h: "var(--cell-h)", display: "flex", flexDir: "column", gap: "4px" })}>
 	<div
 		className={css({ flex: "1 1 0", minH: 0, display: "flex", overflow: "hidden", rounded: "2px" })}
 		style={{
@@ -398,7 +403,7 @@ const RulerBeat = ({ subdivision, done, current, mute, accent, markColor, dotsRe
 	const line = mute ? "rgba(255,255,255,0.4)" : "white";
 	return (
 		<svg
-			className={css({ flex: "1 1 0", h: "84px", overflow: "visible" })}
+			className={css({ flex: "1 1 0", h: "var(--cell-h)", overflow: "visible" })}
 			viewBox={`0 0 ${W} ${H}`}
 			preserveAspectRatio="none"
 			aria-hidden
