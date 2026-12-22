@@ -21,10 +21,13 @@ export const ArrowKeys = ({
 	mode,
 	onMove,
 	onBack,
+	disabled,
 }: {
 	mode: ArrowMode;
 	onMove: (dir: Dir) => void;
 	onBack: () => void;
+	/** 動かす項目がないとき（再生中で設定を開けないなど） */
+	disabled: boolean;
 }) => {
 	const [down, setDown] = useState<string | null>(null);
 	if (mode === "none") return null;
@@ -37,6 +40,7 @@ export const ArrowKeys = ({
 				<button
 					key={k.id}
 					type="button"
+					disabled={disabled}
 					onPointerDown={() => setDown(k.id)}
 					onPointerUp={() => setDown(null)}
 					onPointerLeave={() => setDown(null)}
@@ -50,13 +54,15 @@ export const ArrowKeys = ({
 						rounded: "6.207px",
 						fontFamily: "michroma",
 						cursor: "pointer",
+						_disabled: { cursor: "default" },
 					})}
 					style={{
 						flex: k.id === "back" ? "1.3 0 0" : "1 0 0",
 						fontSize: k.id === "back" ? 9 : 11,
 						letterSpacing: k.id === "back" ? 0.9 : 0,
-						background: down === k.id ? "white" : "black",
-						color: down === k.id ? "black" : "white",
+						background: down === k.id && !disabled ? "white" : "black",
+						color: disabled ? "rgba(255,255,255,0.35)" : down === k.id ? "black" : "white",
+						borderColor: disabled ? "rgba(255,255,255,0.35)" : undefined,
 					}}
 				>
 					{k.label}

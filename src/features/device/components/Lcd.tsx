@@ -39,6 +39,8 @@ type Props = {
 	startBpm: number;
 	/** 現在のセルを拍に合わせて明滅させる */
 	flash: boolean;
+	/** いまは開けないキー */
+	isLocked: (panel: LcdPanel) => boolean;
 	onKey: (panel: LcdPanel) => void;
 	onSelect: (id: ParamId) => void;
 	onTurn: (id: ParamId, delta: number) => void;
@@ -149,7 +151,7 @@ export const Lcd = (props: Props) => {
 				</div>
 			)}
 			</div>
-			<ConfigKeys panel={panel} onKey={props.onKey} practice={practice} top={201 - shift - lift} />
+			<ConfigKeys panel={panel} isLocked={props.isLocked} onKey={props.onKey} practice={practice} top={201 - shift - lift} />
 		</div>
 	);
 };
@@ -428,13 +430,17 @@ const PracticeLamp = ({ state }: { state: Practice }) => {
 	);
 };
 
+const LOCKED = "rgba(255,255,255,0.35)";
+
 const ConfigKeys = ({
 	panel,
+	isLocked,
 	onKey,
 	practice,
 	top,
 }: {
 	panel: LcdPanel | null;
+	isLocked: (p: LcdPanel) => boolean;
 	onKey: (p: LcdPanel) => void;
 	practice: Practice;
 	top: number;
@@ -442,10 +448,13 @@ const ConfigKeys = ({
 	<div className={css({ position: "absolute", left: "196px", w: "183px", h: "42px", display: "flex", gap: "4px" })} style={{ top }}>
 		{KEYS.map((k) => {
 			const on = panel === k.id;
+			// 開けないキーは暗くする（表示灯はそのまま）
+			const locked = isLocked(k.id);
 			return (
 				<button
 					key={k.id}
 					type="button"
+					disabled={locked}
 					onClick={() => onKey(k.id)}
 					className={cx(
 						text,
@@ -465,7 +474,9 @@ const ConfigKeys = ({
 						flex: k.w ? `0 0 ${k.w}px` : "1 0 0",
 						borderRadius: k.radius,
 						background: on ? "white" : "black",
-						color: on ? "black" : "white",
+						color: on ? "black" : locked ? LOCKED : "white",
+						borderColor: locked ? LOCKED : undefined,
+						cursor: locked ? "default" : undefined,
 					}}
 				>
 					{k.id === "sets" ? SETS_NAME : k.id}

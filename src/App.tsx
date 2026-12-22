@@ -3,6 +3,7 @@ import { css } from "../styled-system/css";
 import { useMetronome } from "./features/metronome/hooks/useMetronome";
 import { GLOW_FILTER_ID, glowStyle, useTune } from "./shared/tune/tune";
 import { PANEL_ROWS, PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
+import { isBareSets } from "./features/metronome/model/sets";
 import { ArrowKeys } from "./features/device/components/ArrowKeys";
 import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
 import { MicroLabels } from "./features/device/components/MicroLabels";
@@ -44,7 +45,21 @@ const App = () => {
 	// 値を選んでいるあいだは 7セグ・単位・ダイアルの指針を選択色にする
 	const accent = selected ? tune.selectColor : tune.brushAccent ? tune.accentColor : "white";
 
+	// 再生中は practice の設定を開けない。practice で鳴っている間は note / meter も開けない（一時停止すると開ける）
+	const practicing = m.playing && !isBareSets(m.settings.sets);
+	const isLocked = (p: LcdPanel) => (p === "sets" ? m.playing : practicing);
+	const closePanel = () => {
+		setPanel(null);
+		setSelected(null);
+	};
+	const togglePlay = () => {
+		// 再生を始めたら、開けなくなる設定画面は閉じて進み具合を見せる
+		if (!m.playing && panel && (panel === "sets" || !isBareSets(m.settings.sets))) closePanel();
+		void m.toggle();
+	};
+
 	const onKey = (p: LcdPanel) => {
+		if (isLocked(p)) return;
 		const opening = panel !== p;
 		// current 以外の案では、キーを開いたらすぐ最初の項目をダイアルで変えられるようにする
 		setSelected(opening && tune.lcdConcept !== "current" ? PANEL_ROWS[p][0] : null);
@@ -57,6 +72,7 @@ const App = () => {
 		const concept = tune.lcdConcept;
 		let p = panel;
 		if (!p && !navWithoutPanel(concept)) {
+			if (isLocked("sets")) return;
 			p = "sets";
 			setPanel(p);
 		}
@@ -69,7 +85,7 @@ const App = () => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.code === "Space") {
 				e.preventDefault();
-				void m.toggle();
+				togglePlay();
 				return;
 			}
 			// ◀ ▶ キーがあるときは ← → で選び、↑ ↓ で値を変える（none のときは矢印すべてが値）
@@ -136,9 +152,9 @@ const App = () => {
 					>
 						<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
 						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
-						<PlayButton playing={m.playing} onPress={() => void m.toggle()} />
+						<PlayButton playing={m.playing} onPress={togglePlay} />
 						<TapTempoButton onTap={m.tapTempo} />
-						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} />
+						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} disabled={!panel && isLocked("sets") && !navWithoutPanel(tune.lcdConcept)} />
 						<Indicator
 							bpm={m.settings.bpm}
 							beatsPerBar={m.settings.beatsPerBar}
@@ -161,6 +177,7 @@ const App = () => {
 							elapsed={m.elapsed}
 							startBpm={m.startBpm}
 							flash={flash}
+							isLocked={isLocked}
 							onKey={onKey}
 							onSelect={onSelect}
 							onTurn={m.turn}
