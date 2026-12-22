@@ -67,7 +67,8 @@ export const TUNE = {
 	tupletMark: true, // segment と matrix 系の下に連符の括弧と数字（3連・5連・6連のとき）
 	donutCorner: 4, // donut のセルの角丸（輪の直径を 100 としたときの大きさ。0 = 角のまま）
 	donutFrame: "full" as DonutFrame, // donut のときの外枠は full（切り欠きなし）を採用（候補は DONUT_FRAMES）
-	donutRowGap: 10, // donut が2段のときの上下のすき間（px）。広げるとその分だけ輪が小さくなる
+	donutStagger: true, // donut が2段のとき、段を左右にずらして輪を大きくする（12拍は横幅が足りないのでそろえたまま）
+	donutRowGap: 10, // donut が2段のときの上下（ずらしたときは斜め）のすき間（px）。広げるとその分だけ輪が小さくなる
 	donutFadeInMs: 80, // donut のセルが点くときのイージング（音とずれて見えないよう短く）
 	donutFadeOutMs: 180, // donut のセルが消えるときのイージング（どちらも、速いテンポでは音の間隔に合わせて縮む）
 	restDim: 0.35, // Rest中のインジケーターの明るさ

@@ -4,6 +4,7 @@ import { InsetPath } from "../../../shared/ui/InsetPath";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
 import { glowStyle, isFullFrame, isMatrix, restFill, useTune } from "../../../shared/tune/tune";
 import { INDICATOR_BG, INDICATOR_BG_FULL, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
+import { donutLayout } from "../donutLayout";
 import { DonutBeat } from "./DonutBeat";
 import { MatrixBeat } from "./MatrixBeat";
 import type { BeatLevel, IndicatorView } from "../../metronome/model/params";
@@ -88,35 +89,29 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 	const full = isFullFrame(tune, view);
 	const area = full ? DONUT_AREA_FULL : DONUT_AREA;
 	const bg = full ? INDICATOR_BG_FULL : INDICATOR_BG;
-	// ドーナツは拍が多いと小さくなりすぎるので、7拍以上は2段に折り返す
-	const donutRows = donut && beatsPerBar >= 7 ? 2 : 1;
-	const donutCols = Math.ceil(beatsPerBar / donutRows);
 	// 速いテンポでは、次の音までに点灯・消灯が終わるように縮める
 	const cellMs = 60000 / bpm / subdivision;
 	const fadeInMs = Math.min(tune.donutFadeInMs, cellMs * 0.6);
 	const fadeOutMs = Math.min(tune.donutFadeOutMs, cellMs);
-	// 1段なら横幅いっぱい、2段なら高さいっぱいまで大きくする
-	const donutColW = (area.w - (donutCols - 1) * DONUT_GAP) / donutCols;
-	const donutSize =
-		donutRows > 1
-			? Math.min((area.h - tune.donutRowGap) / 2, donutColW)
-			: Math.min(full ? area.h : DONUT_MAX, donutColW);
-	const donutBox: CSSProperties = {
-		flex: `0 0 calc((100% - ${(donutCols - 1) * DONUT_GAP}px) / ${donutCols})`,
-		height: donutSize,
-		padding: 0,
-		justifyContent: "center",
-	};
-	const donutArea: CSSProperties = {
-		left: area.x,
-		top: area.y,
-		width: area.w,
-		height: area.h,
-		flexWrap: "wrap",
-		columnGap: DONUT_GAP,
+	const donuts = donutLayout(beatsPerBar, {
+		w: area.w,
+		h: area.h,
+		gap: DONUT_GAP,
 		rowGap: tune.donutRowGap,
-		alignContent: "center",
-	};
+		max: full ? area.h : DONUT_MAX,
+		stagger: tune.donutStagger,
+	});
+	const donutArea: CSSProperties = { left: area.x, top: area.y, width: area.w, height: area.h };
+	// 段をずらすと四角い範囲どうしが重なるので、タップの範囲も円にする
+	const donutBox = (b: number): CSSProperties => ({
+		position: "absolute",
+		left: donuts.centers[b].x - donuts.size / 2,
+		top: donuts.centers[b].y - donuts.size / 2,
+		width: donuts.size,
+		height: donuts.size,
+		padding: 0,
+		borderRadius: "50%",
+	});
 	// 1拍の内側の幅: 全体 350 から拍の間（線 1 + すき間 6×2）を引いて割り、左右の余白 4×2 を除く
 	const beatW = (350 - (beatsPerBar - 1) * 13) / beatsPerBar - 8;
 	return (
@@ -182,7 +177,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 								className={beatButton}
 								style={{
 									flexDirection: style === "meter" ? "column-reverse" : "row",
-									...(donut ? donutBox : undefined),
+									...(donut ? donutBox(b) : undefined),
 								}}
 							>
 								{/* 強拍の印: 拍の上に短い線（ドーナツは外周を太くして示す） */}
@@ -195,7 +190,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 								{tune.brushMicro && <span className={microNum}>{String(b + 1).padStart(2, "0")}</span>}
 								{donut && (
 									<DonutBeat
-										size={donutSize}
+										size={donuts.size}
 										subdivision={subdivision}
 										corner={tune.donutCorner}
 										fadeInMs={fadeInMs}
