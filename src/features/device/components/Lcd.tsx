@@ -25,6 +25,7 @@ import { Score } from "./lcd/Score";
 import { Readout } from "./lcd/Readout";
 import { FocusReadout, ReadoutFocus } from "./lcd/Hybrid";
 import { BareGauge } from "./lcd/Bare";
+import { ModeLabel } from "./lcd/ModeLabel";
 import { EditGauge } from "./lcd/Edit";
 import { RunGauge } from "./lcd/Run";
 
@@ -64,6 +65,11 @@ export const Lcd = (props: Props) => {
 	// 素の状態（SETSなし）は専用の表示。比較用のほかの案では、その案自身の表示を見せる
 	const bareView = panel === null && bare && (concept === "score" || concept === "current");
 	const barNo = playback.started ? playback.pos.bar + 1 : 0;
+	const practice: Practice = bare ? "off" : props.playing ? "on" : "ready";
+	// practice で鳴っている間は LCD の地を変える。設定中は、選択色が読めるように設定の地のまま
+	const pracLcd = practice === "on" && panel === null ? tune.pracLcd : "off";
+	// 左上が空いている表示だけ。score は見出しの行に自分で出す
+	const showMode = tune.modeLabel && panel === null && concept === "score" && (bare ? tune.bareLcd === "sweep" : tune.setsLcd === "arc");
 
 	let center = "";
 	if (panel === "sets") center = `${loopLength(sets)} / ${MAX_LOOP_BARS} bars`;
@@ -79,8 +85,9 @@ export const Lcd = (props: Props) => {
 			className={css({ position: "absolute", left: 0, w: "386px" })}
 			style={{ top: 204 + shift, height: 251 - shift, ...glowStyle(tune, "display") }}
 		>
+			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
 			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={251 - shift} viewBox={`0 0 386 ${251 - shift}`}>
-				<path d={bg} fill={editBg ? tune.lcdEditBg : "black"} />
+				<path d={bg} fill={editBg ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black"} />
 				<InsetPath d={bg} />
 			</svg>
 
@@ -136,7 +143,13 @@ export const Lcd = (props: Props) => {
 			)}
 
 			{concept === "current" && <SetsResult {...props} flash={flash} />}
-			<ConfigKeys panel={panel} onKey={props.onKey} practice={bare ? "off" : props.playing ? "on" : "ready"} top={201 - shift - lift} />
+			{showMode && (
+				<div className={css({ position: "absolute", left: "26px", top: "16px", pointerEvents: "none" })}>
+					<ModeLabel practice={!bare} />
+				</div>
+			)}
+			</div>
+			<ConfigKeys panel={panel} onKey={props.onKey} practice={practice} top={201 - shift - lift} />
 		</div>
 	);
 };
@@ -424,10 +437,14 @@ const ConfigKeys = ({
 	onKey: (p: LcdPanel) => void;
 	practice: Practice;
 	top: number;
-}) => (
+}) => {
+	const { pracKeyGlow, pracLcd } = useTune();
+	return (
 	<div className={css({ position: "absolute", left: "196px", w: "183px", h: "42px", display: "flex", gap: "4px" })} style={{ top }}>
 		{KEYS.map((k) => {
-			const on = panel === k.id;
+			// practice で鳴っている間は、prac キー全体を光らせる
+			const glow = k.id === "sets" && practice === "on" && pracKeyGlow;
+			const on = panel === k.id || glow;
 			return (
 				<button
 					key={k.id}
@@ -452,12 +469,18 @@ const ConfigKeys = ({
 						borderRadius: k.radius,
 						background: on ? "white" : "black",
 						color: on ? "black" : "white",
+						boxShadow: glow ? "0 0 4px 1px white, 0 0 16px 4px rgba(255,255,255,0.65)" : undefined,
+						// にじみが隣のキーに被らないよう、光るキーを下に敷く
+						zIndex: glow ? 0 : 1,
+						// 地が白いとき（invert）も輪郭が残るように
+						borderColor: glow && pracLcd === "invert" && panel === null ? "black" : undefined,
 					}}
 				>
 					{k.id === "sets" ? SETS_NAME : k.id}
-					{k.id === "sets" && !(on && practice === "off") && <PracticeLamp state={practice} />}
+					{k.id === "sets" && !glow && !(on && practice === "off") && <PracticeLamp state={practice} />}
 				</button>
 			);
 		})}
 	</div>
-);
+	);
+};

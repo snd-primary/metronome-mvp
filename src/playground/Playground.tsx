@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
-import { BARE_LCDS, DONUT_FRAMES, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, SETS_LCDS, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { BARE_LCDS, DONUT_FRAMES, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
 import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
 import { ARROW_MODES } from "../features/device/nav";
@@ -39,6 +39,10 @@ export const Playground = () => {
 			bareLcd: { value: TUNE.bareLcd, options: [...BARE_LCDS], label: "bare lcd" },
 			editLcd: { value: TUNE.editLcd, options: [...EDIT_LCDS], label: "edit lcd" },
 			setsLcd: { value: TUNE.setsLcd, options: [...SETS_LCDS], label: "sets lcd" },
+			pracLcd: { value: TUNE.pracLcd, options: [...PRAC_LCDS], label: "prac lcd" },
+			pracTint: { value: TUNE.pracTint, label: "prac tint" },
+			pracKeyGlow: { value: TUNE.pracKeyGlow, label: "prac key glow" },
+			modeLabel: { value: TUNE.modeLabel, label: "mode label" },
 			lcdShift: { value: TUNE.lcdShift, min: 0, max: 40, step: 1, label: "lcd shift" },
 			lcdTabLift: { value: TUNE.lcdTabLift, min: 0, max: 24, step: 1, label: "lcd tab lift" },
 			arrowKeys: { value: TUNE.arrowKeys, options: [...ARROW_MODES], label: "arrow keys" },

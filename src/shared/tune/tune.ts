@@ -33,6 +33,10 @@ export type EditLcd = (typeof EDIT_LCDS)[number];
 export const SETS_LCDS = ["score", "arc", "ladder", "stairs"] as const;
 export type SetsLcd = (typeof SETS_LCDS)[number];
 
+/** practice で鳴っている間の LCD の地。off = 黒のまま / tint = pracTint の色 / invert = 白黒反転 */
+export const PRAC_LCDS = ["off", "tint", "invert"] as const;
+export type PracLcd = (typeof PRAC_LCDS)[number];
+
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
 
@@ -67,6 +71,10 @@ export const TUNE = {
 	lcdShift: 28, // 上のLCD（インジケーター）を高くし、下の LCD を同じだけ低くする量（px）
 	editLcd: "ladder" as EditLcd, // 設定中の LCD は ladder（項目ごとの縦メーター）を採用。候補は EDIT_LCDS
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
+	pracLcd: "tint" as PracLcd, // practice で鳴っている間の LCD の地。候補は PRAC_LCDS
+	pracTint: "#1424c4", // ↑ tint の色
+	pracKeyGlow: true, // practice で鳴っている間、prac キー全体を光らせる
+	modeLabel: true, // LCD の左上に、いまのモード（metro / prac）を出す
 	lcdTabLift: 20, // 下の LCD の右下の出っ張り（note / meter / sets キーのところ）を引っ込める量（px）。20 でキーの上端が左側の下端とそろう
 	bareLcd: "sweep" as BareLcd, // 素の状態の LCD は sweep（BPM の弧）を一旦採用。候補は BARE_LCDS
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）

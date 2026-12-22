@@ -4,6 +4,7 @@ import { bpmForLoop } from "../../../metronome/model/sets";
 import { isFullFrame, lcdShift, restFill, useTune } from "../../../../shared/tune/tune";
 import { derive, signed } from "./derive";
 import { TimeReadout } from "./TimeReadout";
+import { ModeLabel } from "./ModeLabel";
 import { Token } from "./Token";
 import { area, mid, plain, text, tiny } from "./styles";
 import type { LcdContentProps } from "./types";
@@ -59,10 +60,12 @@ export const Score = (props: LcdContentProps) => {
 			{/* header: 回数・repeat / 時間・合計 */}
 			<div className={css({ display: "flex", justifyContent: "space-between", alignItems: "baseline", h: "14px" })}>
 				<div className={css({ display: "flex", gap: "10px", alignItems: "baseline" })}>
+					{tune.modeLabel && !panel && <ModeLabel practice={!d.bare} />}
 					<Token selected={sel("loops")} onClick={() => pick("loops")} className={mid}>
 						× {finite ? s.loops : "∞"} loops
 					</Token>
-					{finite && (
+					{/* モード名を出すと幅が足りないので、ふだんの off は書かない */}
+					{finite && (editing || s.repeat || !tune.modeLabel) && (
 						<Token selected={sel("repeat")} dim={!s.repeat} onClick={() => pick("repeat")} className={tiny}>
 							repeat {s.repeat ? "on" : "off"}
 						</Token>
