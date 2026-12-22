@@ -41,6 +41,7 @@ export const Playground = () => {
 			matrixDot: { value: TUNE.matrixDot, options: [...DOT_SHAPES], label: "matrix dot" },
 			tupletMark: { value: TUNE.tupletMark, label: "tuplet mark" },
 			donutCorner: { value: TUNE.donutCorner, min: 0, max: 12, step: 0.5, label: "donut corner" },
+			donutRowGap: { value: TUNE.donutRowGap, min: 2, max: 24, step: 1, label: "donut row gap" },
 			donutFadeInMs: { value: TUNE.donutFadeInMs, min: 0, max: 400, step: 10, label: "donut fade in ms" },
 			donutFadeOutMs: { value: TUNE.donutFadeOutMs, min: 0, max: 600, step: 10, label: "donut fade out ms" },
 			glow: { value: TUNE.glow, options: [...GLOW_MODES], label: "glow" },

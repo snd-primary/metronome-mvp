@@ -58,6 +58,8 @@ const sectorPath = (n: number, s: number, corner: number) => {
 };
 
 type DonutProps = {
+	/** 直径（px） */
+	size: number;
 	subdivision: number;
 	/** セルの角丸の大きさ（直径 100 に対する長さ） */
 	corner: number;
@@ -73,13 +75,15 @@ type DonutProps = {
 	headColor: string | undefined;
 };
 
-export const DonutBeat = ({ subdivision, corner, fadeInMs, fadeOutMs, litCount, accent, mute, dotsRest, markColor, headColor }: DonutProps) => {
+export const DonutBeat = ({ size, subdivision, corner, fadeInMs, fadeOutMs, litCount, accent, mute, dotsRest, markColor, headColor }: DonutProps) => {
 	const dotsId = useId();
 	const litFill = dotsRest ? `url(#${CSS.escape(dotsId)})` : "white";
 	return (
 		<svg
+			width={size}
+			height={size}
 			viewBox="0 0 100 100"
-			className={css({ w: "full", h: "full", maxW: "84px", maxH: "84px", overflow: "visible" })}
+			className={css({ flexShrink: 0, overflow: "visible" })}
 			aria-hidden
 		>
 			{dotsRest && (

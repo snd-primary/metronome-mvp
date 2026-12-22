@@ -66,6 +66,11 @@ const microNum = css({
 	color: "rgba(255,255,255,0.55)",
 });
 
+// ドーナツを並べる範囲。枠の内側ぎりぎりまで使い、下は拍子と音符の表示の手前まで
+const DONUT_AREA = { x: 12, y: 9, w: 362, h: 98 };
+const DONUT_GAP = 5; // 左右のすき間
+const DONUT_MAX = 88;
+
 // view-indicator: (0,45) 386×154。1小節の中をセルで見せる
 export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, view, onBeatTap, tick, isRest }: Props) => {
 	const tune = useTune();
@@ -85,10 +90,27 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 	const cellMs = 60000 / bpm / subdivision;
 	const fadeInMs = Math.min(tune.donutFadeInMs, cellMs * 0.6);
 	const fadeOutMs = Math.min(tune.donutFadeOutMs, cellMs);
-	const donutBox: CSSProperties | undefined =
+	// 1段なら横幅いっぱい、2段なら高さいっぱいまで大きくする
+	const donutSize =
 		donutRows > 1
-			? { flex: `0 0 calc((100% - ${(donutCols - 1) * 6}px) / ${donutCols})`, height: "calc(50% - 1px)", padding: "1px" }
-			: undefined;
+			? (DONUT_AREA.h - tune.donutRowGap) / 2
+			: Math.min(DONUT_MAX, (DONUT_AREA.w - (donutCols - 1) * DONUT_GAP) / donutCols);
+	const donutBox: CSSProperties = {
+		flex: `0 0 calc((100% - ${(donutCols - 1) * DONUT_GAP}px) / ${donutCols})`,
+		height: donutSize,
+		padding: 0,
+		justifyContent: "center",
+	};
+	const donutArea: CSSProperties = {
+		left: DONUT_AREA.x,
+		top: DONUT_AREA.y,
+		width: DONUT_AREA.w,
+		height: DONUT_AREA.h,
+		flexWrap: "wrap",
+		columnGap: DONUT_GAP,
+		rowGap: tune.donutRowGap,
+		alignContent: "center",
+	};
 	// 1拍の内側の幅: 全体 350 から拍の間（線 1 + すき間 6×2）を引いて割り、左右の余白 4×2 を除く
 	const beatW = (350 - (beatsPerBar - 1) * 13) / beatsPerBar - 8;
 	return (
@@ -119,7 +141,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 				style={{
 					opacity: isRest && !dotsRest ? tune.restDim : 1,
 					transition: `opacity ${tune.restFadeMs}ms`,
-					...(donutRows > 1 ? { flexWrap: "wrap", rowGap: "2px", alignContent: "center" } : undefined),
+					...(donut ? donutArea : undefined),
 				}}
 			>
 				{Array.from({ length: beatsPerBar }, (_, b) => {
@@ -154,8 +176,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 								className={beatButton}
 								style={{
 									flexDirection: style === "meter" ? "column-reverse" : "row",
-									justifyContent: donut ? "center" : undefined,
-									...donutBox,
+									...(donut ? donutBox : undefined),
 								}}
 							>
 								{/* 強拍の印: 拍の上に短い線（ドーナツは外周を太くして示す） */}
@@ -168,6 +189,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 								{tune.brushMicro && <span className={microNum}>{String(b + 1).padStart(2, "0")}</span>}
 								{donut && (
 									<DonutBeat
+										size={donutSize}
 										subdivision={subdivision}
 										corner={tune.donutCorner}
 										fadeInMs={fadeInMs}
