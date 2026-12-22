@@ -17,7 +17,7 @@ export const isMatrix = (s: IndicatorStyle): s is MatrixStyle => s.startsWith("m
 export const DOT_SHAPES = ["round", "square"] as const;
 export type DotShape = (typeof DOT_SHAPES)[number];
 
-/** donut のときの外枠の案。notch = 現行（右下に切り欠き）/ full = 切り欠きなしの角丸長方形。拍子の表示は LCD へ移す */
+/** donut のときの外枠。notch = bar と同じ形（右下に切り欠き）/ full = 切り欠きなしの角丸長方形。拍子の表示は LCD へ移す（置き場所は仮） */
 export const DONUT_FRAMES = ["notch", "full"] as const;
 export type DonutFrame = (typeof DONUT_FRAMES)[number];
 
@@ -66,7 +66,7 @@ export const TUNE = {
 	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
 	tupletMark: true, // segment と matrix 系の下に連符の括弧と数字（3連・5連・6連のとき）
 	donutCorner: 4, // donut のセルの角丸（輪の直径を 100 としたときの大きさ。0 = 角のまま）
-	donutFrame: "notch" as DonutFrame, // donut のときの外枠（候補は DONUT_FRAMES）
+	donutFrame: "full" as DonutFrame, // donut のときの外枠は full（切り欠きなし）を採用（候補は DONUT_FRAMES）
 	donutRowGap: 10, // donut が2段のときの上下のすき間（px）。広げるとその分だけ輪が小さくなる
 	donutFadeInMs: 80, // donut のセルが点くときのイージング（音とずれて見えないよう短く）
 	donutFadeOutMs: 180, // donut のセルが消えるときのイージング（どちらも、速いテンポでは音の間隔に合わせて縮む）
