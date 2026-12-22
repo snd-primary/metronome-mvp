@@ -1,4 +1,5 @@
 // SETS: 「N小節演奏してN小節Rest」を1ループとして繰り返す練習機能
+// 画面での名前は practice（キーは prac）。コードと保存の名前は sets のまま
 // 仕様: /mnt/project-files/knowledge/SETS機能 仕様メモ.md
 
 export type SetsConfig = {
@@ -8,6 +9,9 @@ export type SetsConfig = {
 	bpmStep: number; // 1ループごとのBPM増減
 	repeat: boolean; // 最後のループ後に頭へ戻るか
 };
+
+/** 画面に出す短い名前 */
+export const SETS_NAME = "prac";
 
 /** 1ループの上限（Rest込み）。一旦の値 */
 export const MAX_LOOP_BARS = 16;

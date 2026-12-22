@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { css, cx } from "../../../../../styled-system/css";
 import { SevenSeg } from "../../../../shared/ui/SevenSeg";
 import { restFill, useTune, type BareLcd } from "../../../../shared/tune/tune";
-import { BPM_MAX, BPM_MIN } from "../../../metronome/model/sets";
+import { BPM_MAX, BPM_MIN, SETS_NAME } from "../../../metronome/model/sets";
 import { DIAL_POINTER } from "../../assets/shapes";
 import { TimeReadout } from "./TimeReadout";
 import { ARC, ARC_LOW, arcWidth, type Arc } from "./arc";
@@ -27,7 +27,7 @@ const specs = ({ settings }: LcdContentProps): { k: string; v: string; on: boole
 	{ k: "meter", v: `${settings.beatsPerBar} / ${settings.beatUnit}`, on: true },
 	{ k: "note", v: `${settings.subdivision} / beat`, on: true },
 	{ k: "sound", v: settings.voice, on: true },
-	{ k: "sets", v: "off", on: false },
+	{ k: SETS_NAME, v: "off", on: false },
 ];
 
 /** 小節番号の7セグ（3桁）。1000 小節からは、幅が変わらないように縮める */
@@ -281,7 +281,7 @@ const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean })
 						style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}
 					>
 						<span className={css({ position: "relative" })}>
-							{s.k === "sets" ? "sets" : s.v}
+							{s.k === SETS_NAME ? s.k : s.v}
 							{!s.on && (
 								<svg className={css({ position: "absolute", left: "-4px", top: "-1px", overflow: "visible" })} style={{ width: "calc(100% + 8px)", height: "calc(100% + 2px)" }} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="off">
 									<path d="M0 100L100 0" stroke="white" strokeWidth={1} vectorEffect="non-scaling-stroke" />

@@ -156,6 +156,7 @@ const App = () => {
 							settings={m.settings}
 							panel={panel}
 							selected={selected}
+							playing={m.playing}
 							playback={m.playback}
 							elapsed={m.elapsed}
 							startBpm={m.startBpm}

@@ -11,6 +11,7 @@ import {
 } from "../../metronome/model/params";
 import {
 	MAX_LOOP_BARS,
+	SETS_NAME,
 	clampBpm,
 	formatClock,
 	isBareSets,
@@ -28,6 +29,7 @@ import { EditGauge } from "./lcd/Edit";
 import { RunGauge } from "./lcd/Run";
 
 type Props = {
+	playing: boolean;
 	settings: Settings;
 	panel: LcdPanel | null;
 	selected: ParamId | null;
@@ -134,7 +136,7 @@ export const Lcd = (props: Props) => {
 			)}
 
 			{concept === "current" && <SetsResult {...props} flash={flash} />}
-			<ConfigKeys panel={panel} onKey={props.onKey} top={201 - shift - lift} />
+			<ConfigKeys panel={panel} onKey={props.onKey} practice={bare ? "off" : props.playing ? "on" : "ready"} top={201 - shift - lift} />
 		</div>
 	);
 };
@@ -191,7 +193,7 @@ const BareView = ({ settings, playback, elapsed, onReset }: Props) => {
 		["meter", `${settings.beatsPerBar} / ${settings.beatUnit}`],
 		["note", `${settings.subdivision} / beat`],
 		["sound", settings.voice],
-		["sets", "off"],
+		[SETS_NAME, "off"],
 	];
 	return (
 		<div className={css({ position: "absolute", left: "14px", top: "11px", w: "358px" })}>
@@ -384,13 +386,43 @@ const KEYS: { id: LcdPanel; w?: number; radius: string }[] = [
 	{ id: "sets", radius: "6.207px 6.207px 29px 6.207px" },
 ];
 
+/** practice の状態。off = 設定なし / ready = 設定済みで停止中 / on = 鳴っている */
+type Practice = "off" | "ready" | "on";
+
+/** prac キーの表示灯。ready は輪、on は点灯 */
+const PracticeLamp = ({ state }: { state: Practice }) => {
+	const { segOffColor } = useTune();
+	return (
+		<svg
+			className={css({ position: "absolute", left: "50%", top: "6px", transform: "translateX(-50%)" })}
+			width={14}
+			height={5}
+			role="img"
+			aria-label={`practice ${state}`}
+		>
+			<rect
+				x={0.5}
+				y={0.5}
+				width={13}
+				height={4}
+				rx={1}
+				fill={state === "on" ? "currentColor" : state === "off" ? segOffColor : "none"}
+				stroke={state === "off" ? "none" : "currentColor"}
+				strokeWidth={0.75}
+			/>
+		</svg>
+	);
+};
+
 const ConfigKeys = ({
 	panel,
 	onKey,
+	practice,
 	top,
 }: {
 	panel: LcdPanel | null;
 	onKey: (p: LcdPanel) => void;
+	practice: Practice;
 	top: number;
 }) => (
 	<div className={css({ position: "absolute", left: "196px", w: "183px", h: "42px", display: "flex", gap: "4px" })} style={{ top }}>
@@ -404,6 +436,7 @@ const ConfigKeys = ({
 					className={cx(
 						text,
 						css({
+							position: "relative",
 							h: "full",
 							display: "flex",
 							alignItems: "center",
@@ -421,7 +454,8 @@ const ConfigKeys = ({
 						color: on ? "black" : "white",
 					}}
 				>
-					{k.id}
+					{k.id === "sets" ? SETS_NAME : k.id}
+					{k.id === "sets" && !(on && practice === "off") && <PracticeLamp state={practice} />}
 				</button>
 			);
 		})}
