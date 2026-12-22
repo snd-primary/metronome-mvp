@@ -402,12 +402,13 @@ const KEYS: { id: LcdPanel; w?: number; radius: string }[] = [
 /** practice の状態。off = 設定なし / ready = 設定済みで停止中 / on = 鳴っている */
 type Practice = "off" | "ready" | "on";
 
-/** prac キーの表示灯。ready は輪、on は点灯 */
+/** prac キーの表示灯。ready は輪、on は赤く光る */
 const PracticeLamp = ({ state }: { state: Practice }) => {
-	const { segOffColor } = useTune();
+	const { segOffColor, pracLampColor } = useTune();
 	return (
 		<svg
-			className={css({ position: "absolute", left: "50%", top: "6px", transform: "translateX(-50%)" })}
+			className={css({ position: "absolute", left: "50%", top: "6px", transform: "translateX(-50%)", overflow: "visible" })}
+			style={state === "on" ? { filter: `drop-shadow(0 0 2px ${pracLampColor}) drop-shadow(0 0 5px ${pracLampColor})` } : undefined}
 			width={14}
 			height={5}
 			role="img"
@@ -419,8 +420,8 @@ const PracticeLamp = ({ state }: { state: Practice }) => {
 				width={13}
 				height={4}
 				rx={1}
-				fill={state === "on" ? "currentColor" : state === "off" ? segOffColor : "none"}
-				stroke={state === "off" ? "none" : "currentColor"}
+				fill={state === "on" ? pracLampColor : state === "off" ? segOffColor : "none"}
+				stroke={state === "ready" ? "currentColor" : "none"}
 				strokeWidth={0.75}
 			/>
 		</svg>
@@ -437,14 +438,10 @@ const ConfigKeys = ({
 	onKey: (p: LcdPanel) => void;
 	practice: Practice;
 	top: number;
-}) => {
-	const { pracKeyGlow, pracLcd } = useTune();
-	return (
+}) => (
 	<div className={css({ position: "absolute", left: "196px", w: "183px", h: "42px", display: "flex", gap: "4px" })} style={{ top }}>
 		{KEYS.map((k) => {
-			// practice で鳴っている間は、prac キー全体を光らせる
-			const glow = k.id === "sets" && practice === "on" && pracKeyGlow;
-			const on = panel === k.id || glow;
+			const on = panel === k.id;
 			return (
 				<button
 					key={k.id}
@@ -469,18 +466,12 @@ const ConfigKeys = ({
 						borderRadius: k.radius,
 						background: on ? "white" : "black",
 						color: on ? "black" : "white",
-						boxShadow: glow ? "0 0 4px 1px white, 0 0 16px 4px rgba(255,255,255,0.65)" : undefined,
-						// にじみが隣のキーに被らないよう、光るキーを下に敷く
-						zIndex: glow ? 0 : 1,
-						// 地が白いとき（invert）も輪郭が残るように
-						borderColor: glow && pracLcd === "invert" && panel === null ? "black" : undefined,
 					}}
 				>
 					{k.id === "sets" ? SETS_NAME : k.id}
-					{k.id === "sets" && !glow && !(on && practice === "off") && <PracticeLamp state={practice} />}
+					{k.id === "sets" && !(on && practice === "off") && <PracticeLamp state={practice} />}
 				</button>
 			);
 		})}
 	</div>
-	);
-};
+);

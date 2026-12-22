@@ -73,7 +73,7 @@ export const TUNE = {
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
 	pracLcd: "tint" as PracLcd, // practice で鳴っている間の LCD の地。候補は PRAC_LCDS
 	pracTint: "#1424c4", // ↑ tint の色
-	pracKeyGlow: true, // practice で鳴っている間、prac キー全体を光らせる
+	pracLampColor: "#ff2d2d", // practice で鳴っている間に光る、prac キーの表示灯の色
 	modeLabel: true, // LCD の左上に、いまのモード（metro / prac）を出す
 	lcdTabLift: 20, // 下の LCD の右下の出っ張り（note / meter / sets キーのところ）を引っ込める量（px）。20 でキーの上端が左側の下端とそろう
 	bareLcd: "sweep" as BareLcd, // 素の状態の LCD は sweep（BPM の弧）を一旦採用。候補は BARE_LCDS

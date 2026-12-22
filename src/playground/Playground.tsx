@@ -41,7 +41,7 @@ export const Playground = () => {
 			setsLcd: { value: TUNE.setsLcd, options: [...SETS_LCDS], label: "sets lcd" },
 			pracLcd: { value: TUNE.pracLcd, options: [...PRAC_LCDS], label: "prac lcd" },
 			pracTint: { value: TUNE.pracTint, label: "prac tint" },
-			pracKeyGlow: { value: TUNE.pracKeyGlow, label: "prac key glow" },
+			pracLampColor: { value: TUNE.pracLampColor, label: "prac lamp" },
 			modeLabel: { value: TUNE.modeLabel, label: "mode label" },
 			lcdShift: { value: TUNE.lcdShift, min: 0, max: 40, step: 1, label: "lcd shift" },
 			lcdTabLift: { value: TUNE.lcdTabLift, min: 0, max: 24, step: 1, label: "lcd tab lift" },

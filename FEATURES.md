@@ -15,7 +15,7 @@
 - [x] 音量 8 段階
 - [x] インジケーター（拍 × 分割のセル。Rest 中は暗くする）。見せ方は bar / donut から選べる（meter キーの view。保存される）
 - [x] 経過時間・小節数の表示、長押しでリセット
-- [x] practice（キーは prac。旧名 SETS）：play / rest 小節数、ループ回数（∞ あり）、ループごとの BPM 増減、repeat。設定済みならキーに輪の表示灯、鳴っている間は LCD の地が青くなりキー全体が光る。LCD の左上に、いまのモード（metro / prac）を出す
+- [x] practice（キーは prac。旧名 SETS）：play / rest 小節数、ループ回数（∞ あり）、ループごとの BPM 増減、repeat。設定済みならキーに輪の表示灯、鳴っている間は LCD の地が青くなり表示灯が赤く光る。LCD の左上に、いまのモード（metro / prac）を出す
 - [x] note / meter / prac の設定：項目ごとの縦メーター。押す・なぞると直接変わり、◀ ▶ とダイアルでも変えられる
 - [x] #playground での音・見た目の調整
 
