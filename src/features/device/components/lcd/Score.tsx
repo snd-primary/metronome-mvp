@@ -1,7 +1,7 @@
 import { css, cx } from "../../../../../styled-system/css";
 import { PARAMS, type ParamId } from "../../../metronome/model/params";
 import { bpmForLoop } from "../../../metronome/model/sets";
-import { restFill, useTune } from "../../../../shared/tune/tune";
+import { isFullFrame, restFill, useTune } from "../../../../shared/tune/tune";
 import { derive, signed } from "./derive";
 import { TimeReadout } from "./TimeReadout";
 import { Token } from "./Token";
@@ -62,6 +62,12 @@ export const Score = (props: LcdContentProps) => {
 						<Token selected={sel("repeat")} dim={!s.repeat} onClick={() => pick("repeat")} className={tiny}>
 							repeat {s.repeat ? "on" : "off"}
 						</Token>
+					)}
+					{/* インジケーター側に拍子の表示がない枠では、ここに出す */}
+					{isFullFrame(tune, settings.indicatorView) && (
+						<span className={tiny}>
+							{settings.beatsPerBar} / {settings.beatUnit}
+						</span>
 					)}
 				</div>
 				<TimeReadout elapsed={elapsed} onReset={onReset}>

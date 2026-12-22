@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import { css } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
-import { glowStyle, isMatrix, restFill, useTune } from "../../../shared/tune/tune";
-import { INDICATOR_BG, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
+import { glowStyle, isFullFrame, isMatrix, restFill, useTune } from "../../../shared/tune/tune";
+import { INDICATOR_BG, INDICATOR_BG_FULL, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
 import { DonutBeat } from "./DonutBeat";
 import { MatrixBeat } from "./MatrixBeat";
 import type { BeatLevel, IndicatorView } from "../../metronome/model/params";
@@ -68,6 +68,8 @@ const microNum = css({
 
 // ドーナツを並べる範囲。枠の内側ぎりぎりまで使い、下は拍子と音符の表示の手前まで
 const DONUT_AREA = { x: 12, y: 9, w: 362, h: 98 };
+// 切り欠きのない枠（donutFrame = full）では、拍子の表示がないぶん下まで使える
+const DONUT_AREA_FULL = { x: 12, y: 13.4, w: 362, h: 126 };
 const DONUT_GAP = 5; // 左右のすき間
 const DONUT_MAX = 88;
 
@@ -83,6 +85,9 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 	const headLit = dotsRest ? litStyle : { background: headColor };
 	const style = view === "donut" ? "donut" : tune.indicatorStyle;
 	const donut = style === "donut";
+	const full = isFullFrame(tune, view);
+	const area = full ? DONUT_AREA_FULL : DONUT_AREA;
+	const bg = full ? INDICATOR_BG_FULL : INDICATOR_BG;
 	// ドーナツは拍が多いと小さくなりすぎるので、7拍以上は2段に折り返す
 	const donutRows = donut && beatsPerBar >= 7 ? 2 : 1;
 	const donutCols = Math.ceil(beatsPerBar / donutRows);
@@ -91,10 +96,11 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 	const fadeInMs = Math.min(tune.donutFadeInMs, cellMs * 0.6);
 	const fadeOutMs = Math.min(tune.donutFadeOutMs, cellMs);
 	// 1段なら横幅いっぱい、2段なら高さいっぱいまで大きくする
+	const donutColW = (area.w - (donutCols - 1) * DONUT_GAP) / donutCols;
 	const donutSize =
 		donutRows > 1
-			? (DONUT_AREA.h - tune.donutRowGap) / 2
-			: Math.min(DONUT_MAX, (DONUT_AREA.w - (donutCols - 1) * DONUT_GAP) / donutCols);
+			? Math.min((area.h - tune.donutRowGap) / 2, donutColW)
+			: Math.min(full ? area.h : DONUT_MAX, donutColW);
 	const donutBox: CSSProperties = {
 		flex: `0 0 calc((100% - ${(donutCols - 1) * DONUT_GAP}px) / ${donutCols})`,
 		height: donutSize,
@@ -102,10 +108,10 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 		justifyContent: "center",
 	};
 	const donutArea: CSSProperties = {
-		left: DONUT_AREA.x,
-		top: DONUT_AREA.y,
-		width: DONUT_AREA.w,
-		height: DONUT_AREA.h,
+		left: area.x,
+		top: area.y,
+		width: area.w,
+		height: area.h,
 		flexWrap: "wrap",
 		columnGap: DONUT_GAP,
 		rowGap: tune.donutRowGap,
@@ -124,8 +130,8 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 				height={150}
 				viewBox="0 0 386 150"
 			>
-				<path d={INDICATOR_BG} fill="black" />
-				<InsetPath d={INDICATOR_BG} />
+				<path d={bg} fill="black" />
+				<InsetPath d={bg} />
 			</svg>
 			<div
 				className={css({
@@ -245,7 +251,7 @@ export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, vie
 					);
 				})}
 			</div>
-			<StatusView beatsPerBar={beatsPerBar} beatUnit={beatUnit} />
+			{!full && <StatusView beatsPerBar={beatsPerBar} beatUnit={beatUnit} />}
 		</div>
 	);
 };

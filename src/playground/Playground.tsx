@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
-import { DOT_SHAPES, GLOW_MODES, INDICATOR_STYLES, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { DONUT_FRAMES, DOT_SHAPES, GLOW_MODES, INDICATOR_STYLES, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
 import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
 import { ARROW_MODES } from "../features/device/nav";
@@ -40,6 +40,7 @@ export const Playground = () => {
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
 			matrixDot: { value: TUNE.matrixDot, options: [...DOT_SHAPES], label: "matrix dot" },
 			tupletMark: { value: TUNE.tupletMark, label: "tuplet mark" },
+			donutFrame: { value: TUNE.donutFrame, options: [...DONUT_FRAMES], label: "donut frame" },
 			donutCorner: { value: TUNE.donutCorner, min: 0, max: 12, step: 0.5, label: "donut corner" },
 			donutRowGap: { value: TUNE.donutRowGap, min: 2, max: 24, step: 1, label: "donut row gap" },
 			donutFadeInMs: { value: TUNE.donutFadeInMs, min: 0, max: 400, step: 10, label: "donut fade in ms" },
