@@ -2,6 +2,7 @@ import {
 	BPM_MAX,
 	BPM_MIN,
 	MAX_LOOP_BARS,
+	SETS_NAME,
 	type SetsConfig,
 } from "./sets";
 
@@ -51,6 +52,7 @@ export type ParamId =
 	| "subdivision"
 	| "voice"
 	| "indicatorView"
+	| "practice"
 	| "playBars"
 	| "restBars"
 	| "loops"
@@ -160,6 +162,16 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 		format: (v) => INDICATOR_VIEWS[v] ?? "",
 		seg: (v) => VIEW_SEG[INDICATOR_VIEWS[v]] ?? "   ",
 	},
+	practice: {
+		id: "practice",
+		label: SETS_NAME,
+		unit: SETS_NAME,
+		detentDeg: 30,
+		get: (s) => (s.sets.enabled ? 1 : 0),
+		step: (s, d) => (d === 0 ? s : withSets(s, { enabled: d > 0 })),
+		format: (v) => (v ? "on" : "off"),
+		seg: (v) => (v ? " on" : "oFF"),
+	},
 	playBars: {
 		id: "playBars",
 		label: "play",
@@ -235,5 +247,9 @@ export type LcdPanel = "note" | "meter" | "sets";
 export const PANEL_ROWS: Record<LcdPanel, ParamId[]> = {
 	note: ["subdivision", "voice"],
 	meter: ["beatsPerBar", "beatUnit", "indicatorView"],
-	sets: ["playBars", "restBars", "loops", "bpmStep", "repeat"],
+	sets: ["practice", "playBars", "restBars", "loops", "bpmStep", "repeat"],
 };
+
+/** キーを開いたときに最初に選ぶ項目。practice がオフのときはスイッチ、オンのときは中身の先頭 */
+export const firstParam = (panel: LcdPanel, s: Settings): ParamId =>
+	panel === "sets" && s.sets.enabled ? "playBars" : PANEL_ROWS[panel][0];

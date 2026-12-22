@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { css } from "../styled-system/css";
 import { useMetronome } from "./features/metronome/hooks/useMetronome";
 import { GLOW_FILTER_ID, glowStyle, useTune } from "./shared/tune/tune";
-import { PANEL_ROWS, PARAMS, type LcdPanel, type ParamId } from "./features/metronome/model/params";
+import { PARAMS, firstParam, type LcdPanel, type ParamId } from "./features/metronome/model/params";
 import { isBareSets } from "./features/metronome/model/sets";
 import { ArrowKeys } from "./features/device/components/ArrowKeys";
 import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
@@ -62,7 +62,7 @@ const App = () => {
 		if (isLocked(p)) return;
 		const opening = panel !== p;
 		// current 以外の案では、キーを開いたらすぐ最初の項目をダイアルで変えられるようにする
-		setSelected(opening && tune.lcdConcept !== "current" ? PANEL_ROWS[p][0] : null);
+		setSelected(opening && tune.lcdConcept !== "current" ? firstParam(p, m.settings) : null);
 		setPanel(opening ? p : null);
 	};
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
@@ -77,7 +77,7 @@ const App = () => {
 			setPanel(p);
 		}
 		const rows = navRows(concept, p, m.settings, concept === "score" && tune.editLcd !== "score");
-		setSelected(moveSelection(rows, selected, dir, p ? PANEL_ROWS[p][0] : null));
+		setSelected(moveSelection(rows, selected, dir, p ? firstParam(p, m.settings) : null));
 	};
 
 	// キーボード: space = 再生/停止、矢印 = ダイアル、Esc = 選択解除

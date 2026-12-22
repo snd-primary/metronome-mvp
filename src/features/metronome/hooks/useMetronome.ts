@@ -112,6 +112,16 @@ export const useMetronome = () => {
 	/** ダイアルを delta カウント回した */
 	const turn = (param: ParamId, delta: number) => {
 		const next = PARAMS[param].step(settings, delta);
+		if (next.sets.enabled !== settings.sets.enabled) {
+			// practice の切り替えは頭から。オフにしたら、増減する前の BPM に戻す
+			const start = engine.reset();
+			const bpm = next.sets.enabled ? settings.bpm : start;
+			engine.setBpm(bpm);
+			setPlayback({ pos: ZERO_POSITION, isRest: false, started: false });
+			setElapsed(0);
+			setSettings({ ...next, bpm });
+			return;
+		}
 		if (next.bpm !== settings.bpm) engine.setBpm(next.bpm);
 		setSettings(next);
 	};

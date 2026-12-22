@@ -48,6 +48,9 @@ export const loadSaved = (defaultVolume: number, maxVolume: number): Saved => {
 		? s.beatLevels.map((l) => pick<BeatLevel>(l, BEAT_LEVELS, "normal"))
 		: [];
 	const playBars = int(sets.playBars, 1, MAX_LOOP_BARS, DEFAULT_SETS.playBars);
+	const restBars = int(sets.restBars, 0, MAX_LOOP_BARS - playBars, DEFAULT_SETS.restBars);
+	const loops = int(sets.loops, 0, 99, DEFAULT_SETS.loops);
+	const bpmStep = int(sets.bpmStep, -50, 50, DEFAULT_SETS.bpmStep);
 	return {
 		volume: int(raw.volume, 0, maxVolume, defaultVolume),
 		settings: {
@@ -59,10 +62,12 @@ export const loadSaved = (defaultVolume: number, maxVolume: number): Saved => {
 			voice: pick(s.voice, VOICES, d.voice),
 			indicatorView: pick(s.indicatorView, INDICATOR_VIEWS, d.indicatorView),
 			sets: {
+				// スイッチができる前の保存: 値を設定してあれば、オンだった
+				enabled: typeof sets.enabled === "boolean" ? sets.enabled : restBars > 0 || loops > 0 || bpmStep !== 0,
 				playBars,
-				restBars: int(sets.restBars, 0, MAX_LOOP_BARS - playBars, DEFAULT_SETS.restBars),
-				loops: int(sets.loops, 0, 99, DEFAULT_SETS.loops),
-				bpmStep: int(sets.bpmStep, -50, 50, DEFAULT_SETS.bpmStep),
+				restBars,
+				loops,
+				bpmStep,
 				repeat: typeof sets.repeat === "boolean" ? sets.repeat : DEFAULT_SETS.repeat,
 			},
 		},
