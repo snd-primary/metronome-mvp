@@ -164,6 +164,7 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, view, on
 								{donut && (
 									<DonutBeat
 										subdivision={subdivision}
+										corner={tune.donutCorner}
 										litCount={tick - b * subdivision + 1}
 										accent={accent}
 										mute={mute}

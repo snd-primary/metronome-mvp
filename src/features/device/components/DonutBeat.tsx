@@ -7,12 +7,21 @@ const CELL_OUT = 45; // セルの外周
 const CELL_IN = 19; // セルの内周
 const GAP = 4; // セル間のすき間（viewBox 単位。内外で同じ幅になるよう角度に直す）
 
-const polar = (r: number, a: number) => {
-	const t = a - Math.PI / 2;
-	return `${(50 + r * Math.cos(t)).toFixed(3)} ${(50 + r * Math.sin(t)).toFixed(3)}`;
-};
+type Point = [number, number];
 
-const sectorPath = (n: number, s: number) => {
+const polar = (r: number, a: number): Point => {
+	const t = a - Math.PI / 2;
+	return [50 + r * Math.cos(t), 50 + r * Math.sin(t)];
+};
+/** a から b へ d だけ進んだ点 */
+const toward = (a: Point, b: Point, d: number): Point => {
+	const k = d / Math.hypot(b[0] - a[0], b[1] - a[1]);
+	return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+};
+const at = ([x, y]: Point) => `${x.toFixed(3)} ${y.toFixed(3)}`;
+
+/** n 分割の s 番目のセル。corner は角丸の大きさ（viewBox 単位） */
+const sectorPath = (n: number, s: number, corner: number) => {
 	if (n <= 1) {
 		// 分割なし: 輪をまるごと 1 セルに
 		const ring = (r: number) => `M ${50 - r} 50 a ${r} ${r} 0 1 0 ${r * 2} 0 a ${r} ${r} 0 1 0 ${-r * 2} 0 Z`;
@@ -23,18 +32,35 @@ const sectorPath = (n: number, s: number) => {
 	const a1 = a0 + step;
 	const go = GAP / 2 / CELL_OUT;
 	const gi = GAP / 2 / CELL_IN;
-	const large = step - go * 2 > Math.PI ? 1 : 0;
+	// 内側の弧が短いときは、角丸どうしがぶつからない大きさまでにする
+	const c = Math.min(corner, (CELL_IN * (step - gi * 2)) / 2);
+	const co = c / CELL_OUT;
+	const ci = c / CELL_IN;
+	const out0 = polar(CELL_OUT, a0 + go);
+	const out1 = polar(CELL_OUT, a1 - go);
+	const in1 = polar(CELL_IN, a1 - gi);
+	const in0 = polar(CELL_IN, a0 + gi);
+	const largeOut = step - (go + co) * 2 > Math.PI ? 1 : 0;
+	const largeIn = step - (gi + ci) * 2 > Math.PI ? 1 : 0;
+	// 四隅は、角の点を制御点にした曲線でつなぐ
 	return [
-		`M ${polar(CELL_OUT, a0 + go)}`,
-		`A ${CELL_OUT} ${CELL_OUT} 0 ${large} 1 ${polar(CELL_OUT, a1 - go)}`,
-		`L ${polar(CELL_IN, a1 - gi)}`,
-		`A ${CELL_IN} ${CELL_IN} 0 ${large} 0 ${polar(CELL_IN, a0 + gi)}`,
+		`M ${at(polar(CELL_OUT, a0 + go + co))}`,
+		`A ${CELL_OUT} ${CELL_OUT} 0 ${largeOut} 1 ${at(polar(CELL_OUT, a1 - go - co))}`,
+		`Q ${at(out1)} ${at(toward(out1, in1, c))}`,
+		`L ${at(toward(in1, out1, c))}`,
+		`Q ${at(in1)} ${at(polar(CELL_IN, a1 - gi - ci))}`,
+		`A ${CELL_IN} ${CELL_IN} 0 ${largeIn} 0 ${at(polar(CELL_IN, a0 + gi + ci))}`,
+		`Q ${at(in0)} ${at(toward(in0, out0, c))}`,
+		`L ${at(toward(out0, in0, c))}`,
+		`Q ${at(out0)} ${at(polar(CELL_OUT, a0 + go + co))}`,
 		"Z",
 	].join(" ");
 };
 
 type DonutProps = {
 	subdivision: number;
+	/** セルの角丸の大きさ（直径 100 に対する長さ） */
+	corner: number;
 	/** この拍で塗るセルの数（0 以下なら未到達） */
 	litCount: number;
 	accent: boolean;
@@ -44,7 +70,7 @@ type DonutProps = {
 	headColor: string | undefined;
 };
 
-export const DonutBeat = ({ subdivision, litCount, accent, mute, dotsRest, markColor, headColor }: DonutProps) => {
+export const DonutBeat = ({ subdivision, corner, litCount, accent, mute, dotsRest, markColor, headColor }: DonutProps) => {
 	const dotsId = useId();
 	const litFill = dotsRest ? `url(#${CSS.escape(dotsId)})` : "white";
 	return (
@@ -86,7 +112,7 @@ export const DonutBeat = ({ subdivision, litCount, accent, mute, dotsRest, markC
 				return (
 					<path
 						key={s}
-						d={sectorPath(subdivision, s)}
+						d={sectorPath(subdivision, s, corner)}
 						fill={fill}
 						fillRule="evenodd"
 						stroke={mute ? "rgba(255,255,255,0.4)" : head ? markColor : "white"}

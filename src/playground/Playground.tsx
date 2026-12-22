@@ -40,6 +40,7 @@ export const Playground = () => {
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
 			matrixDot: { value: TUNE.matrixDot, options: [...DOT_SHAPES], label: "matrix dot" },
 			tupletMark: { value: TUNE.tupletMark, label: "tuplet mark" },
+			donutCorner: { value: TUNE.donutCorner, min: 0, max: 12, step: 0.5, label: "donut corner" },
 			glow: { value: TUNE.glow, options: [...GLOW_MODES], label: "glow" },
 			glowSize: { value: TUNE.glowSize, min: 0.5, max: 8, step: 0.1, label: "glow size" },
 			glowGain: { value: TUNE.glowGain, min: 0.2, max: 3, step: 0.05, label: "glow gain" },
