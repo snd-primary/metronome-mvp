@@ -60,7 +60,7 @@ const App = () => {
 			p = "sets";
 			setPanel(p);
 		}
-		const rows = navRows(concept, p, m.settings);
+		const rows = navRows(concept, p, m.settings, concept === "score" && tune.editLcd !== "score");
 		setSelected(moveSelection(rows, selected, dir, p ? PANEL_ROWS[p][0] : null));
 	};
 

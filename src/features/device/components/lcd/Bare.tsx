@@ -5,6 +5,7 @@ import { restFill, useTune, type BareLcd } from "../../../../shared/tune/tune";
 import { BPM_MAX, BPM_MIN } from "../../../metronome/model/sets";
 import { DIAL_POINTER } from "../../assets/shapes";
 import { TimeReadout } from "./TimeReadout";
+import { ARC, ARC_LOW, arcWidth, type Arc } from "./arc";
 import { text, tiny } from "./styles";
 import type { LcdContentProps } from "./types";
 
@@ -157,64 +158,22 @@ const Strip = ({
 
 // ---- sweep ----
 
-type Curve = readonly [number, number][];
-/** 弧の太さ。右へ行くほど太くする（f = 長さの割合） */
-const sweepWidth = (f: number) => 7 + 9 * f;
 const SWEEP_STEP = 4; // 1セグメントあたりの BPM
+const SPAN = BPM_MAX - BPM_MIN;
 
-/** 3次ベジェの4点から、弧のセグメントと目盛りをつくる */
-const makeArc = (c: Curve) => {
-	/** 弧の上の点と法線（t = 0〜1） */
-	const pointAt = (t: number) => {
-		const u = 1 - t;
-		const at = (i: 0 | 1) => u ** 3 * c[0][i] + 3 * u * u * t * c[1][i] + 3 * u * t * t * c[2][i] + t ** 3 * c[3][i];
-		const d = (i: 0 | 1) =>
-			3 * u * u * (c[1][i] - c[0][i]) + 6 * u * t * (c[2][i] - c[1][i]) + 3 * t * t * (c[3][i] - c[2][i]);
-		const len = Math.hypot(d(0), d(1));
-		return { x: at(0), y: at(1), nx: -d(1) / len, ny: d(0) / len };
-	};
-	// 弧を等間隔に進むための対応表（長さの割合 → t）
-	const n = 400;
-	const acc = [0];
-	for (let i = 1; i <= n; i++) {
-		const a = pointAt((i - 1) / n);
-		const b = pointAt(i / n);
-		acc.push(acc[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
-	}
-	const point = (f: number) => {
-		const target = Math.min(1, Math.max(0, f)) * acc[n];
-		const i = acc.findIndex((v) => v >= target);
-		return pointAt(i <= 0 ? 0 : (i - 1 + (target - acc[i - 1]) / (acc[i] - acc[i - 1])) / n);
-	};
-	const span = BPM_MAX - BPM_MIN;
-	const cells = Array.from({ length: span / SWEEP_STEP }, (_, i) => {
-		const from = (i * SWEEP_STEP) / span;
-		const a = point(from + 0.0012);
-		const b = point(((i + 1) * SWEEP_STEP) / span - 0.0036);
-		const w = sweepWidth(from);
-		const p = (q: typeof a, k: number) => `${(q.x - q.nx * k).toFixed(2)} ${(q.y - q.ny * k).toFixed(2)}`;
-		return { bpm: BPM_MIN + i * SWEEP_STEP, d: `M${p(a, 0)}L${p(b, 0)}L${p(b, w)}L${p(a, w)}Z` };
-	});
-	const marks = Array.from({ length: span / 10 + 1 }, (_, i) => {
+/** 弧に BPM の目盛りを割り当てる */
+const bpmScale = (arc: Arc) => ({
+	cells: Array.from({ length: SPAN / SWEEP_STEP }, (_, i) => ({
+		bpm: BPM_MIN + i * SWEEP_STEP,
+		d: arc.cell((i * SWEEP_STEP) / SPAN, ((i + 1) * SWEEP_STEP) / SPAN),
+	})),
+	marks: Array.from({ length: SPAN / 10 + 1 }, (_, i) => {
 		const bpm = BPM_MIN + i * 10;
-		return { bpm, major: bpm % 50 === 0, ...point((bpm - BPM_MIN) / span) };
-	});
-	return { point, cells, marks };
-};
-
-const ARC = makeArc([
-	[24, 112],
-	[74, 50],
-	[176, 26],
-	[370, 26],
-]);
-/** 小窓を置くために少し下げた弧 */
-const ARC_LOW = makeArc([
-	[24, 116],
-	[92, 62],
-	[180, 30],
-	[370, 30],
-]);
+		return { bpm, major: bpm % 50 === 0, ...arc.point((bpm - BPM_MIN) / SPAN) };
+	}),
+});
+const SCALE = bpmScale(ARC);
+const SCALE_LOW = bpmScale(ARC_LOW);
 
 /** 左上の小窓。下の縁は弧に沿わせる */
 const WINDOW = { left: 14, top: 12, bottom: 60, right: 164, index: 74 };
@@ -223,7 +182,7 @@ const WINDOW_PATH = (() => {
 	const edge = Array.from({ length: 200 }, (_, i) => i / 400)
 		.map((f) => {
 			const q = ARC_LOW.point(f);
-			const k = sweepWidth(f) + gap;
+			const k = arcWidth(f) + gap;
 			return [q.x - q.nx * k, q.y - q.ny * k] as const;
 		})
 		.filter(([x, y]) => y < WINDOW.bottom && x < WINDOW.right);
@@ -267,16 +226,16 @@ const BarWindow = ({ p }: { p: LcdContentProps }) => (
 );
 
 const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean }) => {
-	const arc = window ? ARC_LOW : ARC;
+	const scale = window ? SCALE_LOW : SCALE;
 	const tune = useTune();
 	const { bpm } = p.settings;
 	return (
 		<>
 			<Canvas>
-				{arc.cells.map((c) => (
+				{scale.cells.map((c) => (
 					<path key={c.bpm} d={c.d} fill={c.bpm < bpm ? "white" : tune.segOffColor} />
 				))}
-				{arc.marks.map((m) => {
+				{scale.marks.map((m) => {
 					const r = m.major ? 8 : 5;
 					return (
 						<g key={m.bpm}>

@@ -25,6 +25,10 @@ export type DonutFrame = (typeof DONUT_FRAMES)[number];
 export const BARE_LCDS = ["list", "sweep", "sweep-tape", "tape", "panel"] as const;
 export type BareLcd = (typeof BARE_LCDS)[number];
 
+/** 設定中（note / meter / sets キー）の LCD の案。score = 現行（lcd/Edit.tsx） */
+export const EDIT_LCDS = ["score", "arc", "ladder", "graph"] as const;
+export type EditLcd = (typeof EDIT_LCDS)[number];
+
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
 
@@ -57,6 +61,7 @@ export const TUNE = {
 	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	lcdShift: 28, // 上のLCD（インジケーター）を高くし、下の LCD を同じだけ低くする量（px）
+	editLcd: "score" as EditLcd, // 設定中の LCD。通常表示のトンマナに寄せる案は arc / ladder / graph
 	lcdTabLift: 20, // 下の LCD の右下の出っ張り（note / meter / sets キーのところ）を引っ込める量（px）。20 でキーの上端が左側の下端とそろう
 	bareLcd: "sweep" as BareLcd, // 素の状態の LCD は sweep（BPM の弧）を一旦採用。候補は BARE_LCDS
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）

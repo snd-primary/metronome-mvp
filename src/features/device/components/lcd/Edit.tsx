@@ -1,0 +1,461 @@
+import type { ReactNode } from "react";
+import { css, cx } from "../../../../../styled-system/css";
+import { SevenSeg } from "../../../../shared/ui/SevenSeg";
+import { restFill, useTune, type EditLcd } from "../../../../shared/tune/tune";
+import { BEAT_UNITS, INDICATOR_VIEWS, PARAMS, VOICES, type LcdPanel, type ParamId, type Settings } from "../../../metronome/model/params";
+import { BPM_MAX, BPM_MIN, MAX_LOOP_BARS, bpmForLoop } from "../../../metronome/model/sets";
+import { ARC } from "./arc";
+import { SUBDIVISION_NAMES, derive, signed } from "./derive";
+import { plain, text, tiny } from "./styles";
+import type { LcdContentProps } from "./types";
+
+/**
+ * 設定中（note / meter / sets キー）の LCD を、通常表示（sweep）のトンマナに寄せる案。
+ * playground の look > edit lcd で切り替える。
+ * - arc: 通常表示の弧が、選んだ項目の目盛りに変わる
+ * - ladder: 項目ごとに縦のメーターを並べる。全部の値がいつも見える
+ * - graph: 設定した結果を図で見せる（note / meter = 1小節、sets = 練習全体の BPM の階段）
+ *
+ * どれも、項目はタップか ◀ ▶ で選び、ダイアルで変える。選んでいるものだけ選択色。
+ * 白い枠はボタンだけに使うので、ここでは使わない
+ */
+
+type Props = LcdContentProps & { panel: LcdPanel };
+
+const OFF = "rgba(255,255,255,0.13)"; // 編集中の明るい地での消灯
+const DIM = "rgba(255,255,255,0.28)";
+
+/** 項目の目盛り。i 番目のセルが何の値で、いまどう点くか */
+type Scale = {
+	/** 目盛りの数 */
+	n: number;
+	lit: (i: number) => boolean;
+	/** 目盛りの下の文字（空 = 書かない） */
+	label: (i: number) => string;
+	/** いまは選べない範囲（1ループの上限を超えるなど） */
+	locked?: (i: number) => boolean;
+};
+
+const choice = (names: readonly string[], cur: number): Scale => ({
+	n: names.length,
+	lit: (i) => i === cur,
+	label: (i) => names[i],
+});
+
+const scaleOf = (id: ParamId, s: Settings): Scale => {
+	const v = PARAMS[id].get(s);
+	switch (id) {
+		case "subdivision":
+			return { n: 6, lit: (i) => i < v, label: (i) => String(i + 1) };
+		case "beatsPerBar":
+			return { n: 12, lit: (i) => i < v, label: (i) => String(i + 1) };
+		case "voice":
+			return choice(VOICES, v);
+		case "indicatorView":
+			return choice(INDICATOR_VIEWS, v);
+		case "beatUnit":
+			return choice(BEAT_UNITS.map((u) => `1/${u}`), BEAT_UNITS.indexOf(v as (typeof BEAT_UNITS)[number]));
+		case "repeat":
+			return choice(["off", "on"], v);
+		case "playBars":
+		case "restBars": {
+			const other = id === "playBars" ? s.sets.restBars : s.sets.playBars;
+			return {
+				n: MAX_LOOP_BARS,
+				lit: (i) => i < v,
+				label: (i) => (i === 0 || (i + 1) % 4 === 0 ? String(i + 1) : ""),
+				locked: (i) => i >= MAX_LOOP_BARS - other,
+			};
+		}
+		case "loops":
+			// 0 = ∞ を左端に置く
+			return {
+				n: 100,
+				lit: (i) => i <= v,
+				label: (i) => (i === 0 ? "∞" : i % 20 === 0 || i === 99 ? String(i) : ""),
+			};
+		case "bpmStep":
+			// 中央が 0
+			return {
+				n: 101,
+				lit: (i) => (v >= 0 ? i >= 50 && i <= 50 + v : i <= 50 && i >= 50 + v),
+				label: (i) => (i % 25 === 0 ? signed(i - 50) : ""),
+			};
+		default:
+			return {
+				n: (BPM_MAX - BPM_MIN) / 4,
+				lit: (i) => BPM_MIN + i * 4 < v,
+				label: (i) => ((BPM_MIN + i * 4) % 60 === 0 ? String(BPM_MIN + i * 4) : ""),
+			};
+	}
+};
+
+/** 選んでいる項目で決まる結果（大きい字・小さい字） */
+const outcome = (id: ParamId, p: Props): [string, string] => {
+	const d = derive(p);
+	const { settings } = p;
+	switch (id) {
+		case "subdivision":
+			return [SUBDIVISION_NAMES[settings.subdivision] ?? "", `${settings.subdivision} per beat`];
+		case "voice":
+			return [settings.voice, "sound"];
+		case "beatsPerBar":
+		case "beatUnit":
+			return [`${settings.beatsPerBar} / ${settings.beatUnit}`, "meter"];
+		case "indicatorView":
+			return [settings.indicatorView, "indicator"];
+		case "playBars":
+		case "restBars":
+			return [`${d.s.playBars} + ${d.s.restBars}`, `loop ${d.len} / ${MAX_LOOP_BARS} bars`];
+		case "loops":
+			return [d.totalText, "total time"];
+		case "bpmStep":
+			return [`${d.start} → ${d.end ?? "∞"}`, "bpm"];
+		case "repeat":
+			return [d.s.repeat ? "loop back" : "stop", "after last loop"];
+		default:
+			return [String(settings.bpm), "bpm"];
+	}
+};
+
+const valueText = (id: ParamId, s: Settings) => PARAMS[id].format(PARAMS[id].get(s));
+
+/** 下の行: 項目の一覧。通常表示のステータスと同じく、文字と細い区切り線だけ */
+const ParamRow = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
+	const tune = useTune();
+	return (
+		<div
+			className={cx(text, css({ position: "absolute", left: "28px", top: "121px", w: "340px", display: "grid" }))}
+			style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
+		>
+			{rows.map((id, i) => {
+				const sel = p.selected === id;
+				return (
+					<button
+						key={id}
+						type="button"
+						onClick={() => p.onSelect(id)}
+						className={cx(plain, css({ h: "26px", display: "flex", flexDir: "column", alignItems: "center", justifyContent: "space-between" }))}
+						style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined, color: sel ? tune.selectColor : "white" }}
+					>
+						<span className={tiny} style={sel ? { color: tune.selectColor } : undefined}>
+							{PARAMS[id].label}
+						</span>
+						<span className={css({ fontSize: "10px", letterSpacing: "0.6px" })}>{valueText(id, p.settings)}</span>
+					</button>
+				);
+			})}
+		</div>
+	);
+};
+
+const Canvas = ({ children }: { children: ReactNode }) => (
+	<svg
+		className={css({ position: "absolute", left: 0, top: 0, pointerEvents: "none", fontFamily: "michroma" })}
+		width={386}
+		height={180}
+		viewBox="0 0 386 180"
+		aria-hidden
+	>
+		{children}
+	</svg>
+);
+
+// ---- arc ----
+
+/** 弧の細かいセグメントのおおよその数。粗い目盛りも、この細かさに割って通常表示と粒をそろえる */
+const ARC_FINE = 72;
+
+const ArcEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
+	const tune = useTune();
+	const id = p.selected ?? "bpm";
+	const s = scaleOf(id, p.settings);
+	const per = Math.max(1, Math.round(ARC_FINE / s.n));
+	const gap = per > 1 ? 0.008 : 0; // 目盛りどうしのすき間
+	const on = p.selected ? tune.selectColor : "white";
+	const [big, small] = outcome(id, p);
+	return (
+		<>
+			<Canvas>
+				{Array.from({ length: s.n }, (_, i) => {
+					const from = i / s.n;
+					const w = 1 / s.n - gap;
+					const fill = s.lit(i) ? on : OFF;
+					const m = ARC.point(per > 1 ? from + w / 2 : from);
+					const label = s.label(i);
+					return (
+						<g key={i}>
+							{Array.from({ length: per }, (_, k) => (
+								<path key={k} d={ARC.cell(from + (w * k) / per, from + (w * (k + 1)) / per)} fill={fill} opacity={s.locked?.(i) ? 0.35 : 1} />
+							))}
+							{label && (
+								<>
+									<path
+										d={`M${m.x + m.nx * 3} ${m.y + m.ny * 3}L${m.x + m.nx * 7} ${m.y + m.ny * 7}`}
+										stroke={s.lit(i) && per > 1 ? on : "rgba(255,255,255,0.6)"}
+										strokeWidth={0.75}
+									/>
+									<text
+										x={m.x + m.nx * 12 + (label.length > 2 ? 2 : 0)}
+										y={m.y + m.ny * (from < 0.05 ? 10 : 15) + 2.5}
+										fontSize={7}
+										fill={s.lit(i) && per > 1 ? on : "rgba(255,255,255,0.7)"}
+										textAnchor={i / s.n > 0.95 ? "end" : from < 0.35 ? "start" : "middle"}
+									>
+										{label}
+									</text>
+								</>
+							)}
+						</g>
+					);
+				})}
+			</Canvas>
+			<div className={cx(text, css({ position: "absolute", right: "18px", top: "66px", display: "flex", flexDir: "column", alignItems: "flex-end", gap: "4px" }))}>
+				<span className={css({ fontSize: "22px", letterSpacing: "1.5px", lineHeight: "1.1", color: "white" })}>{big}</span>
+				<span className={tiny}>{small}</span>
+			</div>
+			<ParamRow p={p} rows={rows} />
+		</>
+	);
+};
+
+// ---- ladder ----
+
+const LADDER = { top: 18, bottom: 130, w: 14 };
+/** 値を7セグで横に置ける列の幅。狭いときは項目名の下に文字で出し、メーターをその下から始める */
+const LADDER_ROOMY = 150;
+const LADDER_TOP_NARROW = 32;
+
+const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
+	const tune = useTune();
+	const sel = p.selected === id;
+	const color = sel ? tune.selectColor : "white";
+	const s = scaleOf(id, p.settings);
+	// 細かすぎる目盛りはまとめる
+	const n = Math.min(s.n, 25);
+	const group = s.n / n;
+	const roomy = w > LADDER_ROOMY;
+	const top = roomy ? LADDER.top : LADDER_TOP_NARROW;
+	const h = LADDER.bottom - top;
+	const step = h / n;
+	const seg = PARAMS[id].seg(PARAMS[id].get(p.settings));
+	const names = id === "voice" || id === "indicatorView" || id === "beatUnit" || id === "repeat";
+	const cells = Array.from({ length: n }, (_, i) => {
+		const a = Math.floor(i * group);
+		const b = Math.max(a, Math.floor((i + 1) * group) - 1);
+		const members = Array.from({ length: b - a + 1 }, (_, k) => a + k);
+		return { y: h - (i + 1) * step, lit: members.some(s.lit), locked: s.locked?.(a) ?? false, label: members.map(s.label).find(Boolean) ?? "" };
+	});
+	return (
+		<button
+			type="button"
+			onClick={() => p.onSelect(id)}
+			className={cx(plain, css({ position: "relative", h: "full", textAlign: "left" }))}
+			style={{ color }}
+		>
+			<span className={cx(tiny, css({ position: "absolute", left: "8px", top: 0 }))} style={sel ? { color } : undefined}>
+				{PARAMS[id].label}
+			</span>
+			<svg className={css({ position: "absolute", left: "8px", overflow: "visible", fontFamily: "michroma" })} style={{ top }} width={LADDER.w} height={h} aria-hidden>
+				{cells.map((c, i) => (
+					<g key={i}>
+						<rect
+							x={0}
+							y={c.y + 0.75}
+							width={LADDER.w}
+							height={step - 1.5}
+							fill={c.lit ? color : OFF}
+							opacity={c.locked ? 0.35 : 1}
+						/>
+						{c.label && (
+							<text x={LADDER.w + 5} y={c.y + step / 2 + 2.3} fontSize={6.5} fill={c.lit && names ? color : "rgba(255,255,255,0.55)"}>
+								{c.label}
+							</text>
+						)}
+					</g>
+				))}
+			</svg>
+			{roomy ? (
+				<span className={css({ position: "absolute", right: "8px", bottom: "3px" })}>
+					<SevenSeg value={seg} scale={0.95} onColor={color} offColor={OFF} className={css({ display: "block" })} />
+				</span>
+			) : (
+				<span className={css({ position: "absolute", left: "8px", top: "11px", fontSize: "12px", letterSpacing: "0.8px" })}>{valueText(id, p.settings)}</span>
+			)}
+		</button>
+	);
+};
+
+const LadderEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
+	const w = 350 / rows.length;
+	return (
+		<div
+			className={cx(text, css({ position: "absolute", left: "20px", top: "14px", w: "350px", h: "131px", display: "grid" }))}
+			style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
+		>
+			{rows.map((id, i) => (
+				<div key={id} className={css({ position: "relative", display: "grid" })} style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}>
+					<Ladder p={p} id={id} w={w} />
+				</div>
+			))}
+		</div>
+	);
+};
+
+// ---- graph ----
+
+const G = { x: 24, w: 344, top: 30, bottom: 96 };
+
+/** note / meter: いまの1小節。1セル = 1つの音、高さ = 強さ */
+const BarGraph = ({ p }: { p: Props }) => {
+	const tune = useTune();
+	const { beatsPerBar, subdivision, beatLevels, beatUnit, voice } = p.settings;
+	const beatW = G.w / beatsPerBar;
+	const inner = beatW - 6;
+	const h = G.bottom - G.top;
+	const sel = p.selected;
+	const y = tune.selectColor;
+	return (
+		<>
+			<Canvas>
+				<text x={G.x} y={21} fontSize={7} letterSpacing={0.7} fill="rgba(255,255,255,0.55)">
+					1 bar
+				</text>
+				<text x={G.x + G.w} y={21} fontSize={7} letterSpacing={0.7} textAnchor="end" fill="rgba(255,255,255,0.55)">
+					<tspan fill={sel === "beatsPerBar" || sel === "beatUnit" ? y : undefined}>{`${beatsPerBar} / ${beatUnit}`}</tspan>
+					{" · "}
+					<tspan fill={sel === "subdivision" ? y : undefined}>{SUBDIVISION_NAMES[subdivision]}</tspan>
+					{" · "}
+					<tspan fill={sel === "voice" ? y : undefined}>{voice}</tspan>
+				</text>
+				{Array.from({ length: beatsPerBar }, (_, b) => {
+					const x = G.x + b * beatW;
+					const level = beatLevels[b] ?? "normal";
+					const cw = inner / subdivision;
+					return (
+						<g key={b}>
+							{Array.from({ length: subdivision }, (_, k) => {
+								const ch = k > 0 ? h * 0.42 : level === "accent" ? h : h * 0.72;
+								const mute = level === "mute";
+								return (
+									<rect
+										key={k}
+										x={x + k * cw}
+										y={G.bottom - ch}
+										width={Math.max(1, cw - 1.5)}
+										height={ch}
+										// 分割を選んでいるときは最初の1拍、拍数のときは拍の頭を色で示す
+										fill={mute ? OFF : (sel === "subdivision" && b === 0) || (sel === "beatsPerBar" && k === 0) ? y : k > 0 ? "rgba(255,255,255,0.55)" : "white"}
+									/>
+								);
+							})}
+							<text x={x} y={G.bottom + 12} fontSize={7} fill={sel === "beatsPerBar" ? y : "rgba(255,255,255,0.7)"}>
+								{b + 1}
+							</text>
+						</g>
+					);
+				})}
+			</Canvas>
+		</>
+	);
+};
+
+/** ∞ のときに描くループの数 */
+const INFINITE_SHOWN = 6;
+/** これより多い小節は、1ループを1セルにまとめる */
+const MAX_CELLS = 110;
+
+/** sets: 練習全体。1セル = 1小節、高さ = BPM、休みは網点 */
+const SetsGraph = ({ p }: { p: Props }) => {
+	const tune = useTune();
+	const d = derive(p);
+	const { s } = d;
+	const y = tune.selectColor;
+	const sel = p.selected;
+	const finite = s.loops > 0;
+	const n = finite ? s.loops : INFINITE_SHOWN;
+	const h = G.bottom - G.top;
+	const bpms = Array.from({ length: n }, (_, i) => bpmForLoop(d.start, s, i));
+	const lo = Math.min(...bpms);
+	const hi = Math.max(...bpms);
+	const heightOf = (bpm: number) => (hi === lo ? h * 0.6 : h * (0.4 + (0.6 * (bpm - lo)) / (hi - lo)));
+	const perBar = n * d.len <= MAX_CELLS;
+	const loopGap = n > 40 ? 1 : 4;
+	const loopW = (G.w - loopGap * (n - 1)) / n;
+	const cw = perBar ? loopW / d.len : loopW;
+	const labelEvery = Math.ceil(26 / (loopW + loopGap));
+	return (
+		<>
+			{/* 休み */}
+			{perBar &&
+				s.restBars > 0 &&
+				bpms.map((bpm, i) => {
+					// 最後のループのあとの休みは、繰り返すときだけ
+					if (finite && i === n - 1 && !s.repeat) return null;
+					const ch = heightOf(bpm);
+					return (
+						<div
+							key={i}
+							className={css({ position: "absolute" })}
+							style={{
+								left: G.x + i * (loopW + loopGap) + s.playBars * cw,
+								top: G.bottom - ch,
+								width: s.restBars * cw - 1,
+								height: ch,
+								opacity: finite ? 1 : 1 - i / INFINITE_SHOWN,
+								...restFill(tune.tone, sel === "restBars" ? 0 : 0.6),
+								...(sel === "restBars" && {
+									backgroundImage: `radial-gradient(circle, ${y} 0 0.8px, transparent 1.05px), radial-gradient(circle, ${y} 0 0.8px, transparent 1.05px)`,
+									backgroundSize: "3px 3px, 3px 3px",
+									backgroundPosition: "0 0, 1.5px 1.5px",
+								}),
+							}}
+						/>
+					);
+				})}
+			<Canvas>
+				<text x={G.x} y={21} fontSize={7} letterSpacing={0.7} fill={sel === "loops" || sel === "repeat" ? y : "rgba(255,255,255,0.55)"}>
+					{`× ${finite ? s.loops : "∞"} loops${finite && s.repeat ? " · repeat" : ""}`}
+				</text>
+				<text x={G.x + G.w} y={21} fontSize={7} letterSpacing={0.7} textAnchor="end" fill="rgba(255,255,255,0.55)">
+					{`${s.bpmStep !== 0 ? `${d.start} → ${d.end ?? "∞"} bpm · ` : ""}total ${d.totalText}`}
+				</text>
+				{bpms.map((bpm, i) => {
+					const x = G.x + i * (loopW + loopGap);
+					const ch = heightOf(bpm);
+					return (
+						<g key={i} opacity={finite ? 1 : 1 - i / INFINITE_SHOWN}>
+							{Array.from({ length: perBar ? s.playBars : 1 }, (_, k) => (
+								<rect
+									key={k}
+									x={x + k * cw}
+									y={G.bottom - ch}
+									width={Math.max(1, cw - (perBar ? 1.5 : 0))}
+									height={ch}
+									fill={sel === "playBars" ? y : "white"}
+								/>
+							))}
+							{i % labelEvery === 0 && (
+								<text x={x} y={G.bottom + 12} fontSize={7} fill={sel === "bpmStep" ? y : "rgba(255,255,255,0.7)"}>
+									{bpm}
+								</text>
+							)}
+						</g>
+					);
+				})}
+			</Canvas>
+		</>
+	);
+};
+
+const GraphEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => (
+	<>
+		{p.panel === "sets" ? <SetsGraph p={p} /> : <BarGraph p={p} />}
+		<ParamRow p={p} rows={rows} />
+	</>
+);
+
+export const EditGauge = ({ kind, ...p }: Props & { kind: Exclude<EditLcd, "score"> }) => {
+	const { rows } = derive(p);
+	return kind === "arc" ? <ArcEdit p={p} rows={rows} /> : kind === "ladder" ? <LadderEdit p={p} rows={rows} /> : <GraphEdit p={p} rows={rows} />;
+};

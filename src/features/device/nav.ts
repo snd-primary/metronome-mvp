@@ -16,8 +16,8 @@ const withoutRepeat = (rows: ParamId[][], s: Settings) =>
 		.map((r) => r.filter((id) => !(id === "repeat" && s.sets.loops === 0)))
 		.filter((r) => r.length > 0);
 
-/** 案と開いているキーごとの、画面上の並び（行ごと） */
-export const navRows = (concept: LcdConcept, panel: LcdPanel | null, s: Settings): ParamId[][] => {
+/** 案と開いているキーごとの、画面上の並び（行ごと）。inOrder = 項目が PANEL_ROWS の順に並ぶ設定画面 */
+export const navRows = (concept: LcdConcept, panel: LcdPanel | null, s: Settings, inOrder = false): ParamId[][] => {
 	// グリッドの案は、キーに関係なく全部のマスを動ける
 	if (concept === "readout" || concept === "readoutFocus" || (concept === "focusReadout" && panel)) {
 		return withoutRepeat(
@@ -30,6 +30,7 @@ export const navRows = (concept: LcdConcept, panel: LcdPanel | null, s: Settings
 	}
 	if (!panel) return [];
 	if (panel !== "sets") return [PANEL_ROWS[panel]];
+	if (inOrder) return withoutRepeat([PANEL_ROWS.sets], s);
 	switch (concept) {
 		case "current":
 			// 帯 / チップ / 右の列
