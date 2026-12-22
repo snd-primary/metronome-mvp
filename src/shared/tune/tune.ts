@@ -21,7 +21,7 @@ export type DotShape = (typeof DOT_SHAPES)[number];
 export const DONUT_FRAMES = ["notch", "full"] as const;
 export type DonutFrame = (typeof DONUT_FRAMES)[number];
 
-/** 素の状態（SETS なし）の LCD の案。list = 現行（lcd/Bare.tsx） */
+/** 素の状態（SETS なし）の LCD の案。list = 前の表示（lcd/Bare.tsx） */
 export const BARE_LCDS = ["list", "sweep", "tape", "panel"] as const;
 export type BareLcd = (typeof BARE_LCDS)[number];
 
@@ -57,7 +57,7 @@ export const TUNE = {
 	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	lcdShift: 28, // 上のLCD（インジケーター）を高くし、下の LCD を同じだけ低くする量（px）
-	bareLcd: "list" as BareLcd, // 素の状態の LCD。計器らしくする案は sweep / tape / panel
+	bareLcd: "tape" as BareLcd, // 素の状態の LCD は tape（流れる小節の目盛り）を一旦採用。候補は BARE_LCDS
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
 	glow: "none" as GlowMode, // 発光（にじみ）: none / display（表示部だけ）/ all（線も含めて全部）
 	glowSize: 2.5, // にじみの広がり（px）
