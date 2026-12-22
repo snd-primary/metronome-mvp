@@ -16,11 +16,11 @@ type Options = {
 
 export type DonutLayout = { size: number; centers: { x: number; y: number }[] };
 
-/** 7個以上は小さくなりすぎるので2段に折り返す（1段は最大6個） */
-const MAX_PER_ROW = 6;
+/** 1段で見せるのは4個まで。5個以上は2段に折り返す（奇数のときは上の段を1つ多く: 5 = 上3・下2） */
+const MAX_SINGLE_ROW = 4;
 
 export const donutLayout = (n: number, o: Options): DonutLayout => {
-	const rows = n > MAX_PER_ROW ? 2 : 1;
+	const rows = n > MAX_SINGLE_ROW ? 2 : 1;
 	const cols = Math.ceil(n / rows);
 	const grid = gridLayout(n, rows, cols, o);
 	if (rows === 1 || !o.stagger) return grid;
