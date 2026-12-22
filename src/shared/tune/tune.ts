@@ -81,8 +81,8 @@ export const TUNE = {
 	donutFrame: "full" as DonutFrame, // donut のときの外枠は full（切り欠きなし）を採用（候補は DONUT_FRAMES）
 	donutStagger: true, // donut が2段のとき、段を左右にずらして輪を大きくする（12拍は横幅が足りないのでそろえたまま）
 	donutRowGap: 10, // donut が2段のときの上下（ずらしたときは斜め）のすき間（px）。広げるとその分だけ輪が小さくなる
-	donutFadeInMs: 80, // donut のセルが点くときのイージング（音とずれて見えないよう短く）
-	donutFadeOutMs: 180, // donut のセルが消えるときのイージング（どちらも、速いテンポでは音の間隔に合わせて縮む）
+	donutFadeInMs: 0, // donut のセルが点くときのイージング（ms）。速いテンポで遅れて見えるため、なしを採用
+	donutFadeOutMs: 0, // donut のセルが消えるときのイージング（ms）。同上
 	restDim: 0.35, // Rest中のインジケーターの明るさ
 	restFadeMs: 120, // Rest切り替えのフェード
 };
