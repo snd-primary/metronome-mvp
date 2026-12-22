@@ -4,8 +4,9 @@ import { InsetPath } from "../../../shared/ui/InsetPath";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
 import { glowStyle, isMatrix, restFill, useTune } from "../../../shared/tune/tune";
 import { INDICATOR_BG, METER_BAR, NOTE_PIXELS } from "../assets/shapes";
+import { DonutBeat } from "./DonutBeat";
 import { MatrixBeat } from "./MatrixBeat";
-import type { BeatLevel } from "../../metronome/model/params";
+import type { BeatLevel, IndicatorView } from "../../metronome/model/params";
 
 type Props = {
 	beatsPerBar: number;
@@ -13,6 +14,8 @@ type Props = {
 	subdivision: number;
 	/** 拍ごとの強弱。拍をタップで 普通 → 強 → 無音 と送る */
 	levels: BeatLevel[];
+	/** 見せ方。bar のときの描き方は TUNE.indicatorStyle で決まる */
+	view: IndicatorView;
 	onBeatTap: (beat: number) => void;
 	/** 小節内の現在の tick。再生前は -1 */
 	tick: number;
@@ -63,7 +66,7 @@ const microNum = css({
 });
 
 // view-indicator: (0,45) 386×154。1小節の中をセルで見せる
-export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, onBeatTap, tick, isRest }: Props) => {
+export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, view, onBeatTap, tick, isRest }: Props) => {
 	const tune = useTune();
 	// 網点の案では、Rest 中は全体を暗くする代わりに、済みセルを網点で塗る
 	const dotsRest = isRest && tune.tone === "dots";
@@ -72,7 +75,15 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, onBeatTa
 	const headColor = tune.brushAccent ? tune.accentColor : undefined;
 	const markColor = headColor ?? "white";
 	const headLit = dotsRest ? litStyle : { background: headColor };
-	const style = tune.indicatorStyle;
+	const style = view === "donut" ? "donut" : tune.indicatorStyle;
+	const donut = style === "donut";
+	// ドーナツは拍が多いと小さくなりすぎるので、7拍以上は2段に折り返す
+	const donutRows = donut && beatsPerBar >= 7 ? 2 : 1;
+	const donutCols = Math.ceil(beatsPerBar / donutRows);
+	const donutBox: CSSProperties | undefined =
+		donutRows > 1
+			? { flex: `0 0 calc((100% - ${(donutCols - 1) * 6}px) / ${donutCols})`, height: "calc(50% - 1px)", padding: "1px" }
+			: undefined;
 	// 1拍の内側の幅: 全体 350 から拍の間（線 1 + すき間 6×2）を引いて割り、左右の余白 4×2 を除く
 	const beatW = (350 - (beatsPerBar - 1) * 13) / beatsPerBar - 8;
 	return (
@@ -100,7 +111,11 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, onBeatTa
 					alignItems: "center",
 					gap: "6px",
 				})}
-				style={{ opacity: isRest && !dotsRest ? tune.restDim : 1, transition: `opacity ${tune.restFadeMs}ms` }}
+				style={{
+					opacity: isRest && !dotsRest ? tune.restDim : 1,
+					transition: `opacity ${tune.restFadeMs}ms`,
+					...(donutRows > 1 ? { flexWrap: "wrap", rowGap: "2px", alignContent: "center" } : undefined),
+				}}
 			>
 				{Array.from({ length: beatsPerBar }, (_, b) => {
 					const level = levels[b] ?? "normal";
@@ -125,23 +140,38 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, onBeatTa
 					const cells = Array.from({ length: subdivision }, (_, s) => s);
 					return (
 						<div key={b} className={css({ display: "contents" })}>
-							{b > 0 && <div className={css({ w: "1px", h: "84.4px", bg: "white", flexShrink: 0 })} />}
+							{b > 0 && !donut && <div className={css({ w: "1px", h: "84.4px", bg: "white", flexShrink: 0 })} />}
 							<button
 								type="button"
 								aria-label={`beat ${b + 1}: ${level}`}
 								title="タップで 強 / 無音 / 普通 を切り替え"
 								onClick={() => onBeatTap(b)}
 								className={beatButton}
-								style={{ flexDirection: style === "meter" ? "column-reverse" : "row" }}
+								style={{
+									flexDirection: style === "meter" ? "column-reverse" : "row",
+									justifyContent: donut ? "center" : undefined,
+									...donutBox,
+								}}
 							>
-								{/* 強拍の印: 拍の上に短い線 */}
-								{accent && (
+								{/* 強拍の印: 拍の上に短い線（ドーナツは外周を太くして示す） */}
+								{accent && !donut && (
 									<span
 										className={css({ position: "absolute", left: "4px", right: "4px", top: "-7px", h: "2px", rounded: "1px" })}
 										style={{ background: markColor }}
 									/>
 								)}
 								{tune.brushMicro && <span className={microNum}>{String(b + 1).padStart(2, "0")}</span>}
+								{donut && (
+									<DonutBeat
+										subdivision={subdivision}
+										litCount={tick - b * subdivision + 1}
+										accent={accent}
+										mute={mute}
+										dotsRest={dotsRest}
+										markColor={markColor}
+										headColor={headColor}
+									/>
+								)}
 								{style === "bars" &&
 									cells.map((s) => <div key={s} className={barCell} style={cellStyle(s)} />)}
 								{style === "fill" &&

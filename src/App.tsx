@@ -144,6 +144,7 @@ const App = () => {
 							beatUnit={m.settings.beatUnit}
 							subdivision={sub}
 							levels={m.settings.beatLevels}
+							view={m.settings.indicatorView}
 							onBeatTap={m.cycleBeat}
 							tick={m.playback.started ? pos.tick : -1}
 							isRest={m.playback.isRest}

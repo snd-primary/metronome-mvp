@@ -1,6 +1,7 @@
 import {
 	BEAT_LEVELS,
 	BEAT_UNITS,
+	INDICATOR_VIEWS,
 	VOICES,
 	defaultLevels,
 	resizeLevels,
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	subdivision: 4,
 	beatLevels: defaultLevels(4),
 	voice: "click",
+	indicatorView: "bar",
 	sets: DEFAULT_SETS,
 };
 
@@ -55,6 +57,7 @@ export const loadSaved = (defaultVolume: number, maxVolume: number): Saved => {
 			subdivision: int(s.subdivision, 1, 6, d.subdivision),
 			beatLevels: resizeLevels(levels, beatsPerBar),
 			voice: pick(s.voice, VOICES, d.voice),
+			indicatorView: pick(s.indicatorView, INDICATOR_VIEWS, d.indicatorView),
 			sets: {
 				playBars,
 				restBars: int(sets.restBars, 0, MAX_LOOP_BARS - playBars, DEFAULT_SETS.restBars),

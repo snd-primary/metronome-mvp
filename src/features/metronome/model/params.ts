@@ -17,6 +17,11 @@ export const VOICES = ["click", "beep", "wood", "hat"] as const;
 export type Voice = (typeof VOICES)[number];
 const VOICE_SEG: Record<Voice, string> = { click: "cLc", beep: "bEP", wood: "uud", hat: "hAt" };
 
+/** 拍インジケーターの見せ方: bar（横に並ぶ枠）/ donut（1拍 = 1つの輪） */
+export const INDICATOR_VIEWS = ["bar", "donut"] as const;
+export type IndicatorView = (typeof INDICATOR_VIEWS)[number];
+const VIEW_SEG: Record<IndicatorView, string> = { bar: "bAr", donut: "dnt" };
+
 export type Settings = {
 	bpm: number;
 	beatsPerBar: number; // 拍子の分子
@@ -25,6 +30,7 @@ export type Settings = {
 	/** 拍ごとの強弱。長さは beatsPerBar */
 	beatLevels: BeatLevel[];
 	voice: Voice;
+	indicatorView: IndicatorView;
 	sets: SetsConfig;
 };
 
@@ -44,6 +50,7 @@ export type ParamId =
 	| "beatUnit"
 	| "subdivision"
 	| "voice"
+	| "indicatorView"
 	| "playBars"
 	| "restBars"
 	| "loops"
@@ -139,6 +146,20 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 		format: (v) => VOICES[v] ?? "",
 		seg: (v) => VOICE_SEG[VOICES[v]] ?? "   ",
 	},
+	indicatorView: {
+		id: "indicatorView",
+		label: "view",
+		unit: "view",
+		detentDeg: 30,
+		get: (s) => INDICATOR_VIEWS.indexOf(s.indicatorView),
+		step: (s, d) => ({
+			...s,
+			indicatorView:
+				INDICATOR_VIEWS[clamp(INDICATOR_VIEWS.indexOf(s.indicatorView) + d, 0, INDICATOR_VIEWS.length - 1)],
+		}),
+		format: (v) => INDICATOR_VIEWS[v] ?? "",
+		seg: (v) => VIEW_SEG[INDICATOR_VIEWS[v]] ?? "   ",
+	},
 	playBars: {
 		id: "playBars",
 		label: "play",
@@ -213,6 +234,6 @@ export type LcdPanel = "note" | "meter" | "sets";
 
 export const PANEL_ROWS: Record<LcdPanel, ParamId[]> = {
 	note: ["subdivision", "voice"],
-	meter: ["beatsPerBar", "beatUnit"],
+	meter: ["beatsPerBar", "beatUnit", "indicatorView"],
 	sets: ["playBars", "restBars", "loops", "bpmStep", "repeat"],
 };
