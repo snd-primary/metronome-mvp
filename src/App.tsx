@@ -140,6 +140,7 @@ const App = () => {
 						<TapTempoButton onTap={m.tapTempo} />
 						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} />
 						<Indicator
+							bpm={m.settings.bpm}
 							beatsPerBar={m.settings.beatsPerBar}
 							beatUnit={m.settings.beatUnit}
 							subdivision={sub}

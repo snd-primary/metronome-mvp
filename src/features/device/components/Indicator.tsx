@@ -9,6 +9,7 @@ import { MatrixBeat } from "./MatrixBeat";
 import type { BeatLevel, IndicatorView } from "../../metronome/model/params";
 
 type Props = {
+	bpm: number;
 	beatsPerBar: number;
 	beatUnit: number;
 	subdivision: number;
@@ -66,7 +67,7 @@ const microNum = css({
 });
 
 // view-indicator: (0,45) 386×154。1小節の中をセルで見せる
-export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, view, onBeatTap, tick, isRest }: Props) => {
+export const Indicator = ({ bpm, beatsPerBar, beatUnit, subdivision, levels, view, onBeatTap, tick, isRest }: Props) => {
 	const tune = useTune();
 	// 網点の案では、Rest 中は全体を暗くする代わりに、済みセルを網点で塗る
 	const dotsRest = isRest && tune.tone === "dots";
@@ -80,6 +81,10 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, view, on
 	// ドーナツは拍が多いと小さくなりすぎるので、7拍以上は2段に折り返す
 	const donutRows = donut && beatsPerBar >= 7 ? 2 : 1;
 	const donutCols = Math.ceil(beatsPerBar / donutRows);
+	// 速いテンポでは、次の音までに点灯・消灯が終わるように縮める
+	const cellMs = 60000 / bpm / subdivision;
+	const fadeInMs = Math.min(tune.donutFadeInMs, cellMs * 0.6);
+	const fadeOutMs = Math.min(tune.donutFadeOutMs, cellMs);
 	const donutBox: CSSProperties | undefined =
 		donutRows > 1
 			? { flex: `0 0 calc((100% - ${(donutCols - 1) * 6}px) / ${donutCols})`, height: "calc(50% - 1px)", padding: "1px" }
@@ -165,6 +170,8 @@ export const Indicator = ({ beatsPerBar, beatUnit, subdivision, levels, view, on
 									<DonutBeat
 										subdivision={subdivision}
 										corner={tune.donutCorner}
+										fadeInMs={fadeInMs}
+										fadeOutMs={fadeOutMs}
 										litCount={tick - b * subdivision + 1}
 										accent={accent}
 										mute={mute}

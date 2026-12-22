@@ -61,6 +61,9 @@ type DonutProps = {
 	subdivision: number;
 	/** セルの角丸の大きさ（直径 100 に対する長さ） */
 	corner: number;
+	/** 点灯・消灯にかける時間（ms） */
+	fadeInMs: number;
+	fadeOutMs: number;
 	/** この拍で塗るセルの数（0 以下なら未到達） */
 	litCount: number;
 	accent: boolean;
@@ -70,7 +73,7 @@ type DonutProps = {
 	headColor: string | undefined;
 };
 
-export const DonutBeat = ({ subdivision, corner, litCount, accent, mute, dotsRest, markColor, headColor }: DonutProps) => {
+export const DonutBeat = ({ subdivision, corner, fadeInMs, fadeOutMs, litCount, accent, mute, dotsRest, markColor, headColor }: DonutProps) => {
 	const dotsId = useId();
 	const litFill = dotsRest ? `url(#${CSS.escape(dotsId)})` : "white";
 	return (
@@ -100,27 +103,30 @@ export const DonutBeat = ({ subdivision, corner, litCount, accent, mute, dotsRes
 			{Array.from({ length: subdivision }, (_, s) => {
 				const lit = s < litCount;
 				const head = s === 0 && accent;
-				const fill = mute
-					? lit
-						? "rgba(255,255,255,0.18)"
-						: "transparent"
-					: lit
-						? head && headColor && !dotsRest
-							? headColor
-							: litFill
-						: "transparent";
+				const fill = mute ? "rgba(255,255,255,0.18)" : head && headColor && !dotsRest ? headColor : litFill;
+				const d = sectorPath(subdivision, s, corner);
 				return (
-					<path
-						key={s}
-						d={sectorPath(subdivision, s, corner)}
-						fill={fill}
-						fillRule="evenodd"
-						stroke={mute ? "rgba(255,255,255,0.4)" : head ? markColor : "white"}
-						strokeWidth={head ? 1 : 0.5}
-						strokeDasharray={mute ? "2 2" : undefined}
-						strokeLinejoin="round"
-						vectorEffect="non-scaling-stroke"
-					/>
+					<g key={s}>
+						{/* 塗りは常に置いておき、濃さだけを動かす（網点の塗りは色として補間できないため） */}
+						<path
+							d={d}
+							fill={fill}
+							fillRule="evenodd"
+							style={{
+								opacity: lit ? 1 : 0,
+								transition: `opacity ${lit ? fadeInMs : fadeOutMs}ms ease-out`,
+							}}
+						/>
+						<path
+							d={d}
+							fill="none"
+							stroke={mute ? "rgba(255,255,255,0.4)" : head ? markColor : "white"}
+							strokeWidth={head ? 1 : 0.5}
+							strokeDasharray={mute ? "2 2" : undefined}
+							strokeLinejoin="round"
+							vectorEffect="non-scaling-stroke"
+						/>
+					</g>
 				);
 			})}
 		</svg>
