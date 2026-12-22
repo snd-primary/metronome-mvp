@@ -23,6 +23,7 @@ import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
 import { Readout } from "./lcd/Readout";
 import { FocusReadout, ReadoutFocus } from "./lcd/Hybrid";
+import { BareGauge } from "./lcd/Bare";
 
 type Props = {
 	settings: Settings;
@@ -79,7 +80,7 @@ export const Lcd = (props: Props) => {
 			</svg>
 
 			{bareView ? (
-				<BareView {...props} />
+				tune.bareLcd === "list" ? <BareView {...props} /> : <BareGauge kind={tune.bareLcd} {...props} />
 			) : concept === "focus" ? (
 				<Focus {...props} />
 			) : concept === "score" ? (
