@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 import { css, cx } from "../../../../../styled-system/css";
 import { SevenSeg } from "../../../../shared/ui/SevenSeg";
 import { restFill, useTune, type EditLcd } from "../../../../shared/tune/tune";
@@ -13,7 +13,7 @@ import type { LcdContentProps } from "./types";
  * 設定中（note / meter / sets キー）の LCD を、通常表示（sweep）のトンマナに寄せる案。
  * playground の look > edit lcd で切り替える。
  * - arc: 通常表示の弧が、選んだ項目の目盛りに変わる
- * - ladder: 項目ごとに縦のメーターを並べる。全部の値がいつも見える
+ * - ladder: 項目ごとに縦のメーターを並べる。全部の値がいつも見え、メーターを直接なぞって変えられる（採用）
  * - graph: 設定した結果を図で見せる（note / meter = 1小節、sets = 練習全体の BPM の階段）
  *
  * どれも、項目はタップか ◀ ▶ で選び、ダイアルで変える。選んでいるものだけ選択色。
@@ -30,6 +30,8 @@ type Scale = {
 	/** 目盛りの数 */
 	n: number;
 	lit: (i: number) => boolean;
+	/** いまの値がある目盛り（-1 = 目盛りの下。0 小節など） */
+	index: number;
 	/** 目盛りの下の文字（空 = 書かない） */
 	label: (i: number) => string;
 	/** いまは選べない範囲（1ループの上限を超えるなど） */
@@ -39,6 +41,7 @@ type Scale = {
 const choice = (names: readonly string[], cur: number): Scale => ({
 	n: names.length,
 	lit: (i) => i === cur,
+	index: cur,
 	label: (i) => names[i],
 });
 
@@ -46,9 +49,9 @@ const scaleOf = (id: ParamId, s: Settings): Scale => {
 	const v = PARAMS[id].get(s);
 	switch (id) {
 		case "subdivision":
-			return { n: 6, lit: (i) => i < v, label: (i) => String(i + 1) };
+			return { n: 6, index: v - 1, lit: (i) => i < v, label: (i) => String(i + 1) };
 		case "beatsPerBar":
-			return { n: 12, lit: (i) => i < v, label: (i) => String(i + 1) };
+			return { n: 12, index: v - 1, lit: (i) => i < v, label: (i) => String(i + 1) };
 		case "voice":
 			return choice(VOICES, v);
 		case "indicatorView":
@@ -62,6 +65,7 @@ const scaleOf = (id: ParamId, s: Settings): Scale => {
 			const other = id === "playBars" ? s.sets.restBars : s.sets.playBars;
 			return {
 				n: MAX_LOOP_BARS,
+				index: v - 1,
 				lit: (i) => i < v,
 				label: (i) => (i === 0 || (i + 1) % 4 === 0 ? String(i + 1) : ""),
 				locked: (i) => i >= MAX_LOOP_BARS - other,
@@ -71,6 +75,7 @@ const scaleOf = (id: ParamId, s: Settings): Scale => {
 			// 0 = ∞ を左端に置く
 			return {
 				n: 100,
+				index: v,
 				lit: (i) => i <= v,
 				label: (i) => (i === 0 ? "∞" : i % 20 === 0 || i === 99 ? String(i) : ""),
 			};
@@ -78,12 +83,14 @@ const scaleOf = (id: ParamId, s: Settings): Scale => {
 			// 中央が 0
 			return {
 				n: 101,
+				index: v + 50,
 				lit: (i) => (v >= 0 ? i >= 50 && i <= 50 + v : i <= 50 && i >= 50 + v),
 				label: (i) => (i % 25 === 0 ? signed(i - 50) : ""),
 			};
 		default:
 			return {
 				n: (BPM_MAX - BPM_MIN) / 4,
+				index: Math.floor((v - BPM_MIN) / 4),
 				lit: (i) => BPM_MIN + i * 4 < v,
 				label: (i) => ((BPM_MIN + i * 4) % 60 === 0 ? String(BPM_MIN + i * 4) : ""),
 			};
@@ -228,6 +235,7 @@ const LADDER_TOP_NARROW = 32;
 
 const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 	const tune = useTune();
+	const meter = useRef<SVGSVGElement>(null);
 	const sel = p.selected === id;
 	const color = sel ? tune.selectColor : "white";
 	const s = scaleOf(id, p.settings);
@@ -246,43 +254,76 @@ const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 		const members = Array.from({ length: b - a + 1 }, (_, k) => a + k);
 		return { y: h - (i + 1) * step, lit: members.some(s.lit), locked: s.locked?.(a) ?? false, label: members.map(s.label).find(Boolean) ?? "" };
 	});
+	// ポインターの高さの値にする
+	const follow = (e: PointerEvent, r: DOMRect) => {
+		const i = Math.min(s.n - 1, Math.floor(((r.bottom - e.clientY) / r.height) * s.n));
+		// 範囲の端（下は 0 や先頭、上は1ループの上限）は PARAMS 側で丸める
+		const delta = i - s.index;
+		if (delta !== 0) p.onTurn(id, delta);
+	};
+
 	return (
-		<button
-			type="button"
-			onClick={() => p.onSelect(id)}
-			className={cx(plain, css({ position: "relative", h: "full", textAlign: "left" }))}
+		// 項目名と値を押すと選ぶだけ。メーターを押すと選んでその高さの値にし、なぞると付いてくる。
+		// 指だと隣のボタンに吸われることがあるので、列全体を1つの要素で受けて高さで分ける
+		<div
+			role="slider"
+			aria-label={PARAMS[id].label}
+			aria-orientation="vertical"
+			aria-valuemin={0}
+			aria-valuemax={s.n - 1}
+			aria-valuenow={Math.max(0, s.index)}
+			aria-valuetext={valueText(id, p.settings)}
+			className={css({ position: "relative", touchAction: "none", cursor: "pointer" })}
 			style={{ color }}
+			onPointerDown={(e) => {
+				const r = meter.current?.getBoundingClientRect();
+				if (e.button !== 0 || !r) return;
+				if (e.clientY < r.top - 2) {
+					p.onSelect(id);
+					return;
+				}
+				e.currentTarget.setPointerCapture(e.pointerId);
+				if (!sel) p.onSelect(id);
+				follow(e, r);
+			}}
+			onPointerMove={(e) => {
+				const r = meter.current?.getBoundingClientRect();
+				if (r && e.currentTarget.hasPointerCapture(e.pointerId)) follow(e, r);
+			}}
 		>
 			<span className={cx(tiny, css({ position: "absolute", left: "8px", top: 0 }))} style={sel ? { color } : undefined}>
 				{PARAMS[id].label}
 			</span>
-			<svg className={css({ position: "absolute", left: "8px", overflow: "visible", fontFamily: "michroma" })} style={{ top }} width={LADDER.w} height={h} aria-hidden>
-				{cells.map((c, i) => (
-					<g key={i}>
-						<rect
-							x={0}
-							y={c.y + 0.75}
-							width={LADDER.w}
-							height={step - 1.5}
-							fill={c.lit ? color : OFF}
-							opacity={c.locked ? 0.35 : 1}
-						/>
-						{c.label && (
-							<text x={LADDER.w + 5} y={c.y + step / 2 + 2.3} fontSize={6.5} fill={c.lit && names ? color : "rgba(255,255,255,0.55)"}>
-								{c.label}
-							</text>
-						)}
-					</g>
-				))}
-			</svg>
-			{roomy ? (
-				<span className={css({ position: "absolute", right: "8px", bottom: "3px" })}>
-					<SevenSeg value={seg} scale={0.95} onColor={color} offColor={OFF} className={css({ display: "block" })} />
-				</span>
-			) : (
+			{!roomy && (
 				<span className={css({ position: "absolute", left: "8px", top: "11px", fontSize: "12px", letterSpacing: "0.8px" })}>{valueText(id, p.settings)}</span>
 			)}
-		</button>
+			<div className={css({ position: "absolute", left: 0, w: "full", bottom: 0 })} style={{ top }}>
+				<svg ref={meter} className={css({ position: "absolute", left: "8px", top: 0, overflow: "visible", fontFamily: "michroma" })} width={LADDER.w} height={h} aria-hidden>
+					{cells.map((c, i) => (
+						<g key={i}>
+							<rect
+								x={0}
+								y={c.y + 0.75}
+								width={LADDER.w}
+								height={step - 1.5}
+								fill={c.lit ? color : OFF}
+								opacity={c.locked ? 0.35 : 1}
+							/>
+							{c.label && (
+								<text x={LADDER.w + 5} y={c.y + step / 2 + 2.3} fontSize={6.5} fill={c.lit && names ? color : "rgba(255,255,255,0.55)"}>
+									{c.label}
+								</text>
+							)}
+						</g>
+					))}
+				</svg>
+				{roomy && (
+					<span className={css({ position: "absolute", right: "8px", bottom: "3px" })}>
+						<SevenSeg value={seg} scale={0.95} onColor={color} offColor={OFF} className={css({ display: "block" })} />
+					</span>
+				)}
+			</div>
+		</div>
 	);
 };
 
