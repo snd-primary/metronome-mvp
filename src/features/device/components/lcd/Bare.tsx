@@ -11,7 +11,8 @@ import type { LcdContentProps } from "./types";
 /**
  * 素の状態（SETS なし・キーを開いていない）の LCD を計器らしくする案。
  * playground の look > bare lcd で切り替える。
- * - sweep: 車のメーター。BPM の弧が主役で、下に時計と表示灯。左上に小節の物差しの小窓
+ * - sweep: 車のメーター。BPM の弧が主役で、下に時計とステータス表示（採用）
+ * - sweep-tape: sweep の左上に小節の物差しの小窓を足したもの（動きが多いため採用は保留）
  * - tape: 送り目盛り。小節の物差しが中央の指針の下を流れる
  * - panel: 小窓の集合。60秒の円形目盛りと、区切った窓
  *
@@ -156,59 +157,64 @@ const Strip = ({
 
 // ---- sweep ----
 
-const SWEEP = [
+type Curve = readonly [number, number][];
+/** 弧の太さ。右へ行くほど太くする（f = 長さの割合） */
+const sweepWidth = (f: number) => 7 + 9 * f;
+const SWEEP_STEP = 4; // 1セグメントあたりの BPM
+
+/** 3次ベジェの4点から、弧のセグメントと目盛りをつくる */
+const makeArc = (c: Curve) => {
+	/** 弧の上の点と法線（t = 0〜1） */
+	const pointAt = (t: number) => {
+		const u = 1 - t;
+		const at = (i: 0 | 1) => u ** 3 * c[0][i] + 3 * u * u * t * c[1][i] + 3 * u * t * t * c[2][i] + t ** 3 * c[3][i];
+		const d = (i: 0 | 1) =>
+			3 * u * u * (c[1][i] - c[0][i]) + 6 * u * t * (c[2][i] - c[1][i]) + 3 * t * t * (c[3][i] - c[2][i]);
+		const len = Math.hypot(d(0), d(1));
+		return { x: at(0), y: at(1), nx: -d(1) / len, ny: d(0) / len };
+	};
+	// 弧を等間隔に進むための対応表（長さの割合 → t）
+	const n = 400;
+	const acc = [0];
+	for (let i = 1; i <= n; i++) {
+		const a = pointAt((i - 1) / n);
+		const b = pointAt(i / n);
+		acc.push(acc[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+	}
+	const point = (f: number) => {
+		const target = Math.min(1, Math.max(0, f)) * acc[n];
+		const i = acc.findIndex((v) => v >= target);
+		return pointAt(i <= 0 ? 0 : (i - 1 + (target - acc[i - 1]) / (acc[i] - acc[i - 1])) / n);
+	};
+	const span = BPM_MAX - BPM_MIN;
+	const cells = Array.from({ length: span / SWEEP_STEP }, (_, i) => {
+		const from = (i * SWEEP_STEP) / span;
+		const a = point(from + 0.0012);
+		const b = point(((i + 1) * SWEEP_STEP) / span - 0.0036);
+		const w = sweepWidth(from);
+		const p = (q: typeof a, k: number) => `${(q.x - q.nx * k).toFixed(2)} ${(q.y - q.ny * k).toFixed(2)}`;
+		return { bpm: BPM_MIN + i * SWEEP_STEP, d: `M${p(a, 0)}L${p(b, 0)}L${p(b, w)}L${p(a, w)}Z` };
+	});
+	const marks = Array.from({ length: span / 10 + 1 }, (_, i) => {
+		const bpm = BPM_MIN + i * 10;
+		return { bpm, major: bpm % 50 === 0, ...point((bpm - BPM_MIN) / span) };
+	});
+	return { point, cells, marks };
+};
+
+const ARC = makeArc([
+	[24, 112],
+	[74, 50],
+	[176, 26],
+	[370, 26],
+]);
+/** 小窓を置くために少し下げた弧 */
+const ARC_LOW = makeArc([
 	[24, 116],
 	[92, 62],
 	[180, 30],
 	[370, 30],
-] as const;
-
-/** 弧の上の点と法線（t = 0〜1） */
-const sweepPoint = (t: number) => {
-	const u = 1 - t;
-	const at = (i: 0 | 1) =>
-		u ** 3 * SWEEP[0][i] + 3 * u * u * t * SWEEP[1][i] + 3 * u * t * t * SWEEP[2][i] + t ** 3 * SWEEP[3][i];
-	const d = (i: 0 | 1) =>
-		3 * u * u * (SWEEP[1][i] - SWEEP[0][i]) + 6 * u * t * (SWEEP[2][i] - SWEEP[1][i]) + 3 * t * t * (SWEEP[3][i] - SWEEP[2][i]);
-	const len = Math.hypot(d(0), d(1));
-	return { x: at(0), y: at(1), nx: -d(1) / len, ny: d(0) / len };
-};
-
-/** 弧を等間隔に進むための対応表（長さの割合 → t） */
-const SWEEP_T = (() => {
-	const n = 400;
-	const acc = [0];
-	for (let i = 1; i <= n; i++) {
-		const a = sweepPoint((i - 1) / n);
-		const b = sweepPoint(i / n);
-		acc.push(acc[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
-	}
-	return (f: number) => {
-		const target = Math.min(1, Math.max(0, f)) * acc[n];
-		const i = acc.findIndex((v) => v >= target);
-		if (i <= 0) return 0;
-		return (i - 1 + (target - acc[i - 1]) / (acc[i] - acc[i - 1])) / n;
-	};
-})();
-
-/** 弧の太さ。右へ行くほど太くする（f = 長さの割合） */
-const sweepWidth = (f: number) => 7 + 9 * f;
-
-const SWEEP_STEP = 4; // 1セグメントあたりの BPM
-const SWEEP_CELLS = Array.from({ length: (BPM_MAX - BPM_MIN) / SWEEP_STEP }, (_, i) => {
-	const span = BPM_MAX - BPM_MIN;
-	const from = (i * SWEEP_STEP) / span;
-	const to = ((i + 1) * SWEEP_STEP) / span;
-	const a = sweepPoint(SWEEP_T(from + 0.0012));
-	const b = sweepPoint(SWEEP_T(to - 0.0036));
-	const w = sweepWidth(from);
-	const p = (q: typeof a, k: number) => `${(q.x - q.nx * k).toFixed(2)} ${(q.y - q.ny * k).toFixed(2)}`;
-	return { bpm: BPM_MIN + i * SWEEP_STEP, d: `M${p(a, 0)}L${p(b, 0)}L${p(b, w)}L${p(a, w)}Z` };
-});
-const SWEEP_MARKS = Array.from({ length: (BPM_MAX - BPM_MIN) / 10 + 1 }, (_, i) => {
-	const bpm = BPM_MIN + i * 10;
-	return { bpm, major: bpm % 50 === 0, ...sweepPoint(SWEEP_T((bpm - BPM_MIN) / (BPM_MAX - BPM_MIN))) };
-});
+]);
 
 /** 左上の小窓。下の縁は弧に沿わせる */
 const WINDOW = { left: 14, top: 12, bottom: 60, right: 164, index: 74 };
@@ -216,7 +222,7 @@ const WINDOW_PATH = (() => {
 	const gap = 6;
 	const edge = Array.from({ length: 200 }, (_, i) => i / 400)
 		.map((f) => {
-			const q = sweepPoint(SWEEP_T(f));
+			const q = ARC_LOW.point(f);
 			const k = sweepWidth(f) + gap;
 			return [q.x - q.nx * k, q.y - q.ny * k] as const;
 		})
@@ -232,16 +238,45 @@ const WINDOW_PATH = (() => {
 		.join("")}Q${sx.toFixed(2)} ${b} ${(sx - 5).toFixed(2)} ${b}H${l + 4}Q${l} ${b} ${l} ${b - 4}V${t + 20}Q${l} ${t} ${l + 20} ${t}Z`;
 })();
 
-const Sweep = (p: LcdContentProps) => {
+/** 小節の物差しの小窓。目盛りは上の縁から下げ、指針は下から指す */
+const BarWindow = ({ p }: { p: LcdContentProps }) => (
+	<>
+		<div className={css({ position: "absolute", left: 0, top: 0, w: "386px", h: "180px", pointerEvents: "none" })} style={{ clipPath: `path("${WINDOW_PATH}")` }}>
+			<div className={css({ position: "absolute", left: 0 })} style={{ top: WINDOW.top }}>
+				<Strip
+					p={p}
+					x={WINDOW.index}
+					h={WINDOW.bottom - WINDOW.top}
+					beatPx={18}
+					before={WINDOW.index - WINDOW.left}
+					after={WINDOW.right - WINDOW.index}
+					head={20}
+					accent={14}
+					beat={10}
+					sub={5}
+					hang
+				/>
+			</div>
+		</div>
+		<Canvas>
+			<path d={WINDOW_PATH} fill="none" stroke={LINE} strokeWidth={0.5} />
+			<path d={`M${WINDOW.index} ${WINDOW.top}V46`} stroke="white" strokeWidth={2} />
+			<path d={DIAL_POINTER} transform={`translate(${WINDOW.index + 4.6} 54) rotate(180) scale(0.6)`} fill="white" />
+		</Canvas>
+	</>
+);
+
+const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean }) => {
+	const arc = window ? ARC_LOW : ARC;
 	const tune = useTune();
 	const { bpm } = p.settings;
 	return (
 		<>
 			<Canvas>
-				{SWEEP_CELLS.map((c) => (
+				{arc.cells.map((c) => (
 					<path key={c.bpm} d={c.d} fill={c.bpm < bpm ? "white" : tune.segOffColor} />
 				))}
-				{SWEEP_MARKS.map((m) => {
+				{arc.marks.map((m) => {
 					const r = m.major ? 8 : 5;
 					return (
 						<g key={m.bpm}>
@@ -265,29 +300,7 @@ const Sweep = (p: LcdContentProps) => {
 					);
 				})}
 			</Canvas>
-			{/* 小節の物差し。目盛りは上の縁から下げ、指針は下から指す */}
-			<div className={css({ position: "absolute", left: 0, top: 0, w: "386px", h: "180px", pointerEvents: "none" })} style={{ clipPath: `path("${WINDOW_PATH}")` }}>
-				<div className={css({ position: "absolute", left: 0 })} style={{ top: WINDOW.top }}>
-					<Strip
-						p={p}
-						x={WINDOW.index}
-						h={WINDOW.bottom - WINDOW.top}
-						beatPx={18}
-						before={WINDOW.index - WINDOW.left}
-						after={WINDOW.right - WINDOW.index}
-						head={20}
-						accent={14}
-						beat={10}
-						sub={5}
-						hang
-					/>
-				</div>
-			</div>
-			<Canvas>
-				<path d={WINDOW_PATH} fill="none" stroke={LINE} strokeWidth={0.5} />
-				<path d={`M${WINDOW.index} ${WINDOW.top}V46`} stroke="white" strokeWidth={2} />
-				<path d={DIAL_POINTER} transform={`translate(${WINDOW.index + 4.6} 54) rotate(180) scale(0.6)`} fill="white" />
-			</Canvas>
+			{window && <BarWindow p={p} />}
 			<At x={146} y={78}>
 				<span className={tiny}>bar</span>
 			</At>
@@ -300,20 +313,19 @@ const Sweep = (p: LcdContentProps) => {
 					<Clock p={p} scale={0.95} />
 				</div>
 			</At>
-			{/* 表示灯: 効いているものは白ベタ、切ってあるものは枠だけ */}
+			{/* ステータス: 枠と白文字。切ってあるものは斜線で消す */}
 			<div className={cx(text, css({ position: "absolute", left: "28px", top: "128px", w: "340px", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4px" }))}>
 				{specs(p).map((s) => (
 					<div
 						key={s.k}
-						className={css({ h: "16px", rounded: "3px", display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", fontSize: "8px", letterSpacing: "0.5px" })}
-						style={
-							s.on
-								? { background: "white", color: "black" }
-								: { border: `0.5px solid ${DIM}`, color: "rgba(255,255,255,0.45)" }
-						}
+						className={css({ position: "relative", h: "16px", rounded: "3px", border: "0.5px solid white", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "8px", letterSpacing: "0.5px", color: "white" })}
 					>
-						{s.k === "sets" && <span>sets</span>}
-						<span>{s.v}</span>
+						{s.k === "sets" ? "sets" : s.v}
+						{!s.on && (
+							<svg className={css({ position: "absolute", inset: 0, w: "full", h: "full" })} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="off">
+								<path d="M0 100L100 0" stroke="white" strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+							</svg>
+						)}
 					</div>
 				))}
 			</div>
@@ -460,4 +472,4 @@ const Panel = (p: LcdContentProps) => {
 };
 
 export const BareGauge = ({ kind, ...p }: LcdContentProps & { kind: Exclude<BareLcd, "list"> }) =>
-	kind === "sweep" ? <Sweep {...p} /> : kind === "tape" ? <Tape {...p} /> : <Panel {...p} />;
+	kind === "tape" ? <Tape {...p} /> : kind === "panel" ? <Panel {...p} /> : <Sweep {...p} window={kind === "sweep-tape"} />;
