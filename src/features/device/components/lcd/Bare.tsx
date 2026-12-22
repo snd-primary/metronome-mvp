@@ -36,7 +36,7 @@ const BarNo = ({ p, scale }: { p: LcdContentProps; scale: number }) => {
 	return <SevenSeg value={String(n).padStart(3, " ")} scale={n > 999 ? scale * 0.74 : scale} />;
 };
 
-const At = ({ x, y, w, children, right }: { x?: number; y: number; w?: number; right?: number; children: ReactNode }) => (
+export const At = ({ x, y, w, children, right }: { x?: number; y: number; w?: number; right?: number; children: ReactNode }) => (
 	<div className={cx(text, css({ position: "absolute", display: "flex" }))} style={{ left: x, right, top: y, width: w }}>
 		{children}
 	</div>
@@ -50,7 +50,7 @@ const Clock = ({ p, scale }: { p: LcdContentProps; scale: number }) => (
 	</TimeReadout>
 );
 
-const Canvas = ({ children }: { children: ReactNode }) => (
+export const Canvas = ({ children }: { children: ReactNode }) => (
 	<svg
 		className={css({ position: "absolute", left: 0, top: 0, pointerEvents: "none", fontFamily: "michroma" })}
 		width={386}

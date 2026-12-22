@@ -29,6 +29,10 @@ export type BareLcd = (typeof BARE_LCDS)[number];
 export const EDIT_LCDS = ["score", "arc", "ladder", "graph"] as const;
 export type EditLcd = (typeof EDIT_LCDS)[number];
 
+/** SETS を設定したときの、ふだんの LCD の案。score = 前の表示（lcd/Run.tsx） */
+export const SETS_LCDS = ["score", "arc", "ladder", "stairs"] as const;
+export type SetsLcd = (typeof SETS_LCDS)[number];
+
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
 
@@ -62,6 +66,7 @@ export const TUNE = {
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	lcdShift: 28, // 上のLCD（インジケーター）を高くし、下の LCD を同じだけ低くする量（px）
 	editLcd: "ladder" as EditLcd, // 設定中の LCD は ladder（項目ごとの縦メーター）を採用。候補は EDIT_LCDS
+	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
 	lcdTabLift: 20, // 下の LCD の右下の出っ張り（note / meter / sets キーのところ）を引っ込める量（px）。20 でキーの上端が左側の下端とそろう
 	bareLcd: "sweep" as BareLcd, // 素の状態の LCD は sweep（BPM の弧）を一旦採用。候補は BARE_LCDS
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
