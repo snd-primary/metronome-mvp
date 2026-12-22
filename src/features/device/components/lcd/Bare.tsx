@@ -313,19 +313,22 @@ const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean })
 					<Clock p={p} scale={0.95} />
 				</div>
 			</At>
-			{/* ステータス: 枠と白文字。切ってあるものは斜線で消す */}
-			<div className={cx(text, css({ position: "absolute", left: "28px", top: "128px", w: "340px", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4px" }))}>
-				{specs(p).map((s) => (
+			{/* ステータス: 文字だけ（枠はボタンと紛れる）。細い線で区切り、切ってあるものは斜線で消す */}
+			<div className={cx(text, css({ position: "absolute", left: "28px", top: "128px", w: "340px", display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }))}>
+				{specs(p).map((s, i) => (
 					<div
 						key={s.k}
-						className={css({ position: "relative", h: "16px", rounded: "3px", border: "0.5px solid white", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "8px", letterSpacing: "0.5px", color: "white" })}
+						className={css({ h: "16px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "9px", letterSpacing: "0.6px", color: "white" })}
+						style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}
 					>
-						{s.k === "sets" ? "sets" : s.v}
-						{!s.on && (
-							<svg className={css({ position: "absolute", inset: 0, w: "full", h: "full" })} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="off">
-								<path d="M0 100L100 0" stroke="white" strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
-							</svg>
-						)}
+						<span className={css({ position: "relative" })}>
+							{s.k === "sets" ? "sets" : s.v}
+							{!s.on && (
+								<svg className={css({ position: "absolute", left: "-4px", top: "-1px", overflow: "visible" })} style={{ width: "calc(100% + 8px)", height: "calc(100% + 2px)" }} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="off">
+									<path d="M0 100L100 0" stroke="white" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+								</svg>
+							)}
+						</span>
 					</div>
 				))}
 			</div>
