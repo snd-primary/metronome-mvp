@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { css, cx } from "../../../../../styled-system/css";
 import { SevenSeg } from "../../../../shared/ui/SevenSeg";
 import { restFill, useTune, type EditLcd } from "../../../../shared/tune/tune";
@@ -232,6 +232,8 @@ const ArcEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
 // ---- ladder ----
 
 const LADDER = { top: 18, w: 14 };
+/** メーターをつかむまで押さえる時間（ms） */
+const GRAB_MS = 220;
 /** 縦メーターの並びの高さ。拍と音符のページは下半分、practice のページは図の下いっぱい */
 const LADDER_H = 131;
 const PRACTICE_LADDER_TOP = 138;
@@ -242,9 +244,13 @@ const LADDER_TOP_NARROW = 32;
 const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom: number }) => {
 	const tune = useTune();
 	const meter = useRef<SVGSVGElement>(null);
-	const press = useRef<{ x: number; y: number } | null>(null);
-	/** なぞったあとのクリックを捨てる */
-	const dragged = useRef(false);
+	const press = useRef<{ x: number; y: number; timer: number } | null>(null);
+	/** 押さえてメーターをつかんだか。離したあとのクリックを捨てるのにも使う */
+	const grabbed = useRef(false);
+	const release = () => {
+		if (press.current) window.clearTimeout(press.current.timer);
+		press.current = null;
+	};
 	const sel = p.selected === id;
 	const color = sel ? tune.selectColor : "white";
 	const s = scaleOf(id, p.settings);
@@ -264,16 +270,16 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 		return { y: h - (i + 1) * step, lit: members.some(s.lit), locked: s.locked?.(a) ?? false, label: members.map(s.label).find(Boolean) ?? "" };
 	});
 	// ポインターの高さの値にする
-	const follow = (e: PointerEvent | MouseEvent, r: DOMRect) => {
-		const i = Math.min(s.n - 1, Math.floor(((r.bottom - e.clientY) / r.height) * s.n));
+	const follow = (y: number, r: DOMRect) => {
+		const i = Math.min(s.n - 1, Math.floor(((r.bottom - y) / r.height) * s.n));
 		// 範囲の端（下は 0 や先頭、上は1ループの上限）は PARAMS 側で丸める
 		const delta = i - s.index;
 		if (delta !== 0) p.onTurn(id, delta);
 	};
 
 	return (
-		// 項目名と値を押すと選ぶだけ。メーターを押すと選んでその高さの値にし、縦になぞると付いてくる。
-		// 横になぞるのはページのスワイプなので、向きが決まるまでは値を変えない（axisOf）。
+		// 項目名と値を押すと選ぶだけ。メーターを押すと選んでその高さの値にする。
+		// 払うのは LCD のスワイプ（設定を閉じる・ページを替える）なので、少し押さえてつかんでから動かすと付いてくる。
 		// 指だと隣のボタンに吸われることがあるので、列全体を1つの要素で受けて高さで分ける
 		<div
 			role="slider"
@@ -286,46 +292,49 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 			className={css({ position: "relative", touchAction: "none", cursor: "pointer" })}
 			style={{ color }}
 			onPointerDown={(e) => {
-				if (e.button !== 0 || !e.isPrimary) return;
-				dragged.current = false;
-				press.current = { x: e.clientX, y: e.clientY };
+				const r = meter.current?.getBoundingClientRect();
+				if (e.button !== 0 || !e.isPrimary || !r) return;
+				release();
+				grabbed.current = false;
+				// メーターの外から始めたときは、押さえてもつかまない
+				if (e.clientY < r.top - 2) return;
+				const el = e.currentTarget;
+				const { clientX: x, clientY: y, pointerId } = e;
+				press.current = {
+					x,
+					y,
+					timer: window.setTimeout(() => {
+						grabbed.current = true;
+						el.setPointerCapture(pointerId);
+						if (!sel) p.onSelect(id);
+						follow(y, r);
+					}, GRAB_MS),
+				};
 			}}
 			onPointerMove={(e) => {
 				const r = meter.current?.getBoundingClientRect();
 				const s0 = press.current;
 				if (!r || !s0) return;
-				if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-					follow(e, r);
-					return;
-				}
-				const axis = axisOf(e.clientX - s0.x, e.clientY - s0.y);
-				if (!axis) return;
-				// メーターの外から始めたときは、なぞっても変えない
-				if (axis === "x" || s0.y < r.top - 2) {
-					press.current = null;
-					dragged.current = true;
-					return;
-				}
-				dragged.current = true;
-				e.currentTarget.setPointerCapture(e.pointerId);
-				if (!sel) p.onSelect(id);
-				follow(e, r);
+				if (grabbed.current) {
+					// つかんでいるあいだは、LCD のスワイプにしない
+					e.stopPropagation();
+					follow(e.clientY, r);
+				} else if (axisOf(e.clientX - s0.x, e.clientY - s0.y)) release();
 			}}
-			onPointerUp={() => {
-				press.current = null;
-			}}
-			onPointerCancel={() => {
-				press.current = null;
+			onPointerUp={release}
+			onPointerCancel={release}
+			onPointerLeave={(e) => {
+				if (!e.currentTarget.hasPointerCapture(e.pointerId)) release();
 			}}
 			onClick={(e) => {
 				const r = meter.current?.getBoundingClientRect();
-				if (!r || dragged.current) return;
+				if (!r || grabbed.current) return;
 				if (e.clientY < r.top - 2) {
 					p.onSelect(id);
 					return;
 				}
 				if (!sel) p.onSelect(id);
-				follow(e, r);
+				follow(e.clientY, r);
 			}}
 		>
 			<span className={cx(tiny, css({ position: "absolute", left: "8px", top: 0 }))} style={sel ? { color } : undefined}>

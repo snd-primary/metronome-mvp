@@ -1,82 +1,114 @@
-import { useEffect, useEffectEvent, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { css } from "../../../../styled-system/css";
-import { useTune } from "../../../shared/tune/tune";
 import type { LcdPanel } from "../../metronome/model/params";
 import { axisOf } from "../gesture";
 import { useLcd } from "../layout";
 import { PAGES } from "../pages";
 
-/** 押し始めてから進み具合の線を出すまでの時間（ms）。ふつうのタップでは出さない */
-const SHOW_AFTER = 200;
-/** ページが変わるのに必要なスワイプの長さ（LCD の座標の px）。速く払ったときは短くてよい */
-const SWIPE = 90;
+/** 設定の開閉（上下）とページの切り替え（左右）に必要なスワイプの長さ（LCD の座標の px） */
+const SWIPE = { x: 90, y: 55 };
+/** 速く払ったときは、これだけ動けばよい */
 const FLICK = 24;
 const FLICK_MS = 250;
+/** 行き先がない向きには、この割合だけ動いて戻る */
+const RESIST = 0.15;
 
-type Press = { x: number; y: number; at: number; axis: "x" | "y" | null };
+type Axis = "x" | "y";
+type Press = { x: number; y: number; at: number; axis: Axis | null };
 
 type Props = {
-	/** 開いているページ。null = 設定モードではない */
+	/** 開いているページ。null = 設定を開いていない */
 	panel: LcdPanel | null;
+	/** いまのモードのページ。設定を開くと、これが出る */
+	mode: LcdPanel;
 	isLocked: (panel: LcdPanel) => boolean;
-	/** 長押し。設定モードを開閉する */
-	onHold: () => void;
-	onPage: (panel: LcdPanel) => void;
-	/** 1ページめ。ふだんの表示も兼ねる */
-	first: ReactNode;
-	/** 2ページめ以降（設定モードのときだけ） */
-	rest: ReactNode;
+	onOpen: (panel: LcdPanel) => void;
+	onClose: () => void;
+	/** 上半分: 拍のインジケーター */
+	indicator: ReactNode;
+	/** 下半分: ふだんの計器 */
+	gauge: ReactNode;
+	/** 下半分: 拍と音符の設定 */
+	beat: ReactNode;
+	/** LCD 全体: practice の設定 */
+	practice: ReactNode;
 };
 
+const layer = css({ position: "absolute", inset: 0 });
+
 /**
- * LCD の中身。インジケーターの長押しで設定モードに入り、設定モードでは左右のスワイプでページを替える。
- * 設定モードを出るのは、LCD のどこかの長押し。短いタップは中のボタンにそのまま届く
+ * LCD の中身。下半分を下へスワイプすると、設定が上から降りてくる。上へスワイプすると戻る。
+ * 拍と音符の設定は下半分だけが入れ替わり、practice の設定は LCD 全体が入れ替わる。
+ * 設定を開いているあいだは、左右のスワイプでページを替える。短いタップは中のボタンにそのまま届く
  */
-export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props) => {
-	const tune = useTune();
+export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, gauge, beat, practice }: Props) => {
 	const lcd = useLcd();
 	const press = useRef<Press | null>(null);
-	/** 長押しやスワイプのあと、指を離したときのクリックを捨てる */
+	/** スワイプのあと、指を離したときのクリックを捨てる */
 	const swallow = useRef(false);
-	const [holding, setHolding] = useState(false);
+	/** 最後に動かした向き。practice のページの裏で、ふだんの表示がどこに控えているかを決める */
+	const [axis, setAxis] = useState<Axis>("y");
+	/** 指に付いて動いている量（null = 触っていない） */
 	const [drag, setDrag] = useState<number | null>(null);
-	/** ページを送る動きを付けるか。設定モードに入ったときは、そのページが最初からそこにある */
-	const [slide, setSlide] = useState(false);
 
-	const page = panel ? PAGES.indexOf(panel) : 0;
-	const next = (dir: 1 | -1): LcdPanel | null => {
-		const p = PAGES[page + dir];
-		return p && !isLocked(p) ? p : null;
+	const lower = lcd.h - lcd.gaugeTop;
+
+	/** その向きに動かしたときにすること。行き先がなければ null */
+	const target = (a: Axis, d: number): (() => void) | null => {
+		if (a === "y") {
+			if (panel) return d < 0 ? onClose : null;
+			return d > 0 && !isLocked(mode) ? () => onOpen(mode) : null;
+		}
+		const next = panel && PAGES[PAGES.indexOf(panel) + (d < 0 ? 1 : -1)];
+		return next && !isLocked(next) ? () => onOpen(next) : null;
 	};
-
-	const fire = useEffectEvent(() => {
-		setHolding(false);
-		if (!panel && isLocked("beat")) return;
-		swallow.current = true;
-		press.current = null;
-		setSlide(false);
-		onHold();
-	});
-	useEffect(() => {
-		if (!holding) return;
-		const timer = window.setTimeout(() => fire(), tune.menuHoldMs);
-		return () => window.clearTimeout(timer);
-	}, [holding, tune.menuHoldMs]);
+	/** 指の動きを、画面が動く量に直す */
+	const travel = (a: Axis, d: number) => {
+		if (!target(a, d)) return d * RESIST;
+		const max = a === "x" ? lcd.w : (panel ?? mode) === "beat" ? lower : lcd.h;
+		return Math.max(-max, Math.min(max, d));
+	};
 
 	/** 画面の px を LCD の座標に直す倍率 */
 	const unit = (e: PointerEvent) => lcd.w / e.currentTarget.getBoundingClientRect().width;
+	const moved = (e: PointerEvent, p: Press) => (p.axis === "x" ? e.clientX - p.x : e.clientY - p.y) * unit(e);
 
 	const end = (e: PointerEvent, commit: boolean) => {
-		setHolding(false);
-		setDrag(null);
 		const p = press.current;
 		press.current = null;
-		if (!commit || p?.axis !== "x") return;
-		const dx = (e.clientX - p.x) * unit(e);
-		const enough = Math.abs(dx) > SWIPE || (Math.abs(dx) > FLICK && e.timeStamp - p.at < FLICK_MS);
-		const to = enough ? next(dx < 0 ? 1 : -1) : null;
-		if (to) onPage(to);
+		setDrag(null);
+		if (!commit || !p?.axis) return;
+		const d = moved(e, p);
+		const enough = Math.abs(d) > SWIPE[p.axis] || (Math.abs(d) > FLICK && e.timeStamp - p.at < FLICK_MS);
+		if (enough) target(p.axis, d)?.();
 	};
+
+	// それぞれの層の位置。main = 上半分と下半分、stack = 下半分の中（設定の下に計器がつながっている）
+	const d = drag ?? 0;
+	const dx = axis === "x" ? d : 0;
+	const dy = axis === "y" ? d : 0;
+	let main = [0, 0];
+	let stack = 0;
+	let prac = [0, -lcd.h];
+	if (panel === "beat") {
+		main = [dx, 0];
+		stack = lower + dy;
+		prac = [lcd.w + dx, 0];
+	} else if (panel === "sets") {
+		// 上へ払うと、下からふだんの表示が出てくる。右へ払うと、左から拍と音符のページが出てくる
+		main = axis === "y" ? [0, lcd.h + dy] : [dx - lcd.w, 0];
+		stack = axis === "y" ? 0 : lower;
+		prac = [dx, dy];
+	} else if (mode === "beat") {
+		stack = dy;
+	} else {
+		main = [0, dy];
+		prac = [0, dy - lcd.h];
+	}
+	const place = (x: number, y: number): CSSProperties => ({
+		transform: `translate(${x}px, ${y}px)`,
+		transition: drag === null ? "transform 220ms ease-out" : undefined,
+	});
 
 	return (
 		<div
@@ -85,31 +117,30 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 			onPointerDown={(e) => {
 				if (!e.isPrimary || e.button !== 0) return;
 				swallow.current = false;
-				// ふだんは、長押しできるのはインジケーターの範囲だけ
+				// 設定を開くスワイプは、下半分から始めたときだけ
 				const y = (e.clientY - e.currentTarget.getBoundingClientRect().top) * unit(e);
-				if (!panel && (y > lcd.gaugeTop || isLocked("beat"))) return;
+				if (!panel && y < lcd.gaugeTop) return;
 				press.current = { x: e.clientX, y: e.clientY, at: e.timeStamp, axis: null };
-				setHolding(true);
 			}}
 			onPointerMove={(e) => {
 				const p = press.current;
 				if (!p || !e.isPrimary) return;
-				const dx = e.clientX - p.x;
 				if (!p.axis) {
-					p.axis = axisOf(dx, e.clientY - p.y);
-					if (!p.axis) return;
-					setHolding(false);
-					if (p.axis === "x" && panel) {
-						swallow.current = true;
-						setSlide(true);
-						e.currentTarget.setPointerCapture(e.pointerId);
+					const a = axisOf(e.clientX - p.x, e.clientY - p.y);
+					if (!a) return;
+					// 設定を開いていないときは、左右には動かない
+					if (a === "x" && !panel) {
+						press.current = null;
+						return;
 					}
+					p.axis = a;
+					swallow.current = true;
+					setAxis(a);
+					e.currentTarget.setPointerCapture(e.pointerId);
 				}
-				if (p.axis !== "x" || !panel) return;
-				// 行き先がない向きには、少しだけ動いて戻る
-				setDrag(dx * unit(e) * (next(dx < 0 ? 1 : -1) ? 1 : 0.2));
+				setDrag(travel(p.axis, moved(e, p)));
 			}}
-			onPointerUp={(e) => end(e, panel !== null)}
+			onPointerUp={(e) => end(e, true)}
 			onPointerCancel={(e) => end(e, false)}
 			onPointerLeave={(e) => {
 				if (!e.currentTarget.hasPointerCapture(e.pointerId)) end(e, false);
@@ -121,33 +152,30 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 				swallow.current = false;
 			}}
 		>
-			<div
-				className={css({ position: "absolute", inset: 0 })}
-				style={{
-					transform: `translateX(${-page * lcd.w + (drag ?? 0)}px)`,
-					transition: panel && slide && drag === null ? "transform 220ms ease-out" : undefined,
-				}}
-			>
-				<div className={css({ position: "absolute", inset: 0 })} inert={page !== 0}>
-					{first}
+			<div className={layer} style={place(main[0], main[1])}>
+				<div className={layer} inert={panel === "sets"}>
+					{indicator}
 				</div>
-				{panel && (
-					<div className={css({ position: "absolute", inset: 0 })} style={{ left: lcd.w, right: -lcd.w, animation: "menu-open 180ms ease-out" }} inert={page !== 1}>
-						{rest}
+				<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden" })} style={{ top: lcd.gaugeTop }}>
+					<div className={layer} style={place(0, stack)}>
+						<div className={layer} style={{ top: -lower, bottom: lower }} inert={panel !== "beat"}>
+							{beat}
+						</div>
+						<div className={layer} inert={panel !== null}>
+							{gauge}
+							{/* 下へ引けることの印 */}
+							{!isLocked(mode) && (
+								<div
+									className={css({ position: "absolute", left: "50%", top: "2px", w: "28px", h: "2px", ml: "-14px", rounded: "1px", bg: "rgba(255,255,255,0.35)", pointerEvents: "none" })}
+								/>
+							)}
+						</div>
 					</div>
-				)}
+				</div>
 			</div>
-
-			{holding && (
-				<div
-					className={css({ position: "absolute", left: "22px", right: "22px", h: "2px", pointerEvents: "none", transformOrigin: "left" })}
-					style={{
-						top: panel === "sets" ? 130 : lcd.gaugeTop - 6,
-						background: tune.selectColor,
-						animation: `hold-progress ${Math.max(0, tune.menuHoldMs - SHOW_AFTER)}ms linear ${SHOW_AFTER}ms both`,
-					}}
-				/>
-			)}
+			<div className={layer} style={place(prac[0], prac[1])} inert={panel !== "sets"}>
+				{practice}
+			</div>
 
 			{/* いまのページ。開けないページは暗くする */}
 			{panel && (

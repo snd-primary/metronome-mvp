@@ -64,7 +64,6 @@ export const TUNE = {
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	topMargin: 12, // 画面の上の余白の最小（px）。カメラにかかる開き方のときは、端末が伝えてくる分まで自動で広がる
 	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）。LCD の高さが 337 のときの値で、LCD が高い画面では伸びる
-	menuHoldMs: 1000, // インジケーターを長押しして、拍と音符の設定が開くまでの時間（ms）
 	editLcd: "ladder" as EditLcd, // 設定中の LCD は ladder（項目ごとの縦メーター）を採用。候補は EDIT_LCDS
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
 	pracLcd: "tint" as PracLcd, // practice で鳴っている間の LCD の地。候補は PRAC_LCDS

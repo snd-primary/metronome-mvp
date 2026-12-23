@@ -44,10 +44,9 @@ type Props = {
 	flash: boolean;
 	/** いまは開けない設定 */
 	isLocked: (panel: LcdPanel) => boolean;
-	/** 長押し: 設定モードを開閉する */
-	onHold: () => void;
-	/** 設定モードのページを替える */
-	onPage: (panel: LcdPanel) => void;
+	/** 設定のページを開く（ページを替えるときも） */
+	onOpen: (panel: LcdPanel) => void;
+	onClose: () => void;
 	onSelect: (id: ParamId) => void;
 	onTurn: (id: ParamId, delta: number) => void;
 	onReset: () => void;
@@ -58,7 +57,7 @@ const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,25
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
 // 1枚の LCD。ふだんは上に拍のインジケーター、下に計器（gaugeTop から）。
-// インジケーターの長押しで設定モードになり、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
+// 下半分を下へスワイプすると設定が降りてきて、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
 export const Lcd = (props: Props) => {
 	const { settings, panel } = props;
 	const tune = useTune();
@@ -77,26 +76,19 @@ export const Lcd = (props: Props) => {
 		>
 			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
 				<svg className={css({ position: "absolute", inset: 0 })} width={lcd.w} height={lcd.h} viewBox={`0 0 ${lcd.w} ${lcd.h}`}>
-					<path d={lcd.path} fill={ground} />
+					<path d={lcd.path} style={{ fill: ground, transition: "fill 220ms ease-out" }} />
 					<InsetPath d={lcd.path} />
 				</svg>
 				<LcdPager
 					panel={panel}
 					isLocked={props.isLocked}
-					onHold={props.onHold}
-					onPage={props.onPage}
-					first={
-						<>
-							{props.indicator}
-							<div
-								className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })}
-								style={{ top: gaugeTop, animation: panel ? "menu-open 180ms ease-out" : undefined }}
-							>
-								<Gauge {...props} panel={panel && "beat"} />
-							</div>
-						</>
-					}
-					rest={
+					mode={isBareSets(settings.sets) ? "beat" : "sets"}
+					onOpen={props.onOpen}
+					onClose={props.onClose}
+					indicator={props.indicator}
+					gauge={<Gauge {...props} panel={null} />}
+					beat={<Gauge {...props} panel="beat" />}
+					practice={
 						concept === "score" && tune.editLcd === "ladder" ? (
 							<PracticePage {...props} panel="sets" />
 						) : (

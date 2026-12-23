@@ -69,8 +69,6 @@ const App = () => {
 		// ページがそのままモードになる: practice のページに来たらオン、拍と音符のページに戻ったらオフ
 		m.setPractice(p === "sets");
 	};
-	// 長押しで設定モードを開閉する。開くのは、いまのモードのページ
-	const onHold = () => (panel ? closePanel() : openPanel(isBareSets(m.settings.sets) ? "beat" : "sets"));
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
 
 	// ← →: 選ぶ項目を動かす。端まで行ったら隣のページへ（グリッドの案は、設定モードでなくても動ける）
@@ -186,8 +184,8 @@ const App = () => {
 								startBpm={m.startBpm}
 								flash={flash}
 								isLocked={isLocked}
-								onHold={onHold}
-								onPage={openPanel}
+								onOpen={openPanel}
+								onClose={closePanel}
 								onSelect={onSelect}
 								onTurn={m.turn}
 								onReset={m.reset}
