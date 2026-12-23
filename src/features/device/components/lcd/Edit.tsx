@@ -7,6 +7,7 @@ import { BPM_MAX, BPM_MIN, MAX_LOOP_BARS, bpmForLoop } from "../../../metronome/
 import { axisOf } from "../../gesture";
 import { ARC } from "./arc";
 import { SUBDIVISION_NAMES, derive, signed } from "./derive";
+import { ModeLabel } from "./ModeLabel";
 import { plain, text, tiny } from "./styles";
 import type { LcdContentProps } from "./types";
 
@@ -60,7 +61,6 @@ const scaleOf = (id: ParamId, s: Settings): Scale => {
 		case "beatUnit":
 			return choice(BEAT_UNITS.map((u) => `1/${u}`), BEAT_UNITS.indexOf(v as (typeof BEAT_UNITS)[number]));
 		case "repeat":
-		case "practice":
 			return choice(["off", "on"], v);
 		case "playBars":
 		case "restBars": {
@@ -120,8 +120,6 @@ const outcome = (id: ParamId, p: Props): [string, string] => {
 			return [d.totalText, "total time"];
 		case "bpmStep":
 			return [`${d.start} → ${d.end ?? "∞"}`, "bpm"];
-		case "practice":
-			return [d.s.enabled ? "on" : "off", "practice"];
 		case "repeat":
 			return [d.s.repeat ? "loop back" : "stop", "after last loop"];
 		default:
@@ -257,7 +255,7 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 	const h = bottom - top;
 	const step = h / n;
 	const seg = PARAMS[id].seg(PARAMS[id].get(p.settings));
-	const names = id === "voice" || id === "indicatorView" || id === "beatUnit" || id === "repeat" || id === "practice";
+	const names = id === "voice" || id === "indicatorView" || id === "beatUnit" || id === "repeat";
 	const cells = Array.from({ length: n }, (_, i) => {
 		const a = Math.floor(i * group);
 		const b = Math.max(a, Math.floor((i + 1) * group) - 1);
@@ -301,8 +299,8 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 				}
 				const axis = axisOf(e.clientX - s0.x, e.clientY - s0.y);
 				if (!axis) return;
-				// スイッチと、メーターの外から始めたときは、なぞっても変えない
-				if (axis === "x" || id === "practice" || s0.y < r.top - 2) {
+				// メーターの外から始めたときは、なぞっても変えない
+				if (axis === "x" || s0.y < r.top - 2) {
 					press.current = null;
 					dragged.current = true;
 					return;
@@ -321,12 +319,6 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 			onClick={(e) => {
 				const r = meter.current?.getBoundingClientRect();
 				if (!r || dragged.current) return;
-				// スイッチは、列のどこを押しても切り替わる
-				if (id === "practice") {
-					if (!sel) p.onSelect(id);
-					p.onTurn(id, s.index === 1 ? -1 : 1);
-					return;
-				}
 				if (e.clientY < r.top - 2) {
 					p.onSelect(id);
 					return;
@@ -380,10 +372,7 @@ const LadderEdit = ({ p, rows, top = 8, h = LADDER_H }: { p: Props; rows: ParamI
 		>
 			{rows.map((id, i) => (
 				<div key={id} className={css({ position: "relative", display: "grid" })} style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}>
-					{/* practice がオフの間、中身は暗くする（値は変えられる） */}
-					<div className={css({ display: "grid" })} style={{ opacity: p.panel === "sets" && id !== "practice" && !p.settings.sets.enabled && p.selected !== id ? 0.4 : 1 }}>
-						<Ladder p={p} id={id} w={w} bottom={h - 1} />
-					</div>
+					<Ladder p={p} id={id} w={w} bottom={h - 1} />
 				</div>
 			))}
 		</div>
@@ -553,8 +542,10 @@ export const PracticePage = (p: Props) => {
 	const { rows } = derive(p);
 	return (
 		<>
-			{/* オフの間は、縦メーターと同じく暗くする */}
-			<div className={css({ position: "absolute", left: 0, right: 0, top: "10px" })} style={{ opacity: p.settings.sets.enabled ? 1 : 0.4 }}>
+			<div className={css({ position: "absolute", left: 0, right: 0, top: "9px", display: "flex", justifyContent: "center" })}>
+				<ModeLabel practice />
+			</div>
+			<div className={css({ position: "absolute", left: 0, right: 0, top: "10px" })}>
 				<SetsGraph p={p} />
 			</div>
 			<LadderEdit p={p} rows={rows} {...PRACTICE_LADDER} />

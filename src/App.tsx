@@ -61,11 +61,13 @@ const App = () => {
 	const openPanel = (p: LcdPanel) => {
 		if (isLocked(p)) return;
 		// current 以外の案では、開いたらすぐ最初の項目をダイアルで変えられるようにする
-		setSelected(tune.lcdConcept !== "current" ? firstParam(p, m.settings) : null);
+		setSelected(tune.lcdConcept !== "current" ? firstParam(p) : null);
 		setPanel(p);
+		// ページがそのままモードになる: practice のページに来たらオン、拍と音符のページに戻ったらオフ
+		m.setPractice(p === "sets");
 	};
-	// 長押しで設定モードを開閉する。開いたときは拍と音符のページから
-	const onHold = () => (panel ? closePanel() : openPanel("beat"));
+	// 長押しで設定モードを開閉する。開くのは、いまのモードのページ
+	const onHold = () => (panel ? closePanel() : openPanel(isBareSets(m.settings.sets) ? "beat" : "sets"));
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
 
 	// ← →: 選ぶ項目を動かす。端まで行ったら隣のページへ（グリッドの案は、設定モードでなくても動ける）
@@ -73,7 +75,7 @@ const App = () => {
 		const concept = tune.lcdConcept;
 		if (!panel && !navWithoutPanel(concept)) return;
 		const rows = navRows(concept, panel, m.settings, concept === "score" && tune.editLcd !== "score");
-		const to = moveSelection(rows, selected, dir, panel ? firstParam(panel, m.settings) : null);
+		const to = moveSelection(rows, selected, dir, panel ? firstParam(panel) : null);
 		if (panel && to === selected) {
 			const next = PAGES[PAGES.indexOf(panel) + (dir === "right" ? 1 : -1)];
 			if (next) openPanel(next);

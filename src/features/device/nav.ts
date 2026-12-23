@@ -32,7 +32,7 @@ export const navRows = (concept: LcdConcept, panel: LcdPanel | null, s: Settings
 			return withoutRepeat([["playBars", "restBars"], ["bpm", "loops", "bpmStep"], ["repeat"]], s);
 		case "score":
 			// 回数（上） / 帯 / BPM の数字（下）
-			return withoutRepeat([["practice"], ["loops", "repeat"], ["playBars", "restBars"], ["bpmStep"]], s);
+			return withoutRepeat([["loops", "repeat"], ["playBars", "restBars"], ["bpmStep"]], s);
 		default:
 			return withoutRepeat([PANEL_ROWS.sets], s);
 	}

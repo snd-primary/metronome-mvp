@@ -356,7 +356,7 @@ const Rows = ({
 				const p = PARAMS[id];
 				const v = p.get(settings);
 				const sel = selected === id;
-				const showUnit = id !== "repeat" && id !== "practice" && !(id === "loops" && v === 0);
+				const showUnit = id !== "repeat" && !(id === "loops" && v === 0);
 				return (
 					<button
 						key={id}

@@ -39,6 +39,8 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 	const swallow = useRef(false);
 	const [holding, setHolding] = useState(false);
 	const [drag, setDrag] = useState<number | null>(null);
+	/** ページを送る動きを付けるか。設定モードに入ったときは、そのページが最初からそこにある */
+	const [slide, setSlide] = useState(false);
 
 	const page = panel ? PAGES.indexOf(panel) : 0;
 	const next = (dir: 1 | -1): LcdPanel | null => {
@@ -51,6 +53,7 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 		if (!panel && isLocked("beat")) return;
 		swallow.current = true;
 		press.current = null;
+		setSlide(false);
 		onHold();
 	});
 	useEffect(() => {
@@ -97,6 +100,7 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 					setHolding(false);
 					if (p.axis === "x" && panel) {
 						swallow.current = true;
+						setSlide(true);
 						e.currentTarget.setPointerCapture(e.pointerId);
 					}
 				}
@@ -120,14 +124,14 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 				className={css({ position: "absolute", inset: 0 })}
 				style={{
 					transform: `translateX(${-page * LCD.w + (drag ?? 0)}px)`,
-					transition: panel && drag === null ? "transform 220ms ease-out" : undefined,
+					transition: panel && slide && drag === null ? "transform 220ms ease-out" : undefined,
 				}}
 			>
 				<div className={css({ position: "absolute", inset: 0 })} inert={page !== 0}>
 					{first}
 				</div>
 				{panel && (
-					<div className={css({ position: "absolute", inset: 0 })} style={{ left: LCD.w, right: -LCD.w }} inert={page !== 1}>
+					<div className={css({ position: "absolute", inset: 0 })} style={{ left: LCD.w, right: -LCD.w, animation: "menu-open 180ms ease-out" }} inert={page !== 1}>
 						{rest}
 					</div>
 				)}

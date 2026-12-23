@@ -3,7 +3,7 @@
 // 仕様: /mnt/project-files/knowledge/SETS機能 仕様メモ.md
 
 export type SetsConfig = {
-	enabled: boolean; // practice のスイッチ。オフでも下の値は残す
+	enabled: boolean; // practice のオン・オフ。オフでも下の値は残す
 	playBars: number; // 演奏の小節数
 	restBars: number; // Restの小節数（0 = なし）
 	loops: number; // ループ回数（0 = 無限）
@@ -32,7 +32,7 @@ export const BPM_MAX = 300;
 export const clampBpm = (bpm: number) =>
 	Math.min(BPM_MAX, Math.max(BPM_MIN, bpm));
 
-/** 素の状態: practice のスイッチがオフ（値を設定しただけではオンにならない） */
+/** 素の状態: practice がオフ（値を設定しただけではオンにならない） */
 export const isBareSets = (s: SetsConfig) => !s.enabled;
 
 export const loopLength = (s: SetsConfig) => s.playBars + s.restBars;

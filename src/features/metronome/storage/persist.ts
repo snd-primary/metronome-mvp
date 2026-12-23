@@ -62,7 +62,7 @@ export const loadSaved = (defaultVolume: number, maxVolume: number): Saved => {
 			voice: pick(s.voice, VOICES, d.voice),
 			indicatorView: pick(s.indicatorView, INDICATOR_VIEWS, d.indicatorView),
 			sets: {
-				// スイッチができる前の保存: 値を設定してあれば、オンだった
+				// オン・オフを保存していなかったころの値: 値を設定してあれば、オンだった
 				enabled: typeof sets.enabled === "boolean" ? sets.enabled : restBars > 0 || loops > 0 || bpmStep !== 0,
 				playBars,
 				restBars,
