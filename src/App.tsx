@@ -45,7 +45,7 @@ const App = () => {
 	// 値を選んでいるあいだは 7セグ・単位・ダイアルの指針を選択色にする
 	const accent = selected ? tune.selectColor : tune.brushAccent ? tune.accentColor : "white";
 
-	// 再生中は practice の設定を開けない。practice で鳴っている間は note / meter も開けない（一時停止すると開ける）
+	// 再生中は practice の設定を開けない。practice で鳴っている間は拍と音符の設定も開けない（一時停止すると開ける）
 	const practicing = m.playing && !isBareSets(m.settings.sets);
 	const isLocked = (p: LcdPanel) => (p === "sets" ? m.playing : practicing);
 	const closePanel = () => {
@@ -65,6 +65,8 @@ const App = () => {
 		setSelected(opening && tune.lcdConcept !== "current" ? firstParam(p, m.settings) : null);
 		setPanel(opening ? p : null);
 	};
+	// 拍と音符の設定には閉じるキーがないので、back で閉じる（もう一度長押ししても閉じる）
+	const back = () => (panel === "beat" ? closePanel() : setSelected(null));
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
 
 	// 矢印キー（仮）: 選ぶ項目を動かす。キーが開いていなければ sets を開く（グリッドの案は開かずに動ける）
@@ -80,7 +82,7 @@ const App = () => {
 		setSelected(moveSelection(rows, selected, dir, p ? firstParam(p, m.settings) : null));
 	};
 
-	// キーボード: space = 再生/停止、矢印 = ダイアル、Esc = 選択解除
+	// キーボード: space = 再生/停止、矢印 = ダイアル、Esc = back
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.code === "Space") {
@@ -103,7 +105,7 @@ const App = () => {
 				e.preventDefault();
 				m.turn(active, -1);
 			} else if (e.key === "Escape") {
-				setSelected(null);
+				back();
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);
@@ -154,7 +156,7 @@ const App = () => {
 						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 						<PlayButton playing={m.playing} onPress={togglePlay} />
 						<TapTempoButton onTap={m.tapTempo} />
-						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} disabled={!panel && isLocked("sets") && !navWithoutPanel(tune.lcdConcept)} />
+						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={back} disabled={!panel && isLocked("sets") && !navWithoutPanel(tune.lcdConcept)} />
 						{tune.brushMicro && <MicroLabels settings={m.settings} volume={m.volume} />}
 						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
 						<Lcd

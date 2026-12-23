@@ -16,7 +16,7 @@ const KEYS: Record<Exclude<ArrowMode, "none">, Key[]> = {
 	],
 };
 
-/** LCD 操作用の物理キー（仮）。形は note / meter / sets キーに合わせる */
+/** LCD 操作用の物理キー（仮）。形は prac キーに合わせる */
 export const ArrowKeys = ({
 	mode,
 	onMove,

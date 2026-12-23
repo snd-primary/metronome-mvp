@@ -37,7 +37,7 @@ export const Readout = (props: LcdContentProps) => {
 				</Cell>
 				<Cell
 					label="meter"
-					lit={lit("meter")}
+					lit={lit("beat")}
 					sel={selected === "beatsPerBar"}
 					onClick={() => onSelect("beatsPerBar")}
 				>
@@ -46,7 +46,7 @@ export const Readout = (props: LcdContentProps) => {
 				</Cell>
 				<Cell
 					label="note"
-					lit={lit("note")}
+					lit={lit("beat")}
 					sel={selected === "subdivision"}
 					onClick={() => onSelect("subdivision")}
 				>

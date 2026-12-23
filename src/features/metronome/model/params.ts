@@ -241,15 +241,14 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 	},
 };
 
-/** LCDのキーごとに並べる行 */
-export type LcdPanel = "note" | "meter" | "sets";
+/** LCD に開く設定画面。beat = 拍と音符（インジケーターの長押し）/ sets = practice（prac キー） */
+export type LcdPanel = "beat" | "sets";
 
 export const PANEL_ROWS: Record<LcdPanel, ParamId[]> = {
-	note: ["subdivision", "voice"],
-	meter: ["beatsPerBar", "beatUnit", "indicatorView"],
+	beat: ["beatsPerBar", "beatUnit", "subdivision", "voice", "indicatorView"],
 	sets: ["practice", "playBars", "restBars", "loops", "bpmStep", "repeat"],
 };
 
-/** キーを開いたときに最初に選ぶ項目。practice がオフのときはスイッチ、オンのときは中身の先頭 */
+/** 設定画面を開いたときに最初に選ぶ項目。practice がオフのときはスイッチ、オンのときは中身の先頭 */
 export const firstParam = (panel: LcdPanel, s: Settings): ParamId =>
 	panel === "sets" && s.sets.enabled ? "playBars" : PANEL_ROWS[panel][0];

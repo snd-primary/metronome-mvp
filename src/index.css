@@ -7,3 +7,23 @@
 		overscroll-behavior: none;
 	}
 }
+
+/* インジケーターの長押しの進み具合 */
+@keyframes hold-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+/* 拍と音符の設定が、インジケーターの下から展開する */
+@keyframes menu-open {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}

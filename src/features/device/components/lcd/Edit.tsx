@@ -10,11 +10,11 @@ import { plain, text, tiny } from "./styles";
 import type { LcdContentProps } from "./types";
 
 /**
- * 設定中（note / meter / sets キー）の LCD を、通常表示（sweep）のトンマナに寄せる案。
+ * 設定中（拍と音符 / practice）の LCD を、通常表示（sweep）のトンマナに寄せる案。
  * playground の look > edit lcd で切り替える。
  * - arc: 通常表示の弧が、選んだ項目の目盛りに変わる
  * - ladder: 項目ごとに縦のメーターを並べる。全部の値がいつも見え、メーターを直接なぞって変えられる（採用）
- * - graph: 設定した結果を図で見せる（note / meter = 1小節、sets = 練習全体の BPM の階段）
+ * - graph: 設定した結果を図で見せる（拍と音符 = 1小節、sets = 練習全体の BPM の階段）
  *
  * どれも、項目はタップか ◀ ▶ で選び、ダイアルで変える。選んでいるものだけ選択色。
  * 白い枠はボタンだけに使うので、ここでは使わない
@@ -359,7 +359,7 @@ const LadderEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
 
 const G = { x: 24, w: 344, top: 30, bottom: 96 };
 
-/** note / meter: いまの1小節。1セル = 1つの音、高さ = 強さ */
+/** 拍と音符: いまの1小節。1セル = 1つの音、高さ = 強さ */
 const BarGraph = ({ p }: { p: Props }) => {
 	const tune = useTune();
 	const { beatsPerBar, subdivision, beatLevels, beatUnit, voice } = p.settings;

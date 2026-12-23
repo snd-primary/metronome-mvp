@@ -19,6 +19,7 @@ import {
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
 import { glowStyle, lcdGaugeTop, restFill, useTune } from "../../../shared/tune/tune";
+import { HoldArea } from "./HoldArea";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
@@ -53,7 +54,7 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
-// 1枚の LCD。上に拍のインジケーター、下に計器（lcdGaugeTop から）。note / meter / prac キーは LCD の外（下）に置く
+// 1枚の LCD。上に拍のインジケーター、下に計器（lcdGaugeTop から）。拍と音符の設定はインジケーターの長押し、practice は LCD の外（下）の prac キーで開く
 export const Lcd = (props: Props) => {
 	const { settings, panel, playback, elapsed, flash } = props;
 	const tune = useTune();
@@ -95,9 +96,11 @@ export const Lcd = (props: Props) => {
 				<InsetPath d={LCD_BG} />
 			</svg>
 
-			{props.indicator}
+			<HoldArea disabled={props.isLocked("beat")} onHold={() => props.onKey("beat")}>
+				{props.indicator}
+			</HoldArea>
 
-			<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: lcdGaugeTop(tune) }}>
+			<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: lcdGaugeTop(tune), animation: panel === "beat" ? "menu-open 180ms ease-out" : undefined }}>
 			{bareView ? (
 				tune.bareLcd === "list" ? <BareView {...props} /> : <BareGauge kind={tune.bareLcd} {...props} />
 			) : concept === "score" && panel && tune.editLcd !== "score" ? (
@@ -158,7 +161,7 @@ export const Lcd = (props: Props) => {
 			</div>
 			</div>
 		</div>
-		<ConfigKeys panel={panel} isLocked={props.isLocked} onKey={props.onKey} practice={practice} />
+		<PracKey open={panel === "sets"} locked={props.isLocked("sets")} onPress={() => props.onKey("sets")} practice={practice} />
 		</>
 	);
 };
@@ -401,9 +404,6 @@ const SetsResult = ({ settings, panel, playback }: Props) => {
 	);
 };
 
-// config-btns: root 座標 (196,396) 183×42, gap 4。LCD のすぐ下。矢印キーとの間は、7セグの単位（beats など）がはみ出すぶん空ける。meter だけ固定幅
-const KEYS: { id: LcdPanel; w?: number }[] = [{ id: "note" }, { id: "meter", w: 66 }, { id: "sets" }];
-
 /** practice の状態。off = 設定なし / ready = 設定済みで停止中 / on = 鳴っている */
 type Practice = "off" | "ready" | "on";
 
@@ -435,55 +435,39 @@ const PracticeLamp = ({ state }: { state: Practice }) => {
 
 const LOCKED = "rgba(255,255,255,0.35)";
 
-const ConfigKeys = ({
-	panel,
-	isLocked,
-	onKey,
-	practice,
-}: {
-	panel: LcdPanel | null;
-	isLocked: (p: LcdPanel) => boolean;
-	onKey: (p: LcdPanel) => void;
-	practice: Practice;
-}) => (
-	<div className={css({ position: "absolute", left: "196px", top: "396px", w: "183px", h: "42px", display: "flex", gap: "4px" })}>
-		{KEYS.map((k) => {
-			const on = panel === k.id;
-			// 開けないキーは暗くする（表示灯はそのまま）
-			const locked = isLocked(k.id);
-			return (
-				<button
-					key={k.id}
-					type="button"
-					disabled={locked}
-					onClick={() => onKey(k.id)}
-					className={cx(
-						text,
-						css({
-							position: "relative",
-							h: "full",
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "center",
-							border: "0.517px solid white",
-							rounded: "6.207px",
-							fontSize: "11px",
-							letterSpacing: "1.1px",
-							cursor: "pointer",
-						}),
-					)}
-					style={{
-						flex: k.w ? `0 0 ${k.w}px` : "1 0 0",
-						background: on ? "white" : "black",
-						color: on ? "black" : locked ? LOCKED : "white",
-						borderColor: locked ? LOCKED : undefined,
-						cursor: locked ? "default" : undefined,
-					}}
-				>
-					{k.id === "sets" ? SETS_NAME : k.id}
-					{k.id === "sets" && !(on && practice === "off") && <PracticeLamp state={practice} />}
-				</button>
-			);
-		})}
-	</div>
+// prac キー: root 座標 (324.5,396) 54.5×42。LCD のすぐ下
+const PracKey = ({ open, locked, onPress, practice }: { open: boolean; locked: boolean; onPress: () => void; practice: Practice }) => (
+	<button
+		type="button"
+		disabled={locked}
+		onClick={onPress}
+		className={cx(
+			text,
+			css({
+				position: "absolute",
+				left: "324.5px",
+				top: "396px",
+				w: "54.5px",
+				h: "42px",
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "center",
+				border: "0.517px solid white",
+				rounded: "6.207px",
+				fontSize: "11px",
+				letterSpacing: "1.1px",
+				cursor: "pointer",
+			}),
+		)}
+		// 開けないときは暗くする（表示灯はそのまま）
+		style={{
+			background: open ? "white" : "black",
+			color: open ? "black" : locked ? LOCKED : "white",
+			borderColor: locked ? LOCKED : undefined,
+			cursor: locked ? "default" : undefined,
+		}}
+	>
+		{SETS_NAME}
+		{!(open && practice === "off") && <PracticeLamp state={practice} />}
+	</button>
 );

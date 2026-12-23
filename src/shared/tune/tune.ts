@@ -21,7 +21,7 @@ export type DotShape = (typeof DOT_SHAPES)[number];
 export const BARE_LCDS = ["list", "sweep", "sweep-tape", "tape", "panel"] as const;
 export type BareLcd = (typeof BARE_LCDS)[number];
 
-/** 設定中（note / meter / sets キー）の LCD の案。score = 前の表示（lcd/Edit.tsx） */
+/** 設定中（拍と音符 / practice）の LCD の案。score = 前の表示（lcd/Edit.tsx） */
 export const EDIT_LCDS = ["score", "arc", "ladder", "graph"] as const;
 export type EditLcd = (typeof EDIT_LCDS)[number];
 
@@ -65,6 +65,7 @@ export const TUNE = {
 	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）
+	menuHoldMs: 1000, // インジケーターを長押しして、拍と音符の設定が開くまでの時間（ms）
 	editLcd: "ladder" as EditLcd, // 設定中の LCD は ladder（項目ごとの縦メーター）を採用。候補は EDIT_LCDS
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
 	pracLcd: "tint" as PracLcd, // practice で鳴っている間の LCD の地。候補は PRAC_LCDS

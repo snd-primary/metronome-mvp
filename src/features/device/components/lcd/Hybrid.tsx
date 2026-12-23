@@ -57,10 +57,10 @@ const CompactGrid = (props: LcdContentProps) => {
 			<Mini label="bpm" lit={lit("always")} sel={selected === "bpm"} onClick={() => onSelect("bpm")}>
 				{settings.bpm}
 			</Mini>
-			<Mini label="meter" lit={lit("meter")} sel={selected === "beatsPerBar"} onClick={() => onSelect("beatsPerBar")}>
+			<Mini label="meter" lit={lit("beat")} sel={selected === "beatsPerBar"} onClick={() => onSelect("beatsPerBar")}>
 				{settings.beatsPerBar}/{settings.beatUnit}
 			</Mini>
-			<Mini label="note" lit={lit("note")} sel={selected === "subdivision"} onClick={() => onSelect("subdivision")}>
+			<Mini label="note" lit={lit("beat")} sel={selected === "subdivision"} onClick={() => onSelect("subdivision")}>
 				{SUBDIVISION_NAMES[settings.subdivision]}
 			</Mini>
 			<Mini label="loop" lit={lit("sets")} sel={selected === "playBars" || selected === "restBars"}>
