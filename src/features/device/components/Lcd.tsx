@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
-import { LCD, LCD_BG } from "../assets/shapes";
+import { useLcd } from "../layout";
 import {
 	PANEL_ROWS,
 	PARAMS,
@@ -18,7 +18,7 @@ import {
 	loopLength,
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
-import { glowStyle, lcdGaugeTop, restFill, useTune } from "../../../shared/tune/tune";
+import { glowStyle, restFill, useTune } from "../../../shared/tune/tune";
 import { LcdPager } from "./LcdPager";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
@@ -57,7 +57,7 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
-// 1枚の LCD。ふだんは上に拍のインジケーター、下に計器（lcdGaugeTop から）。
+// 1枚の LCD。ふだんは上に拍のインジケーター、下に計器（gaugeTop から）。
 // インジケーターの長押しで設定モードになり、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
 export const Lcd = (props: Props) => {
 	const { settings, panel } = props;
@@ -67,17 +67,18 @@ export const Lcd = (props: Props) => {
 	// practice で鳴っている間は LCD の地を変える。設定中は、選択色が読めるように設定の地のまま
 	const pracLcd = practicing && panel === null ? tune.pracLcd : "off";
 	const ground = panel ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black";
-	const gaugeTop = lcdGaugeTop(tune);
+	const lcd = useLcd();
+	const { gaugeTop } = lcd;
 
 	return (
 		<div
 			className={css({ position: "absolute", left: 0 })}
-			style={{ top: LCD.top, width: LCD.w, height: LCD.h, "--lcd-bg": ground, ...glowStyle(tune, "display") } as CSSProperties}
+			style={{ top: lcd.top, width: lcd.w, height: lcd.h, "--lcd-bg": ground, ...glowStyle(tune, "display") } as CSSProperties}
 		>
 			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
-				<svg className={css({ position: "absolute", inset: 0 })} width={LCD.w} height={LCD.h} viewBox={`0 0 ${LCD.w} ${LCD.h}`}>
-					<path d={LCD_BG} fill={ground} />
-					<InsetPath d={LCD_BG} />
+				<svg className={css({ position: "absolute", inset: 0 })} width={lcd.w} height={lcd.h} viewBox={`0 0 ${lcd.w} ${lcd.h}`}>
+					<path d={lcd.path} fill={ground} />
+					<InsetPath d={lcd.path} />
 				</svg>
 				<LcdPager
 					panel={panel}

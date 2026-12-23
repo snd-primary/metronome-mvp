@@ -1,17 +1,13 @@
 // Figma（sets-edit-C 行リスト＋ダイアル / LCD は sets-edit-B 改修中3）から書き出した外形パス。
 // 座標は各要素の書き出し範囲が原点。
 
-/** LCD の位置と大きさ（root 座標）。拍のインジケーターと、その下の計器が1枚に収まる */
-export const LCD = { top: 50, w: 386, h: 337 };
-
-/** LCD の外枠 386×337。角の丸みは 48、右の辺は下へ行くほど 4.5 内側に入る */
-export const LCD_BG = (() => {
-	const { w, h } = LCD;
+/** LCD の外枠 w×h。角の丸みは 48、右の辺は下へ行くほど 4.5 内側に入る */
+export const lcdBg = (w: number, h: number) => {
 	const r = 48;
 	const k = r * 0.4477; // 円弧をベジェで近似するときの、角から制御点までの距離
 	const b = w - 4.5; // 右下の角の x
 	return `M${r} 0H${w - r}C${w - k} 0 ${w} ${k} ${w} ${r}L${b} ${h - r}C${b} ${h - k} ${b - k} ${h} ${b - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
-})();
+};
 
 /** play/pause ボタン 外側 212×186 / 内側 149×148 */
 export const PLAY_OUTER =

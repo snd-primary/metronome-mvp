@@ -62,7 +62,8 @@ export const TUNE = {
 	selectColor: "#f6ff75", // 選択中の値（ブロック・7セグ・ダイアルの指針）
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
-	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）
+	topMargin: 12, // 画面の上の余白の最小（px）。カメラにかかる開き方のときは、端末が伝えてくる分まで自動で広がる
+	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）。LCD の高さが 337 のときの値で、LCD が高い画面では伸びる
 	menuHoldMs: 1000, // インジケーターを長押しして、拍と音符の設定が開くまでの時間（ms）
 	editLcd: "ladder" as EditLcd, // 設定中の LCD は ladder（項目ごとの縦メーター）を採用。候補は EDIT_LCDS
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
@@ -110,9 +111,6 @@ const subscribe = (l: () => void) => {
 };
 
 export const useTune = () => useSyncExternalStore(subscribe, getTune);
-
-/** LCD の中で、計器（拍の下の表示）が始まる高さ。score 以外の案は中身の背が高いので、上から始める */
-export const lcdGaugeTop = (t: Tune) => (t.lcdConcept === "score" ? 180 : 161);
 
 /** scope に発光をかけるときの style。display = 表示部（インジケーター・7セグ・LCD）、all = 画面全体 */
 export const glowStyle = (t: Tune, scope: "display" | "all") =>

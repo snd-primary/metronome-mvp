@@ -10,6 +10,7 @@ import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
 import { Lcd } from "./features/device/components/Lcd";
 import { PAGES } from "./features/device/pages";
+import { LayoutContext, CONTROLS_H, ROOT_W, layoutOf, type Viewport } from "./features/device/layout";
 import { BpmView } from "./features/device/components/BpmView";
 import {
 	PlayButton,
@@ -17,25 +18,27 @@ import {
 	VolumeSlider,
 } from "./features/device/components/PhysicalButtons";
 
-// Figmaのフレーム（402×874）をそのまま画面に収まるよう拡大縮小する
-const FRAME_W = 402;
-const FRAME_H = 874;
+const readViewport = (): Viewport => ({
+	w: window.innerWidth,
+	h: window.innerHeight,
+	safeTop: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0,
+});
 
-const useFitScale = () => {
-	const calc = () => Math.min(window.innerWidth / FRAME_W, window.innerHeight / FRAME_H);
-	const [scale, setScale] = useState(calc);
+const useViewport = () => {
+	const [viewport, setViewport] = useState(readViewport);
 	useEffect(() => {
-		const onResize = () => setScale(calc());
+		const onResize = () => setViewport(readViewport());
 		window.addEventListener("resize", onResize);
 		return () => window.removeEventListener("resize", onResize);
 	}, []);
-	return scale;
+	return viewport;
 };
 
 const App = () => {
 	const m = useMetronome();
-	const scale = useFitScale();
 	const tune = useTune();
+	const layout = layoutOf(useViewport(), tune.topMargin);
+	const { scale } = layout;
 	const [panel, setPanel] = useState<LcdPanel | null>(null);
 	const [selected, setSelected] = useState<ParamId | null>(null);
 
@@ -129,12 +132,12 @@ const App = () => {
 				WebkitUserSelect: "none",
 			})}
 		>
-			<div style={{ width: FRAME_W * scale, height: FRAME_H * scale }}>
+			<div style={{ width: ROOT_W * scale, height: layout.h * scale }}>
 				<div
-					className={css({ position: "relative", bg: "black", p: "8px", transformOrigin: "top left" })}
-					style={{ width: FRAME_W, height: FRAME_H, transform: `scale(${scale})` }}
+					className={css({ position: "relative", bg: "black", transformOrigin: "top left" })}
+					style={{ width: ROOT_W, height: layout.h, transform: `scale(${scale})` }}
 				>
-					{/* root: 386×858 */}
+					{/* root: 幅 386。高さは画面の縦横比で変わる（layout.ts） */}
 					{/* 発光: ぼかした像を元の絵に重ねる（暗い部品は光らない） */}
 					<svg width={0} height={0} className={css({ position: "absolute" })} aria-hidden>
 						<filter id={GLOW_FILTER_ID} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
@@ -149,43 +152,47 @@ const App = () => {
 						</filter>
 					</svg>
 					<div
-						className={css({ position: "relative", w: "386px", h: "858px", overflow: "hidden" })}
+						className={css({ position: "absolute", inset: 0, overflow: "hidden" })}
 						style={glowStyle(tune, "all")}
 					>
-						<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
-						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
-						<PlayButton playing={m.playing} onPress={togglePlay} />
-						<TapTempoButton onTap={m.tapTempo} />
-						{tune.brushMicro && <MicroLabels settings={m.settings} volume={m.volume} />}
-						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
-						<Lcd
-							indicator={
-								<Indicator
-									bpm={m.settings.bpm}
-									beatsPerBar={m.settings.beatsPerBar}
-									subdivision={sub}
-									levels={m.settings.beatLevels}
-									view={m.settings.indicatorView}
-									onBeatTap={m.cycleBeat}
-									tick={m.playback.started ? pos.tick : -1}
-									isRest={m.playback.isRest}
-								/>
-							}
-							settings={m.settings}
-							panel={panel}
-							selected={selected}
-							playing={m.playing}
-							playback={m.playback}
-							elapsed={m.elapsed}
-							startBpm={m.startBpm}
-							flash={flash}
-							isLocked={isLocked}
-							onHold={onHold}
-							onPage={openPanel}
-							onSelect={onSelect}
-							onTurn={m.turn}
-							onReset={m.reset}
-						/>
+						<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: layout.controlsY, height: CONTROLS_H }}>
+							<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
+							<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
+							<PlayButton playing={m.playing} onPress={togglePlay} />
+							<TapTempoButton onTap={m.tapTempo} />
+							{tune.brushMicro && <MicroLabels volume={m.volume} />}
+							<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
+						</div>
+						<LayoutContext value={layout}>
+							<Lcd
+								indicator={
+									<Indicator
+										bpm={m.settings.bpm}
+										beatsPerBar={m.settings.beatsPerBar}
+										subdivision={sub}
+										levels={m.settings.beatLevels}
+										view={m.settings.indicatorView}
+										onBeatTap={m.cycleBeat}
+										tick={m.playback.started ? pos.tick : -1}
+										isRest={m.playback.isRest}
+									/>
+								}
+								settings={m.settings}
+								panel={panel}
+								selected={selected}
+								playing={m.playing}
+								playback={m.playback}
+								elapsed={m.elapsed}
+								startBpm={m.startBpm}
+								flash={flash}
+								isLocked={isLocked}
+								onHold={onHold}
+								onPage={openPanel}
+								onSelect={onSelect}
+								onTurn={m.turn}
+								onReset={m.reset}
+							/>
+						</LayoutContext>
 					</div>
 				</div>
 			</div>

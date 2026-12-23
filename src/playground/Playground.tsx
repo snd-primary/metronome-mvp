@@ -41,6 +41,7 @@ export const Playground = () => {
 			pracLcd: { value: TUNE.pracLcd, options: [...PRAC_LCDS], label: "prac lcd" },
 			pracTint: { value: TUNE.pracTint, label: "prac tint" },
 			modeLabel: { value: TUNE.modeLabel, label: "mode label" },
+			topMargin: { value: TUNE.topMargin, min: 0, max: 80, step: 1, label: "top margin" },
 			lcdCellH: { value: TUNE.lcdCellH, min: 60, max: 150, step: 1, label: "lcd cell height" },
 			menuHoldMs: { value: TUNE.menuHoldMs, min: 300, max: 2000, step: 50, label: "menu hold ms" },
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },

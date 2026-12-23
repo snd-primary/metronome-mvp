@@ -5,6 +5,7 @@ import { restFill, useTune, type EditLcd } from "../../../../shared/tune/tune";
 import { BEAT_UNITS, INDICATOR_VIEWS, PARAMS, VOICES, type LcdPanel, type ParamId, type Settings } from "../../../metronome/model/params";
 import { BPM_MAX, BPM_MIN, MAX_LOOP_BARS, bpmForLoop } from "../../../metronome/model/sets";
 import { axisOf } from "../../gesture";
+import { useLcd } from "../../layout";
 import { ARC } from "./arc";
 import { SUBDIVISION_NAMES, derive, signed } from "./derive";
 import { ModeLabel } from "./ModeLabel";
@@ -233,7 +234,7 @@ const ArcEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
 const LADDER = { top: 18, w: 14 };
 /** 縦メーターの並びの高さ。拍と音符のページは下半分、practice のページは図の下いっぱい */
 const LADDER_H = 131;
-const PRACTICE_LADDER = { top: 138, h: 181 };
+const PRACTICE_LADDER_TOP = 138;
 /** 値を7セグで横に置ける列の幅。狭いときは項目名の下に文字で出し、メーターをその下から始める */
 const LADDER_ROOMY = 150;
 const LADDER_TOP_NARROW = 32;
@@ -539,6 +540,7 @@ export const EditGauge = ({ kind, ...p }: Props & { kind: Exclude<EditLcd, "scor
 
 /** practice のページ。LCD 全体を使い、上に練習全体の図、下に縦メーターを並べる */
 export const PracticePage = (p: Props) => {
+	const lcd = useLcd();
 	const { rows } = derive(p);
 	return (
 		<>
@@ -548,7 +550,7 @@ export const PracticePage = (p: Props) => {
 			<div className={css({ position: "absolute", left: 0, right: 0, top: "10px" })}>
 				<SetsGraph p={p} />
 			</div>
-			<LadderEdit p={p} rows={rows} {...PRACTICE_LADDER} />
+			<LadderEdit p={p} rows={rows} top={PRACTICE_LADDER_TOP} h={lcd.h - PRACTICE_LADDER_TOP - 18} />
 		</>
 	);
 };

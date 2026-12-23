@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { css } from "../../../../styled-system/css";
-import { lcdGaugeTop, useTune } from "../../../shared/tune/tune";
+import { useTune } from "../../../shared/tune/tune";
 import type { LcdPanel } from "../../metronome/model/params";
-import { LCD, LCD_BG } from "../assets/shapes";
 import { axisOf } from "../gesture";
+import { useLcd } from "../layout";
 import { PAGES } from "../pages";
 
 /** 押し始めてから進み具合の線を出すまでの時間（ms）。ふつうのタップでは出さない */
@@ -34,6 +34,7 @@ type Props = {
  */
 export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props) => {
 	const tune = useTune();
+	const lcd = useLcd();
 	const press = useRef<Press | null>(null);
 	/** 長押しやスワイプのあと、指を離したときのクリックを捨てる */
 	const swallow = useRef(false);
@@ -63,7 +64,7 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 	}, [holding, tune.menuHoldMs]);
 
 	/** 画面の px を LCD の座標に直す倍率 */
-	const unit = (e: PointerEvent) => LCD.w / e.currentTarget.getBoundingClientRect().width;
+	const unit = (e: PointerEvent) => lcd.w / e.currentTarget.getBoundingClientRect().width;
 
 	const end = (e: PointerEvent, commit: boolean) => {
 		setHolding(false);
@@ -80,13 +81,13 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 	return (
 		<div
 			className={css({ position: "absolute", inset: 0, touchAction: "none" })}
-			style={{ clipPath: `path("${LCD_BG}")`, WebkitTouchCallout: "none" }}
+			style={{ clipPath: `path("${lcd.path}")`, WebkitTouchCallout: "none" }}
 			onPointerDown={(e) => {
 				if (!e.isPrimary || e.button !== 0) return;
 				swallow.current = false;
 				// ふだんは、長押しできるのはインジケーターの範囲だけ
 				const y = (e.clientY - e.currentTarget.getBoundingClientRect().top) * unit(e);
-				if (!panel && (y > lcdGaugeTop(tune) || isLocked("beat"))) return;
+				if (!panel && (y > lcd.gaugeTop || isLocked("beat"))) return;
 				press.current = { x: e.clientX, y: e.clientY, at: e.timeStamp, axis: null };
 				setHolding(true);
 			}}
@@ -123,7 +124,7 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 			<div
 				className={css({ position: "absolute", inset: 0 })}
 				style={{
-					transform: `translateX(${-page * LCD.w + (drag ?? 0)}px)`,
+					transform: `translateX(${-page * lcd.w + (drag ?? 0)}px)`,
 					transition: panel && slide && drag === null ? "transform 220ms ease-out" : undefined,
 				}}
 			>
@@ -131,7 +132,7 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 					{first}
 				</div>
 				{panel && (
-					<div className={css({ position: "absolute", inset: 0 })} style={{ left: LCD.w, right: -LCD.w, animation: "menu-open 180ms ease-out" }} inert={page !== 1}>
+					<div className={css({ position: "absolute", inset: 0 })} style={{ left: lcd.w, right: -lcd.w, animation: "menu-open 180ms ease-out" }} inert={page !== 1}>
 						{rest}
 					</div>
 				)}
@@ -141,7 +142,7 @@ export const LcdPager = ({ panel, isLocked, onHold, onPage, first, rest }: Props
 				<div
 					className={css({ position: "absolute", left: "22px", right: "22px", h: "2px", pointerEvents: "none", transformOrigin: "left" })}
 					style={{
-						top: panel === "sets" ? 130 : lcdGaugeTop(tune) - 6,
+						top: panel === "sets" ? 130 : lcd.gaugeTop - 6,
 						background: tune.selectColor,
 						animation: `hold-progress ${Math.max(0, tune.menuHoldMs - SHOW_AFTER)}ms linear ${SHOW_AFTER}ms both`,
 					}}

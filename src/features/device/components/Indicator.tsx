@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 import { css } from "../../../../styled-system/css";
-import { isMatrix, lcdGaugeTop, restFill, useTune } from "../../../shared/tune/tune";
+import { isMatrix, restFill, useTune } from "../../../shared/tune/tune";
 import { donutLayout } from "../donutLayout";
+import { useLcd } from "../layout";
 import { DonutBeat } from "./DonutBeat";
 import { MatrixBeat } from "./MatrixBeat";
 import type { BeatLevel, IndicatorView } from "../../metronome/model/params";
@@ -79,12 +80,14 @@ export const Indicator = ({ bpm, beatsPerBar, subdivision, levels, view, onBeatT
 	const headLit = dotsRest ? litStyle : { background: headColor };
 	const style = view === "donut" ? "donut" : tune.indicatorStyle;
 	const donut = style === "donut";
-	const cellH = tune.lcdCellH;
+	const lcd = useLcd();
+	// LCD が高くなったぶんは、セルと、計器との間とで分ける
+	const cellH = tune.lcdCellH + Math.max(0, lcd.h - 337) * 0.6;
 	// 速いテンポでは、次の音までに点灯・消灯が終わるように縮める
 	const cellMs = 60000 / bpm / subdivision;
 	const fadeInMs = Math.min(tune.donutFadeInMs, cellMs * 0.6);
 	const fadeOutMs = Math.min(tune.donutFadeOutMs, cellMs);
-	const areaH = lcdGaugeTop(tune) - DONUT_AREA.y;
+	const areaH = lcd.gaugeTop - DONUT_AREA.y;
 	const donuts = donutLayout(beatsPerBar, {
 		w: DONUT_AREA.w,
 		h: areaH,

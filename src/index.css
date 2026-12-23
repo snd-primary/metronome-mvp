@@ -1,6 +1,10 @@
 @layer reset, base, tokens, recipes, utilities;
 
 @layer base {
+	:root {
+		/* カメラや時計を避ける余白。App が読む */
+		--safe-top: env(safe-area-inset-top, 0px);
+	}
 	html,
 	body {
 		background: black;
