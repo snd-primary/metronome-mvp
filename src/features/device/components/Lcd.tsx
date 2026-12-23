@@ -1,7 +1,7 @@
-import { useRef } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
-import { lcdBg } from "../assets/shapes";
+import { LCD, LCD_BG } from "../assets/shapes";
 import {
 	PANEL_ROWS,
 	PARAMS,
@@ -18,7 +18,7 @@ import {
 	loopLength,
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
-import { glowStyle, lcdShift, lcdTabLift, restFill, useTune } from "../../../shared/tune/tune";
+import { glowStyle, lcdGaugeTop, restFill, useTune } from "../../../shared/tune/tune";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
@@ -30,6 +30,8 @@ import { EditGauge } from "./lcd/Edit";
 import { RunGauge } from "./lcd/Run";
 
 type Props = {
+	/** 上側に置く拍のインジケーター */
+	indicator: ReactNode;
 	playing: boolean;
 	settings: Settings;
 	panel: LcdPanel | null;
@@ -51,14 +53,11 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
-// control-lcd: (0,204) 386×251。lcdShift のぶん上端が下がり、lcdTabLift のぶん右下の出っ張りとキーが上がる
+// 1枚の LCD。上に拍のインジケーター、下に計器（lcdGaugeTop から）。note / meter / prac キーは LCD の外（下）に置く
 export const Lcd = (props: Props) => {
 	const { settings, panel, playback, elapsed, flash } = props;
 	const tune = useTune();
 	const concept = tune.lcdConcept;
-	const shift = lcdShift(tune);
-	const lift = lcdTabLift(tune);
-	const bg = lcdBg(shift, lift);
 	// 編集中の地: current は SETS のときだけ、ほかの案はどのキーでも
 	const editBg = concept === "current" ? panel === "sets" : panel !== null;
 	const sets = settings.sets;
@@ -73,6 +72,8 @@ export const Lcd = (props: Props) => {
 	// 左上が空いている表示だけ。score は見出しの行に自分で出す
 	const showMode = tune.modeLabel && panel === null && concept === "score" && (bare ? tune.bareLcd === "sweep" : tune.setsLcd === "arc");
 
+	const ground = editBg ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black";
+
 	let center = "";
 	if (panel === "sets") center = `${loopLength(sets)} / ${MAX_LOOP_BARS} bars`;
 	else if (!bare && playback.started) {
@@ -83,16 +84,20 @@ export const Lcd = (props: Props) => {
 	}
 
 	return (
+		<>
 		<div
-			className={css({ position: "absolute", left: 0, w: "386px" })}
-			style={{ top: 204 + shift, height: 251 - shift, ...glowStyle(tune, "display") }}
+			className={css({ position: "absolute", left: 0 })}
+			style={{ top: LCD.top, width: LCD.w, height: LCD.h, "--lcd-bg": ground, ...glowStyle(tune, "display") } as CSSProperties}
 		>
 			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
-			<svg className={css({ position: "absolute", inset: 0 })} width={386} height={251 - shift} viewBox={`0 0 386 ${251 - shift}`}>
-				<path d={bg} fill={editBg ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black"} />
-				<InsetPath d={bg} />
+			<svg className={css({ position: "absolute", inset: 0 })} width={LCD.w} height={LCD.h} viewBox={`0 0 ${LCD.w} ${LCD.h}`}>
+				<path d={LCD_BG} fill={ground} />
+				<InsetPath d={LCD_BG} />
 			</svg>
 
+			{props.indicator}
+
+			<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: lcdGaugeTop(tune) }}>
 			{bareView ? (
 				tune.bareLcd === "list" ? <BareView {...props} /> : <BareGauge kind={tune.bareLcd} {...props} />
 			) : concept === "score" && panel && tune.editLcd !== "score" ? (
@@ -151,8 +156,10 @@ export const Lcd = (props: Props) => {
 				</div>
 			)}
 			</div>
-			<ConfigKeys panel={panel} isLocked={props.isLocked} onKey={props.onKey} practice={practice} top={201 - shift - lift} />
+			</div>
 		</div>
+		<ConfigKeys panel={panel} isLocked={props.isLocked} onKey={props.onKey} practice={practice} />
+		</>
 	);
 };
 
@@ -382,7 +389,7 @@ const SetsResult = ({ settings, panel, playback }: Props) => {
 		<div
 			className={cx(
 				text,
-				css({ position: "absolute", left: "200px", top: "186px", display: "flex", gap: "8px", fontSize: "7px", letterSpacing: "0.7px" }),
+				css({ position: "absolute", left: "200px", top: "158px", display: "flex", gap: "8px", fontSize: "7px", letterSpacing: "0.7px" }),
 			)}
 		>
 			{items.map((it) => (
@@ -394,12 +401,8 @@ const SetsResult = ({ settings, panel, playback }: Props) => {
 	);
 };
 
-// config-btns: (196,201) 183×42, gap 4。meter だけ固定幅
-const KEYS: { id: LcdPanel; w?: number; radius: string }[] = [
-	{ id: "note", radius: "6.207px 6.207px 6.207px 27px" },
-	{ id: "meter", w: 66, radius: "6.207px" },
-	{ id: "sets", radius: "6.207px 6.207px 29px 6.207px" },
-];
+// config-btns: root 座標 (196,396) 183×42, gap 4。LCD のすぐ下。矢印キーとの間は、7セグの単位（beats など）がはみ出すぶん空ける。meter だけ固定幅
+const KEYS: { id: LcdPanel; w?: number }[] = [{ id: "note" }, { id: "meter", w: 66 }, { id: "sets" }];
 
 /** practice の状態。off = 設定なし / ready = 設定済みで停止中 / on = 鳴っている */
 type Practice = "off" | "ready" | "on";
@@ -437,15 +440,13 @@ const ConfigKeys = ({
 	isLocked,
 	onKey,
 	practice,
-	top,
 }: {
 	panel: LcdPanel | null;
 	isLocked: (p: LcdPanel) => boolean;
 	onKey: (p: LcdPanel) => void;
 	practice: Practice;
-	top: number;
 }) => (
-	<div className={css({ position: "absolute", left: "196px", w: "183px", h: "42px", display: "flex", gap: "4px" })} style={{ top }}>
+	<div className={css({ position: "absolute", left: "196px", top: "396px", w: "183px", h: "42px", display: "flex", gap: "4px" })}>
 		{KEYS.map((k) => {
 			const on = panel === k.id;
 			// 開けないキーは暗くする（表示灯はそのまま）
@@ -465,6 +466,7 @@ const ConfigKeys = ({
 							alignItems: "center",
 							justifyContent: "center",
 							border: "0.517px solid white",
+							rounded: "6.207px",
 							fontSize: "11px",
 							letterSpacing: "1.1px",
 							cursor: "pointer",
@@ -472,7 +474,6 @@ const ConfigKeys = ({
 					)}
 					style={{
 						flex: k.w ? `0 0 ${k.w}px` : "1 0 0",
-						borderRadius: k.radius,
 						background: on ? "white" : "black",
 						color: on ? "black" : locked ? LOCKED : "white",
 						borderColor: locked ? LOCKED : undefined,

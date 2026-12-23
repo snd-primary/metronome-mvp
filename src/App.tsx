@@ -155,20 +155,21 @@ const App = () => {
 						<PlayButton playing={m.playing} onPress={togglePlay} />
 						<TapTempoButton onTap={m.tapTempo} />
 						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={() => setSelected(null)} disabled={!panel && isLocked("sets") && !navWithoutPanel(tune.lcdConcept)} />
-						<Indicator
-							bpm={m.settings.bpm}
-							beatsPerBar={m.settings.beatsPerBar}
-							beatUnit={m.settings.beatUnit}
-							subdivision={sub}
-							levels={m.settings.beatLevels}
-							view={m.settings.indicatorView}
-							onBeatTap={m.cycleBeat}
-							tick={m.playback.started ? pos.tick : -1}
-							isRest={m.playback.isRest}
-						/>
 						{tune.brushMicro && <MicroLabels settings={m.settings} volume={m.volume} />}
 						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
 						<Lcd
+							indicator={
+								<Indicator
+									bpm={m.settings.bpm}
+									beatsPerBar={m.settings.beatsPerBar}
+									subdivision={sub}
+									levels={m.settings.beatLevels}
+									view={m.settings.indicatorView}
+									onBeatTap={m.cycleBeat}
+									tick={m.playback.started ? pos.tick : -1}
+									isRest={m.playback.isRest}
+								/>
+							}
 							settings={m.settings}
 							panel={panel}
 							selected={selected}

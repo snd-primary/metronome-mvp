@@ -1,7 +1,7 @@
 import { css, cx } from "../../../../../styled-system/css";
 import { PARAMS, type ParamId } from "../../../metronome/model/params";
 import { bpmForLoop } from "../../../metronome/model/sets";
-import { isFullFrame, lcdShift, restFill, useTune } from "../../../../shared/tune/tune";
+import { restFill, useTune } from "../../../../shared/tune/tune";
 import { derive, signed } from "./derive";
 import { TimeReadout } from "./TimeReadout";
 import { ModeLabel } from "./ModeLabel";
@@ -28,8 +28,7 @@ export const Score = (props: LcdContentProps) => {
 	const d = derive(props);
 	const { s } = d;
 	const { panel, selected, onSelect, settings, playback, elapsed, onReset } = props;
-	// LCD が低くなったぶん、帯も低くする
-	const areaH = 162 - lcdShift(tune);
+	const areaH = 134;
 	const stripH = Math.min(STRIP_H, areaH - 62);
 	const editing = panel === "sets";
 	const sel = (id: ParamId) => editing && selected === id;
@@ -70,12 +69,9 @@ export const Score = (props: LcdContentProps) => {
 							repeat {s.repeat ? "on" : "off"}
 						</Token>
 					)}
-					{/* インジケーター側に拍子の表示がない枠では、ここに出す */}
-					{isFullFrame(tune, settings.indicatorView) && (
-						<span className={tiny}>
-							{settings.beatsPerBar} / {settings.beatUnit}
-						</span>
-					)}
+					<span className={tiny}>
+						{settings.beatsPerBar} / {settings.beatUnit}
+					</span>
 				</div>
 				<TimeReadout elapsed={elapsed} onReset={onReset}>
 					{(clock) => (

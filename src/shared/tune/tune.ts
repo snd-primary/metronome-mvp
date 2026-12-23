@@ -17,10 +17,6 @@ export const isMatrix = (s: IndicatorStyle): s is MatrixStyle => s.startsWith("m
 export const DOT_SHAPES = ["round", "square"] as const;
 export type DotShape = (typeof DOT_SHAPES)[number];
 
-/** donut のときの外枠。notch = bar と同じ形（右下に切り欠き）/ full = 切り欠きなしの角丸長方形。拍子の表示は LCD へ移す（置き場所は仮） */
-export const DONUT_FRAMES = ["notch", "full"] as const;
-export type DonutFrame = (typeof DONUT_FRAMES)[number];
-
 /** 素の状態（SETS なし）の LCD の案。list = 前の表示（lcd/Bare.tsx） */
 export const BARE_LCDS = ["list", "sweep", "sweep-tape", "tape", "panel"] as const;
 export type BareLcd = (typeof BARE_LCDS)[number];
@@ -68,14 +64,13 @@ export const TUNE = {
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
 	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
-	lcdShift: 28, // 上のLCD（インジケーター）を高くし、下の LCD を同じだけ低くする量（px）
+	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）
 	editLcd: "ladder" as EditLcd, // 設定中の LCD は ladder（項目ごとの縦メーター）を採用。候補は EDIT_LCDS
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
 	pracLcd: "tint" as PracLcd, // practice で鳴っている間の LCD の地。候補は PRAC_LCDS
 	pracTint: "#1424c4", // ↑ tint の色
 	pracLampColor: "#ff2d2d", // practice で鳴っている間に光る、prac キーの表示灯の色
 	modeLabel: true, // LCD の左上に、いまのモード（metro / prac）を出す
-	lcdTabLift: 20, // 下の LCD の右下の出っ張り（note / meter / sets キーのところ）を引っ込める量（px）。20 でキーの上端が左側の下端とそろう
 	bareLcd: "sweep" as BareLcd, // 素の状態の LCD は sweep（BPM の弧）を一旦採用。候補は BARE_LCDS
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）
 	glow: "none" as GlowMode, // 発光（にじみ）: none / display（表示部だけ）/ all（線も含めて全部）
@@ -91,7 +86,6 @@ export const TUNE = {
 	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
 	tupletMark: true, // segment と matrix 系の下に連符の括弧と数字（3連・5連・6連のとき）
 	donutCorner: 4, // donut のセルの角丸（輪の直径を 100 としたときの大きさ。0 = 角のまま）
-	donutFrame: "full" as DonutFrame, // donut のときの外枠は full（切り欠きなし）を採用（候補は DONUT_FRAMES）
 	donutStagger: true, // donut が2段のとき、段を左右にずらして輪を大きくする（12拍は横幅が足りないのでそろえたまま）
 	donutRowGap: 10, // donut が2段のときの上下（ずらしたときは斜め）のすき間（px）。広げるとその分だけ輪が小さくなる
 	donutFadeInMs: 0, // donut のセルが点くときのイージング（ms）。速いテンポで遅れて見えるため、なしを採用
@@ -119,15 +113,8 @@ const subscribe = (l: () => void) => {
 
 export const useTune = () => useSyncExternalStore(subscribe, getTune);
 
-/** 上下の LCD の境目を下げる量。下の LCD の中身が score のときだけ（ほかの案は元の高さで作ってあるため） */
-export const lcdShift = (t: Tune) => (t.lcdConcept === "score" ? t.lcdShift : 0);
-
-/** 右下の出っ張りを引っ込める量。lcdShift と同じ理由で score のときだけ */
-export const lcdTabLift = (t: Tune) => (t.lcdConcept === "score" ? t.lcdTabLift : 0);
-
-/** 切り欠きのない枠で描くか（bar は案に関係なく現行の枠） */
-export const isFullFrame = (t: Tune, view: string) =>
-	t.donutFrame === "full" && (view === "donut" || t.indicatorStyle === "donut");
+/** LCD の中で、計器（拍の下の表示）が始まる高さ。score 以外の案は中身の背が高いので、上から始める */
+export const lcdGaugeTop = (t: Tune) => (t.lcdConcept === "score" ? 180 : 161);
 
 /** scope に発光をかけるときの style。display = 表示部（インジケーター・7セグ・LCD）、all = 画面全体 */
 export const glowStyle = (t: Tune, scope: "display" | "all") =>

@@ -1,6 +1,5 @@
 import { css } from "../../../../styled-system/css";
 import type { Settings } from "../../metronome/model/params";
-import { isFullFrame, lcdShift, useTune } from "../../../shared/tune/tune";
 import { BPM_MAX, BPM_MIN } from "../../metronome/model/sets";
 
 const pad = (v: number, n = 2) => String(v).padStart(n, "0");
@@ -14,8 +13,6 @@ const cross = (x: number, y: number, r = 3) => `M${x - r} ${y}H${x + r}M${x} ${y
  */
 export const MicroLabels = ({ settings, volume }: { settings: Settings; volume: number }) => {
 	const { beatsPerBar, subdivision, bpm } = settings;
-	const tune = useTune();
-	const shift = lcdShift(tune);
 	const ms = Math.round(60000 / bpm / subdivision);
 	return (
 		<svg
@@ -46,15 +43,6 @@ export const MicroLabels = ({ settings, volume }: { settings: Settings; volume: 
 				strokeWidth={0.5}
 			/>
 
-			{/* 部品の番号（切り欠きのない枠では置く場所がない） */}
-			{!isFullFrame(tune, settings.indicatorView) && (
-				<>
-			<text x={372} y={176 + shift} textAnchor="end">01 indicator — 1 bar</text>
-			<text x={372} y={186 + shift} textAnchor="end" fill="rgba(255,255,255,0.35)">
-				cell = 1 / {subdivision} beat
-			</text>
-				</>
-			)}
 			<text x={372} y={805} textAnchor="end" fill="rgba(255,255,255,0.35)">
 				02 level {pad(volume)}
 			</text>
