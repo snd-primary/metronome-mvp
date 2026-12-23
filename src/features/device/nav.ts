@@ -1,13 +1,8 @@
 import { PANEL_ROWS, type LcdPanel, type ParamId, type Settings } from "../metronome/model/params";
 import type { LcdConcept } from "./components/lcd/types";
 
-/**
- * 矢印キーでの選択の移動（LCD の外に置く ◀ ▶ キー。位置は仮置き）。
- * ◀ ▶ = 前後の項目（行をまたいで順に送る）。ダイアルは選んだ値を変える。
- */
+/** キーボードの ← → での選択の移動（行をまたいで順に送る）。↑ ↓ は選んだ値を変える */
 
-export const ARROW_MODES = ["none", "lr"] as const;
-export type ArrowMode = (typeof ARROW_MODES)[number];
 export type Dir = "left" | "right";
 
 /** 回数∞のときは repeat を飛ばす */

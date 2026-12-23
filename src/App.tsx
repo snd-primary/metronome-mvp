@@ -4,12 +4,12 @@ import { useMetronome } from "./features/metronome/hooks/useMetronome";
 import { GLOW_FILTER_ID, glowStyle, useTune } from "./shared/tune/tune";
 import { PARAMS, firstParam, type LcdPanel, type ParamId } from "./features/metronome/model/params";
 import { isBareSets } from "./features/metronome/model/sets";
-import { ArrowKeys } from "./features/device/components/ArrowKeys";
 import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
 import { MicroLabels } from "./features/device/components/MicroLabels";
 import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
 import { Lcd } from "./features/device/components/Lcd";
+import { PAGES } from "./features/device/pages";
 import { BpmView } from "./features/device/components/BpmView";
 import {
 	PlayButton,
@@ -58,31 +58,31 @@ const App = () => {
 		void m.toggle();
 	};
 
-	const onKey = (p: LcdPanel) => {
+	const openPanel = (p: LcdPanel) => {
 		if (isLocked(p)) return;
-		const opening = panel !== p;
-		// current 以外の案では、キーを開いたらすぐ最初の項目をダイアルで変えられるようにする
-		setSelected(opening && tune.lcdConcept !== "current" ? firstParam(p, m.settings) : null);
-		setPanel(opening ? p : null);
+		// current 以外の案では、開いたらすぐ最初の項目をダイアルで変えられるようにする
+		setSelected(tune.lcdConcept !== "current" ? firstParam(p, m.settings) : null);
+		setPanel(p);
 	};
-	// 拍と音符の設定には閉じるキーがないので、back で閉じる（もう一度長押ししても閉じる）
-	const back = () => (panel === "beat" ? closePanel() : setSelected(null));
+	// 長押しで設定モードを開閉する。開いたときは拍と音符のページから
+	const onHold = () => (panel ? closePanel() : openPanel("beat"));
 	const onSelect = (id: ParamId) => setSelected((cur) => (cur === id ? null : id));
 
-	// 矢印キー（仮）: 選ぶ項目を動かす。キーが開いていなければ sets を開く（グリッドの案は開かずに動ける）
+	// ← →: 選ぶ項目を動かす。端まで行ったら隣のページへ（グリッドの案は、設定モードでなくても動ける）
 	const move = (dir: Dir) => {
 		const concept = tune.lcdConcept;
-		let p = panel;
-		if (!p && !navWithoutPanel(concept)) {
-			if (isLocked("sets")) return;
-			p = "sets";
-			setPanel(p);
+		if (!panel && !navWithoutPanel(concept)) return;
+		const rows = navRows(concept, panel, m.settings, concept === "score" && tune.editLcd !== "score");
+		const to = moveSelection(rows, selected, dir, panel ? firstParam(panel, m.settings) : null);
+		if (panel && to === selected) {
+			const next = PAGES[PAGES.indexOf(panel) + (dir === "right" ? 1 : -1)];
+			if (next) openPanel(next);
+			return;
 		}
-		const rows = navRows(concept, p, m.settings, concept === "score" && tune.editLcd !== "score");
-		setSelected(moveSelection(rows, selected, dir, p ? firstParam(p, m.settings) : null));
+		setSelected(to);
 	};
 
-	// キーボード: space = 再生/停止、矢印 = ダイアル、Esc = back
+	// キーボード: space = 再生/停止、← → = 項目を選ぶ、↑ ↓ = ダイアル、Esc = 設定を閉じる
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.code === "Space") {
@@ -90,11 +90,9 @@ const App = () => {
 				togglePlay();
 				return;
 			}
-			// ◀ ▶ キーがあるときは ← → で選び、↑ ↓ で値を変える（none のときは矢印すべてが値）
-			const lr = tune.arrowKeys === "lr";
-			const nav: Record<string, Dir> = lr ? { ArrowLeft: "left", ArrowRight: "right" } : {};
-			const up = lr ? ["ArrowUp", "]", "=", "+"] : ["ArrowUp", "ArrowRight", "]", "=", "+"];
-			const down = lr ? ["ArrowDown", "[", "-"] : ["ArrowDown", "ArrowLeft", "[", "-"];
+			const nav: Record<string, Dir> = { ArrowLeft: "left", ArrowRight: "right" };
+			const up = ["ArrowUp", "]", "=", "+"];
+			const down = ["ArrowDown", "[", "-"];
 			if (nav[e.key]) {
 				e.preventDefault();
 				move(nav[e.key]);
@@ -105,7 +103,7 @@ const App = () => {
 				e.preventDefault();
 				m.turn(active, -1);
 			} else if (e.key === "Escape") {
-				back();
+				closePanel();
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);
@@ -156,7 +154,6 @@ const App = () => {
 						<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 						<PlayButton playing={m.playing} onPress={togglePlay} />
 						<TapTempoButton onTap={m.tapTempo} />
-						<ArrowKeys mode={tune.arrowKeys} onMove={move} onBack={back} disabled={!panel && isLocked("sets") && !navWithoutPanel(tune.lcdConcept)} />
 						{tune.brushMicro && <MicroLabels settings={m.settings} volume={m.volume} />}
 						<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
 						<Lcd
@@ -181,7 +178,8 @@ const App = () => {
 							startBpm={m.startBpm}
 							flash={flash}
 							isLocked={isLocked}
-							onKey={onKey}
+							onHold={onHold}
+							onPage={openPanel}
 							onSelect={onSelect}
 							onTurn={m.turn}
 							onReset={m.reset}

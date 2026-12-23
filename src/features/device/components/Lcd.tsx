@@ -19,7 +19,7 @@ import {
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
 import { glowStyle, lcdGaugeTop, restFill, useTune } from "../../../shared/tune/tune";
-import { HoldArea } from "./HoldArea";
+import { LcdPager } from "./LcdPager";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
@@ -27,7 +27,7 @@ import { Readout } from "./lcd/Readout";
 import { FocusReadout, ReadoutFocus } from "./lcd/Hybrid";
 import { BareGauge } from "./lcd/Bare";
 import { ModeLabel } from "./lcd/ModeLabel";
-import { EditGauge } from "./lcd/Edit";
+import { EditGauge, PracticePage } from "./lcd/Edit";
 import { RunGauge } from "./lcd/Run";
 
 type Props = {
@@ -42,9 +42,12 @@ type Props = {
 	startBpm: number;
 	/** 現在のセルを拍に合わせて明滅させる */
 	flash: boolean;
-	/** いまは開けないキー */
+	/** いまは開けない設定 */
 	isLocked: (panel: LcdPanel) => boolean;
-	onKey: (panel: LcdPanel) => void;
+	/** 長押し: 設定モードを開閉する */
+	onHold: () => void;
+	/** 設定モードのページを替える */
+	onPage: (panel: LcdPanel) => void;
 	onSelect: (id: ParamId) => void;
 	onTurn: (id: ParamId, delta: number) => void;
 	onReset: () => void;
@@ -54,26 +57,72 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
-// 1枚の LCD。上に拍のインジケーター、下に計器（lcdGaugeTop から）。拍と音符の設定はインジケーターの長押し、practice は LCD の外（下）の prac キーで開く
+// 1枚の LCD。ふだんは上に拍のインジケーター、下に計器（lcdGaugeTop から）。
+// インジケーターの長押しで設定モードになり、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
 export const Lcd = (props: Props) => {
-	const { settings, panel, playback, elapsed, flash } = props;
+	const { settings, panel } = props;
 	const tune = useTune();
 	const concept = tune.lcdConcept;
-	// 編集中の地: current は SETS のときだけ、ほかの案はどのキーでも
-	const editBg = concept === "current" ? panel === "sets" : panel !== null;
+	const practicing = props.playing && !isBareSets(settings.sets);
+	// practice で鳴っている間は LCD の地を変える。設定中は、選択色が読めるように設定の地のまま
+	const pracLcd = practicing && panel === null ? tune.pracLcd : "off";
+	const ground = panel ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black";
+	const gaugeTop = lcdGaugeTop(tune);
+
+	return (
+		<div
+			className={css({ position: "absolute", left: 0 })}
+			style={{ top: LCD.top, width: LCD.w, height: LCD.h, "--lcd-bg": ground, ...glowStyle(tune, "display") } as CSSProperties}
+		>
+			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
+				<svg className={css({ position: "absolute", inset: 0 })} width={LCD.w} height={LCD.h} viewBox={`0 0 ${LCD.w} ${LCD.h}`}>
+					<path d={LCD_BG} fill={ground} />
+					<InsetPath d={LCD_BG} />
+				</svg>
+				<LcdPager
+					panel={panel}
+					isLocked={props.isLocked}
+					onHold={props.onHold}
+					onPage={props.onPage}
+					first={
+						<>
+							{props.indicator}
+							<div
+								className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })}
+								style={{ top: gaugeTop, animation: panel ? "menu-open 180ms ease-out" : undefined }}
+							>
+								<Gauge {...props} panel={panel && "beat"} />
+							</div>
+						</>
+					}
+					rest={
+						concept === "score" && tune.editLcd === "ladder" ? (
+							<PracticePage {...props} panel="sets" />
+						) : (
+							<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: gaugeTop / 2 }}>
+								<Gauge {...props} panel="sets" />
+							</div>
+						)
+					}
+				/>
+			</div>
+		</div>
+	);
+};
+
+/** 計器。ふだんの表示（panel = null）と、比較用の案も含めた設定画面 */
+const Gauge = (p: Props) => {
+	const { settings, panel, playback, elapsed, flash } = p;
+	const tune = useTune();
+	const concept = tune.lcdConcept;
 	const sets = settings.sets;
 	const bare = isBareSets(sets);
 	const showLoop = panel === "sets" || (!bare && panel === null);
 	// 素の状態（SETSなし）は専用の表示。比較用のほかの案では、その案自身の表示を見せる
 	const bareView = panel === null && bare && (concept === "score" || concept === "current");
 	const barNo = playback.started ? playback.pos.bar + 1 : 0;
-	const practice: Practice = bare ? "off" : props.playing ? "on" : "ready";
-	// practice で鳴っている間は LCD の地を変える。設定中は、選択色が読めるように設定の地のまま
-	const pracLcd = practice === "on" && panel === null ? tune.pracLcd : "off";
 	// 左上が空いている表示だけ。score は見出しの行に自分で出す
 	const showMode = tune.modeLabel && panel === null && concept === "score" && (bare ? tune.bareLcd === "sweep" : tune.setsLcd === "arc");
-
-	const ground = editBg ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black";
 
 	let center = "";
 	if (panel === "sets") center = `${loopLength(sets)} / ${MAX_LOOP_BARS} bars`;
@@ -86,44 +135,29 @@ export const Lcd = (props: Props) => {
 
 	return (
 		<>
-		<div
-			className={css({ position: "absolute", left: 0 })}
-			style={{ top: LCD.top, width: LCD.w, height: LCD.h, "--lcd-bg": ground, ...glowStyle(tune, "display") } as CSSProperties}
-		>
-			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
-			<svg className={css({ position: "absolute", inset: 0 })} width={LCD.w} height={LCD.h} viewBox={`0 0 ${LCD.w} ${LCD.h}`}>
-				<path d={LCD_BG} fill={ground} />
-				<InsetPath d={LCD_BG} />
-			</svg>
-
-			<HoldArea disabled={props.isLocked("beat")} onHold={() => props.onKey("beat")}>
-				{props.indicator}
-			</HoldArea>
-
-			<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: lcdGaugeTop(tune), animation: panel === "beat" ? "menu-open 180ms ease-out" : undefined }}>
 			{bareView ? (
-				tune.bareLcd === "list" ? <BareView {...props} /> : <BareGauge kind={tune.bareLcd} {...props} />
+				tune.bareLcd === "list" ? <BareView {...p} /> : <BareGauge kind={tune.bareLcd} {...p} />
 			) : concept === "score" && panel && tune.editLcd !== "score" ? (
-				<EditGauge kind={tune.editLcd} {...props} panel={panel} />
+				<EditGauge kind={tune.editLcd} {...p} panel={panel} />
 			) : concept === "score" && !panel && tune.setsLcd !== "score" ? (
-				<RunGauge kind={tune.setsLcd} {...props} />
+				<RunGauge kind={tune.setsLcd} {...p} />
 			) : concept === "focus" ? (
-				<Focus {...props} />
+				<Focus {...p} />
 			) : concept === "score" ? (
-				<Score {...props} />
+				<Score {...p} />
 			) : concept === "readout" ? (
-				<Readout {...props} />
+				<Readout {...p} />
 			) : concept === "readoutFocus" ? (
-				<ReadoutFocus {...props} />
+				<ReadoutFocus {...p} />
 			) : concept === "focusReadout" ? (
-				<FocusReadout {...props} />
+				<FocusReadout {...p} />
 			) : panel === "sets" ? (
 				<SetsEdit
 					settings={settings}
-					selected={props.selected}
-					onSelect={props.onSelect}
-					onTurn={props.onTurn}
-					startBpm={playback.started ? props.startBpm : settings.bpm}
+					selected={p.selected}
+					onSelect={p.onSelect}
+					onTurn={p.onTurn}
+					startBpm={playback.started ? p.startBpm : settings.bpm}
 				/>
 			) : (
 				<div
@@ -144,24 +178,20 @@ export const Lcd = (props: Props) => {
 							<span className={mid}>{barNo}</span>
 						</div>
 						<span className={small}>{center}</span>
-						<TimeReadout elapsed={elapsed} onReset={props.onReset} />
+						<TimeReadout elapsed={elapsed} onReset={p.onReset} />
 					</div>
 
-					{showLoop && <LoopTimeline {...props} />}
-					{panel && <Rows {...props} panel={panel} />}
+					{showLoop && <LoopTimeline {...p} />}
+					{panel && <Rows {...p} panel={panel} />}
 				</div>
 			)}
 
-			{concept === "current" && <SetsResult {...props} flash={flash} />}
+			{concept === "current" && <SetsResult {...p} flash={flash} />}
 			{showMode && (
 				<div className={css({ position: "absolute", left: "26px", top: "16px", pointerEvents: "none" })}>
 					<ModeLabel practice={!bare} />
 				</div>
 			)}
-			</div>
-			</div>
-		</div>
-		<PracKey open={panel === "sets"} locked={props.isLocked("sets")} onPress={() => props.onKey("sets")} practice={practice} />
 		</>
 	);
 };
@@ -403,71 +433,3 @@ const SetsResult = ({ settings, panel, playback }: Props) => {
 		</div>
 	);
 };
-
-/** practice の状態。off = 設定なし / ready = 設定済みで停止中 / on = 鳴っている */
-type Practice = "off" | "ready" | "on";
-
-/** prac キーの表示灯。ready は輪、on は赤く光る */
-const PracticeLamp = ({ state }: { state: Practice }) => {
-	const { segOffColor, pracLampColor } = useTune();
-	return (
-		<svg
-			className={css({ position: "absolute", left: "50%", top: "6px", transform: "translateX(-50%)", overflow: "visible" })}
-			style={state === "on" ? { filter: `drop-shadow(0 0 2px ${pracLampColor}) drop-shadow(0 0 5px ${pracLampColor})` } : undefined}
-			width={14}
-			height={5}
-			role="img"
-			aria-label={`practice ${state}`}
-		>
-			<rect
-				x={0.5}
-				y={0.5}
-				width={13}
-				height={4}
-				rx={1}
-				fill={state === "on" ? pracLampColor : state === "off" ? segOffColor : "none"}
-				stroke={state === "ready" ? "currentColor" : "none"}
-				strokeWidth={0.75}
-			/>
-		</svg>
-	);
-};
-
-const LOCKED = "rgba(255,255,255,0.35)";
-
-// prac キー: root 座標 (324.5,396) 54.5×42。LCD のすぐ下
-const PracKey = ({ open, locked, onPress, practice }: { open: boolean; locked: boolean; onPress: () => void; practice: Practice }) => (
-	<button
-		type="button"
-		disabled={locked}
-		onClick={onPress}
-		className={cx(
-			text,
-			css({
-				position: "absolute",
-				left: "324.5px",
-				top: "396px",
-				w: "54.5px",
-				h: "42px",
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				border: "0.517px solid white",
-				rounded: "6.207px",
-				fontSize: "11px",
-				letterSpacing: "1.1px",
-				cursor: "pointer",
-			}),
-		)}
-		// 開けないときは暗くする（表示灯はそのまま）
-		style={{
-			background: open ? "white" : "black",
-			color: open ? "black" : locked ? LOCKED : "white",
-			borderColor: locked ? LOCKED : undefined,
-			cursor: locked ? "default" : undefined,
-		}}
-	>
-		{SETS_NAME}
-		{!(open && practice === "off") && <PracticeLamp state={practice} />}
-	</button>
-);

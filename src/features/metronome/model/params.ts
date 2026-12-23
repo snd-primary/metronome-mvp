@@ -241,7 +241,7 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 	},
 };
 
-/** LCD に開く設定画面。beat = 拍と音符（インジケーターの長押し）/ sets = practice（prac キー） */
+/** LCD に開く設定画面。beat = 拍と音符 / sets = practice（設定モードの中で左右に並ぶ） */
 export type LcdPanel = "beat" | "sets";
 
 export const PANEL_ROWS: Record<LcdPanel, ParamId[]> = {

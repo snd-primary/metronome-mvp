@@ -4,7 +4,6 @@ import App from "../App";
 import { BARE_LCDS, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
 import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
-import { ARROW_MODES } from "../features/device/nav";
 
 const WAVES: OscillatorType[] = ["triangle", "sine", "square", "sawtooth"];
 
@@ -41,11 +40,9 @@ export const Playground = () => {
 			setsLcd: { value: TUNE.setsLcd, options: [...SETS_LCDS], label: "sets lcd" },
 			pracLcd: { value: TUNE.pracLcd, options: [...PRAC_LCDS], label: "prac lcd" },
 			pracTint: { value: TUNE.pracTint, label: "prac tint" },
-			pracLampColor: { value: TUNE.pracLampColor, label: "prac lamp" },
 			modeLabel: { value: TUNE.modeLabel, label: "mode label" },
 			lcdCellH: { value: TUNE.lcdCellH, min: 60, max: 150, step: 1, label: "lcd cell height" },
 			menuHoldMs: { value: TUNE.menuHoldMs, min: 300, max: 2000, step: 50, label: "menu hold ms" },
-			arrowKeys: { value: TUNE.arrowKeys, options: [...ARROW_MODES], label: "arrow keys" },
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
 			matrixDot: { value: TUNE.matrixDot, options: [...DOT_SHAPES], label: "matrix dot" },
 			tupletMark: { value: TUNE.tupletMark, label: "tuplet mark" },

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { ChipStyle } from "../../features/device/components/chipStyles";
 import type { LcdConcept } from "../../features/device/components/lcd/types";
-import type { ArrowMode } from "../../features/device/nav";
 
 export const GLOW_MODES = ["none", "display", "all"] as const;
 export type GlowMode = (typeof GLOW_MODES)[number];
@@ -62,7 +61,6 @@ export const TUNE = {
 	segOffDimColor: "#181818", // SETS 編集のチップ内の7セグの消灯セグメント
 	selectColor: "#f6ff75", // 選択中の値（ブロック・7セグ・ダイアルの指針）
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
-	arrowKeys: "lr" as ArrowMode, // LCD 操作用の ◀ ▶ キー（仮置き）: none / lr
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）
 	menuHoldMs: 1000, // インジケーターを長押しして、拍と音符の設定が開くまでの時間（ms）
@@ -70,7 +68,6 @@ export const TUNE = {
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS
 	pracLcd: "tint" as PracLcd, // practice で鳴っている間の LCD の地。候補は PRAC_LCDS
 	pracTint: "#1424c4", // ↑ tint の色
-	pracLampColor: "#ff2d2d", // practice で鳴っている間に光る、prac キーの表示灯の色
 	modeLabel: true, // LCD の左上に、いまのモード（metro / prac）を出す
 	bareLcd: "sweep" as BareLcd, // 素の状態の LCD は sweep（BPM の弧）を一旦採用。候補は BARE_LCDS
 	setsChipStyle: "figma" as ChipStyle, // SETS の bpm / loops / bpm step の見せ方（候補は SetsEdit.tsx）

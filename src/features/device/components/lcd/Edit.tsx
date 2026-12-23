@@ -1,9 +1,10 @@
-import { useRef, type PointerEvent, type ReactNode } from "react";
+import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { css, cx } from "../../../../../styled-system/css";
 import { SevenSeg } from "../../../../shared/ui/SevenSeg";
 import { restFill, useTune, type EditLcd } from "../../../../shared/tune/tune";
 import { BEAT_UNITS, INDICATOR_VIEWS, PARAMS, VOICES, type LcdPanel, type ParamId, type Settings } from "../../../metronome/model/params";
 import { BPM_MAX, BPM_MIN, MAX_LOOP_BARS, bpmForLoop } from "../../../metronome/model/sets";
+import { axisOf } from "../../gesture";
 import { ARC } from "./arc";
 import { SUBDIVISION_NAMES, derive, signed } from "./derive";
 import { plain, text, tiny } from "./styles";
@@ -16,7 +17,7 @@ import type { LcdContentProps } from "./types";
  * - ladder: 項目ごとに縦のメーターを並べる。全部の値がいつも見え、メーターを直接なぞって変えられる（採用）
  * - graph: 設定した結果を図で見せる（拍と音符 = 1小節、sets = 練習全体の BPM の階段）
  *
- * どれも、項目はタップか ◀ ▶ で選び、ダイアルで変える。選んでいるものだけ選択色。
+ * どれも、項目はタップで選び、ダイアルで変える。選んでいるものだけ選択色。
  * 白い枠はボタンだけに使うので、ここでは使わない
  */
 
@@ -231,14 +232,20 @@ const ArcEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
 
 // ---- ladder ----
 
-const LADDER = { top: 18, bottom: 130, w: 14 };
+const LADDER = { top: 18, w: 14 };
+/** 縦メーターの並びの高さ。拍と音符のページは下半分、practice のページは図の下いっぱい */
+const LADDER_H = 131;
+const PRACTICE_LADDER = { top: 138, h: 181 };
 /** 値を7セグで横に置ける列の幅。狭いときは項目名の下に文字で出し、メーターをその下から始める */
 const LADDER_ROOMY = 150;
 const LADDER_TOP_NARROW = 32;
 
-const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
+const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom: number }) => {
 	const tune = useTune();
 	const meter = useRef<SVGSVGElement>(null);
+	const press = useRef<{ x: number; y: number } | null>(null);
+	/** なぞったあとのクリックを捨てる */
+	const dragged = useRef(false);
 	const sel = p.selected === id;
 	const color = sel ? tune.selectColor : "white";
 	const s = scaleOf(id, p.settings);
@@ -247,7 +254,7 @@ const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 	const group = s.n / n;
 	const roomy = w > LADDER_ROOMY;
 	const top = roomy ? LADDER.top : LADDER_TOP_NARROW;
-	const h = LADDER.bottom - top;
+	const h = bottom - top;
 	const step = h / n;
 	const seg = PARAMS[id].seg(PARAMS[id].get(p.settings));
 	const names = id === "voice" || id === "indicatorView" || id === "beatUnit" || id === "repeat" || id === "practice";
@@ -258,7 +265,7 @@ const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 		return { y: h - (i + 1) * step, lit: members.some(s.lit), locked: s.locked?.(a) ?? false, label: members.map(s.label).find(Boolean) ?? "" };
 	});
 	// ポインターの高さの値にする
-	const follow = (e: PointerEvent, r: DOMRect) => {
+	const follow = (e: PointerEvent | MouseEvent, r: DOMRect) => {
 		const i = Math.min(s.n - 1, Math.floor(((r.bottom - e.clientY) / r.height) * s.n));
 		// 範囲の端（下は 0 や先頭、上は1ループの上限）は PARAMS 側で丸める
 		const delta = i - s.index;
@@ -266,7 +273,8 @@ const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 	};
 
 	return (
-		// 項目名と値を押すと選ぶだけ。メーターを押すと選んでその高さの値にし、なぞると付いてくる。
+		// 項目名と値を押すと選ぶだけ。メーターを押すと選んでその高さの値にし、縦になぞると付いてくる。
+		// 横になぞるのはページのスワイプなので、向きが決まるまでは値を変えない（axisOf）。
 		// 指だと隣のボタンに吸われることがあるので、列全体を1つの要素で受けて高さで分ける
 		<div
 			role="slider"
@@ -279,8 +287,40 @@ const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 			className={css({ position: "relative", touchAction: "none", cursor: "pointer" })}
 			style={{ color }}
 			onPointerDown={(e) => {
+				if (e.button !== 0 || !e.isPrimary) return;
+				dragged.current = false;
+				press.current = { x: e.clientX, y: e.clientY };
+			}}
+			onPointerMove={(e) => {
 				const r = meter.current?.getBoundingClientRect();
-				if (e.button !== 0 || !r) return;
+				const s0 = press.current;
+				if (!r || !s0) return;
+				if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+					follow(e, r);
+					return;
+				}
+				const axis = axisOf(e.clientX - s0.x, e.clientY - s0.y);
+				if (!axis) return;
+				// スイッチと、メーターの外から始めたときは、なぞっても変えない
+				if (axis === "x" || id === "practice" || s0.y < r.top - 2) {
+					press.current = null;
+					dragged.current = true;
+					return;
+				}
+				dragged.current = true;
+				e.currentTarget.setPointerCapture(e.pointerId);
+				if (!sel) p.onSelect(id);
+				follow(e, r);
+			}}
+			onPointerUp={() => {
+				press.current = null;
+			}}
+			onPointerCancel={() => {
+				press.current = null;
+			}}
+			onClick={(e) => {
+				const r = meter.current?.getBoundingClientRect();
+				if (!r || dragged.current) return;
 				// スイッチは、列のどこを押しても切り替わる
 				if (id === "practice") {
 					if (!sel) p.onSelect(id);
@@ -291,13 +331,8 @@ const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 					p.onSelect(id);
 					return;
 				}
-				e.currentTarget.setPointerCapture(e.pointerId);
 				if (!sel) p.onSelect(id);
 				follow(e, r);
-			}}
-			onPointerMove={(e) => {
-				const r = meter.current?.getBoundingClientRect();
-				if (r && e.currentTarget.hasPointerCapture(e.pointerId)) follow(e, r);
 			}}
 		>
 			<span className={cx(tiny, css({ position: "absolute", left: "8px", top: 0 }))} style={sel ? { color } : undefined}>
@@ -336,18 +371,18 @@ const Ladder = ({ p, id, w }: { p: Props; id: ParamId; w: number }) => {
 	);
 };
 
-const LadderEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
+const LadderEdit = ({ p, rows, top = 8, h = LADDER_H }: { p: Props; rows: ParamId[]; top?: number; h?: number }) => {
 	const w = 350 / rows.length;
 	return (
 		<div
-			className={cx(text, css({ position: "absolute", left: "20px", top: "14px", w: "350px", h: "131px", display: "grid" }))}
-			style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
+			className={cx(text, css({ position: "absolute", left: "20px", w: "350px", display: "grid" }))}
+			style={{ top, height: h, gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
 		>
 			{rows.map((id, i) => (
 				<div key={id} className={css({ position: "relative", display: "grid" })} style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}>
 					{/* practice がオフの間、中身は暗くする（値は変えられる） */}
 					<div className={css({ display: "grid" })} style={{ opacity: p.panel === "sets" && id !== "practice" && !p.settings.sets.enabled && p.selected !== id ? 0.4 : 1 }}>
-						<Ladder p={p} id={id} w={w} />
+						<Ladder p={p} id={id} w={w} bottom={h - 1} />
 					</div>
 				</div>
 			))}
@@ -511,4 +546,18 @@ const GraphEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => (
 export const EditGauge = ({ kind, ...p }: Props & { kind: Exclude<EditLcd, "score"> }) => {
 	const { rows } = derive(p);
 	return kind === "arc" ? <ArcEdit p={p} rows={rows} /> : kind === "ladder" ? <LadderEdit p={p} rows={rows} /> : <GraphEdit p={p} rows={rows} />;
+};
+
+/** practice のページ。LCD 全体を使い、上に練習全体の図、下に縦メーターを並べる */
+export const PracticePage = (p: Props) => {
+	const { rows } = derive(p);
+	return (
+		<>
+			{/* オフの間は、縦メーターと同じく暗くする */}
+			<div className={css({ position: "absolute", left: 0, right: 0, top: "10px" })} style={{ opacity: p.settings.sets.enabled ? 1 : 0.4 }}>
+				<SetsGraph p={p} />
+			</div>
+			<LadderEdit p={p} rows={rows} {...PRACTICE_LADDER} />
+		</>
+	);
 };
