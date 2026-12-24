@@ -46,7 +46,7 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	const press = useRef<Press | null>(null);
 	/** スワイプのあと、指を離したときのクリックを捨てる */
 	const swallow = useRef(false);
-	/** 最後に動かした向き。practice のページの裏で、ふだんの表示がどこに控えているかを決める */
+	/** 最後に動かした向き。隠れているページは、この向きの画面外に控える */
 	const [axis, setAxis] = useState<Axis>("y");
 	/** 指に付いて動いている量（null = 触っていない） */
 	const [drag, setDrag] = useState<number | null>(null);
@@ -83,6 +83,8 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 		if (enough) target(p.axis, d)?.();
 	};
 
+	// 隠れているページは、動かしている向きの画面外（上下なら上、左右なら横）に置く。
+	// 別の向きに置くと、開閉のときに待機場所どうしのあいだを斜めに横切って見えてしまう。
 	// それぞれの層の位置。main = 上半分と下半分、stack = 下半分の中（設定の下に計器がつながっている）
 	const d = drag ?? 0;
 	const dx = axis === "x" ? d : 0;
@@ -93,7 +95,7 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	if (panel === "beat") {
 		main = [dx, 0];
 		stack = lower + dy;
-		prac = [lcd.w + dx, 0];
+		if (axis === "x") prac = [lcd.w + dx, 0];
 	} else if (panel === "sets") {
 		// 上へ払うと、下からふだんの表示が出てくる。右へ払うと、左から拍と音符のページが出てくる
 		main = axis === "y" ? [0, lcd.h + dy] : [dx - lcd.w, 0];
@@ -105,9 +107,11 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 		main = [0, dy];
 		prac = [0, dy - lcd.h];
 	}
+	// 左右に動かしたあと、スワイプせずに閉じた（Esc）ときは、向きが合わないので動かさずに切り替える
+	const glide = drag === null && !(panel === null && axis === "x");
 	const place = (x: number, y: number): CSSProperties => ({
 		transform: `translate(${x}px, ${y}px)`,
-		transition: drag === null ? "transform 220ms ease-out" : undefined,
+		transition: glide ? "transform 220ms ease-out" : undefined,
 	});
 
 	return (
