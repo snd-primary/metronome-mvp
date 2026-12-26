@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useRef, type CSSProperties, type ReactNode } from "react";
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
 import { useLcd } from "../layout";
@@ -18,6 +18,7 @@ import {
 	loopLength,
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
+import type { Tilt } from "../../../shared/tilt";
 import { glowStyle, restFill, useTune } from "../../../shared/tune/tune";
 import { LcdFilm } from "./LcdFilm";
 import { LcdPager } from "./LcdPager";
@@ -57,6 +58,9 @@ const text = css({ fontFamily: "michroma", whiteSpace: "nowrap", lineHeight: "no
 const small = css({ fontSize: "7px", letterSpacing: "0.7px", color: "rgba(255,255,255,0.55)" });
 const mid = css({ fontSize: "10px", letterSpacing: "1px", color: "rgba(255,255,255,0.8)" });
 
+// 液晶の層と奥の反射板のあいだには厚みがあるので、表示の薄い影が少しずれて見える。ずれは傾きで動く（lcdGlare）
+const GHOST = "drop-shadow(var(--ghost-x, 0px) var(--ghost-y, 1.6px) 0.5px rgba(170,185,215,0.30))";
+
 // 1枚の LCD。ふだんは上に拍のインジケーター、下に計器（gaugeTop から）。
 // 下半分を下へスワイプすると設定が降りてきて、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
 export const Lcd = (props: Props) => {
@@ -69,6 +73,11 @@ export const Lcd = (props: Props) => {
 	const ground = panel ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black";
 	const lcd = useLcd();
 	const { gaugeTop } = lcd;
+	const cell = useRef<HTMLDivElement>(null);
+	const moveGhost = useCallback((t: Tilt) => {
+		cell.current?.style.setProperty("--ghost-x", `${(-t.x * 7).toFixed(2)}px`);
+		cell.current?.style.setProperty("--ghost-y", `${(1.6 + (t.y - 0.8) * 7).toFixed(2)}px`);
+	}, []);
 
 	return (
 		<div
@@ -80,27 +89,29 @@ export const Lcd = (props: Props) => {
 					<path d={lcd.path} style={{ fill: ground, transition: "fill 220ms ease-out" }} />
 					<InsetPath d={lcd.path} />
 				</svg>
-				<LcdPager
-					panel={panel}
-					isLocked={props.isLocked}
-					mode={isBareSets(settings.sets) ? "beat" : "sets"}
-					onOpen={props.onOpen}
-					onClose={props.onClose}
-					indicator={props.indicator}
-					gauge={<Gauge {...props} panel={null} />}
-					beat={<Gauge {...props} panel="beat" />}
-					practice={
-						concept === "score" && tune.editLcd === "ladder" ? (
-							<PracticePage {...props} panel="sets" />
-						) : (
-							<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: gaugeTop / 2 }}>
-								<Gauge {...props} panel="sets" />
-							</div>
-						)
-					}
-				/>
+				<div ref={cell} className={css({ position: "absolute", inset: 0 })} style={tune.lcdGlare > 0 ? { filter: GHOST } : undefined}>
+					<LcdPager
+						panel={panel}
+						isLocked={props.isLocked}
+						mode={isBareSets(settings.sets) ? "beat" : "sets"}
+						onOpen={props.onOpen}
+						onClose={props.onClose}
+						indicator={props.indicator}
+						gauge={<Gauge {...props} panel={null} />}
+						beat={<Gauge {...props} panel="beat" />}
+						practice={
+							concept === "score" && tune.editLcd === "ladder" ? (
+								<PracticePage {...props} panel="sets" />
+							) : (
+								<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: gaugeTop / 2 }}>
+									<Gauge {...props} panel="sets" />
+								</div>
+							)
+						}
+					/>
+				</div>
 			</div>
-			{(tune.lcdWear > 0 || tune.lcdGlare > 0) && <LcdFilm />}
+			{(tune.lcdWear > 0 || tune.lcdGlare > 0) && <LcdFilm onTilt={moveGhost} />}
 		</div>
 	);
 };

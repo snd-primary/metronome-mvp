@@ -116,13 +116,29 @@ float box(vec2 p, vec2 b, float r) {
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
+// LCD の外形までの距離（lcdBg と同じ形: 角の丸み 48、右の辺は下へ行くほど 4.5 内側）
+float panel(vec2 p) {
+	float right = size.x - 4.5 * clamp((p.y - 48.0) / (size.y - 96.0), 0.0, 1.0);
+	vec2 b = vec2(right, size.y) * 0.5;
+	return box(p - b, b, 48.0);
+}
+// 灯り1つ分の反射。x = つや消しの面で広がった光だまり、y = 芯。こすり目と直角の向きに伸びる
+vec2 lamp(vec2 dir, vec2 at, float power) {
+	vec2 d = dir - at;
+	d = mat2(0.94, -0.34, 0.34, 0.94) * d;
+	d.x *= 0.62;
+	float q = dot(d, d);
+	float wide = 1.0 / (1.0 + q / 0.20);
+	return power * vec2(wide * wide, exp(-q / 0.035));
+}
+
 void main() {
 	vec2 p = place();
 	vec3 rgb = vec3(0.0);
 	float a = 0.0;
 
+	vec4 f = texture2D(film, gl_FragCoord.xy / (size * px));
 	if (wear > 0.0) {
-		vec4 f = texture2D(film, gl_FragCoord.xy / (size * px));
 		// 見る角度でも色がずれる
 		float phase = f.b * PHASE + (tilt.x * 1.6 + (tilt.y - 0.8) * 1.2) * 2.0;
 		vec3 violet = vec3(0.27, 0.12, 0.50);
@@ -135,18 +151,53 @@ void main() {
 	}
 
 	if (glare > 0.0) {
-		// 映り込み: 鏡なので、端末を傾けた角度の2倍だけ動く。まわりに窓が等間隔に並んでいるとみなす
-		vec2 r = (p - size * 0.5) / size.x * 0.9 + vec2(-tilt.x, tilt.y - 0.8) * 2.0;
-		r.x += r.y * 0.45;
-		vec2 cell = vec2(1.45, 1.3);
-		vec2 w = mod(r + vec2(0.28, 0.22) + cell * 0.5, cell) - cell * 0.5;
-		// 窓は桟で2枚に分かれている。表面のつや消しで輪郭はにじむ
-		float pane = min(box(w - vec2(-0.17, 0.0), vec2(0.15, 0.27), 0.03), box(w - vec2(0.17, 0.0), vec2(0.15, 0.27), 0.03));
-		float win = 1.0 - smoothstep(-0.03, 0.035, pane);
-		float bloom = exp(-max(box(w, vec2(0.32, 0.27), 0.05), 0.0) * 5.0);
-		float grain = 0.9 + 0.2 * hash(floor(gl_FragCoord.xy));
-		vec3 light = vec3(0.80, 0.90, 1.0) * (win * (0.12 + 0.10 * (0.5 - w.y)) + bloom * 0.07 + 0.012) * grain;
+		// 液晶パネルの反射。つや消しの偏光板なので、灯りの形は映らず、中心が明るく裾の長い光だまりになる
+		vec2 dtilt = vec2(tilt.x, 0.8 - tilt.y);
+		// 浮いたフィルムは面が傾いているので、斑の縁で光を拾う向きがずれる
+		vec2 texel = 1.0 / (size * px);
+		vec2 uv = gl_FragCoord.xy * texel;
+		vec2 bump = vec2(
+			texture2D(film, uv + vec2(texel.x * 1.5, 0.0)).r - texture2D(film, uv - vec2(texel.x * 1.5, 0.0)).r,
+			texture2D(film, uv - vec2(0.0, texel.y * 1.5)).r - texture2D(film, uv + vec2(0.0, texel.y * 1.5)).r
+		) * step(0.001, wear);
+		// この画素が鏡なら見える方向。端末を傾けると、その2倍動く
+		vec2 dir = (p - size * 0.5) / size.x * 0.95 - dtilt * 2.0 + bump * 0.09;
+
+		// 部屋の灯り。手に持つ角度のどこでも、どれかが近くにあるように散らしてある
+		vec2 lobe = lamp(dir, vec2(-0.16, -0.26), 1.0)
+			+ lamp(dir, vec2(1.05, -0.75), 0.7)
+			+ lamp(dir, vec2(-1.20, 0.55), 0.7)
+			+ lamp(dir, vec2(0.45, 1.25), 0.8)
+			+ lamp(dir, vec2(-0.50, -1.60), 0.8);
+
+		// 偏光板のこすり目（ごくうっすらした縦の筋）と、つや消しの粒のきらめき。粒は傾けると入れ替わる
+		float brush = noise(vec2(p.x * 1.9 + p.y * 0.10, p.y * 0.035)) - 0.5;
+		vec2 g = floor(gl_FragCoord.xy);
+		float glint = pow(0.5 + 0.5 * sin(6.283 * hash(g) + dot(dtilt, vec2(hash(g + 5.1), hash(g + 9.4)) - 0.5) * 90.0), 14.0);
+
+		// 枠より一段低いパネルなので、枠の影が落ちる。影も傾きでずれる
+		float inside = -panel(p);
+		float shade = smoothstep(-1.0, 13.0, -panel(p - vec2(2.0, 5.0) - dtilt * 14.0));
+		shade = mix(0.25, 1.0, shade);
+
+		// 正面に近い反射は灰緑、斜めになるほど偏光で琥珀から紫へ寄る
+		float skew = length(dir - vec2(-0.16, -0.26));
+		vec3 tint = mix(vec3(0.68, 0.82, 0.76), vec3(0.78, 0.68, 0.60), smoothstep(0.10, 0.50, skew));
+		tint = mix(tint, vec3(0.46, 0.44, 0.86), smoothstep(0.40, 0.95, skew));
+
+		float haze = lobe.x * (1.0 + brush * 0.05);
+		vec3 light = tint * (haze * 0.34 + 0.035) + vec3(0.95, 0.98, 1.0) * lobe.y * 0.15;
+		light += vec3(0.9, 0.95, 1.0) * glint * haze * 0.13;
+		light *= shade;
+		// 表のガラスの縁。灯りのある側だけ細く光る
+		vec2 n = normalize(vec2(panel(p + vec2(0.5, 0.0)) - panel(p - vec2(0.5, 0.0)), panel(p + vec2(0.0, 0.5)) - panel(p - vec2(0.0, 0.5))) + 1e-4);
+		float rim = smoothstep(3.2, 1.6, inside) * smoothstep(0.2, 1.0, inside);
+		float facing = pow(max(0.0, dot(n, normalize(vec2(-0.35, -0.8) + dtilt * 2.5))), 3.0);
+		light += vec3(0.85, 0.92, 1.0) * rim * (0.06 + 0.55 * facing);
+
 		rgb += light * glare;
+		// 光が当たると、表示のコントラストが落ちる
+		a = clamp(a + haze * shade * 0.32 * glare, 0.0, 0.85);
 	}
 
 	// 暗い階調の縞を散らす
@@ -235,8 +286,9 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare }: Loo
 /**
  * LCD の上に重ねる、古くなった偏光フィルムとガラス。
  * lcdWear = フィルムの劣化（紫・青のまだらに抜ける）、lcdGlare = 光の映り込み（傾きで動く）
+ * onTilt には、描くたびにならした傾きを渡す
  */
-export const LcdFilm = () => {
+export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	const { w, h, path } = useLcd();
 	const { scale } = useContext(LayoutContext);
 	const { lcdWear: wear, lcdWearSeed: seed, lcdGlare: glare } = useTune();
@@ -261,6 +313,7 @@ export const LcdFilm = () => {
 			const next = settled ? target : { x: s.x + dx * 0.18, y: s.y + dy * 0.18 };
 			shown.current = next;
 			film.draw(next);
+			onTilt?.(next);
 			raf = settled ? 0 : requestAnimationFrame(frame);
 		};
 		const stop = watchTilt((t) => {
@@ -274,7 +327,7 @@ export const LcdFilm = () => {
 			cancelAnimationFrame(raf);
 			film.dispose();
 		};
-	}, [w, h, scale, wear, seed, glare]);
+	}, [w, h, scale, wear, seed, glare, onTilt]);
 
 	return (
 		<canvas
