@@ -109,6 +109,8 @@ uniform vec2 tilt;    // 傾き（rad）
 uniform float wear;
 uniform float glare;
 uniform float glint;
+uniform float cell;     // 表示をパネルになじませる強さ
+uniform float dots;     // 画素の間隔（ピクセル）
 
 // 角の丸い四角までの距離（中は負）
 float box(vec2 p, vec2 b, float r) {
@@ -157,6 +159,26 @@ void main() {
 	vec3 rgb = vec3(0.0);
 	float a = 0.0;
 
+	float inside = -panel(p);
+	// 外枠の線はパネルの外なので、触らない
+	float body = smoothstep(1.2, 2.2, inside);
+	vec2 dtilt = vec2(tilt.x, 0.8 - tilt.y);
+
+	// 液晶そのもの。表示は光の窓なので真っ白にはならず、地も真っ黒にはならない。
+	// 明るさは奥の光のムラと、見る角度で変わる（正面から外れるほど薄く、青く沈む）
+	vec2 look = (p - size * 0.5) / size.x * 0.7 + dtilt * 1.3 + vec2(0.0, 0.10);
+	float off = 1.0 - exp(-dot(look, look) * 1.6);
+	float glow = noise(p / 130.0 + 3.0) * 0.6 + noise(p / 47.0 + 11.0) * 0.4;
+	float dim = 0.10 + 0.18 * off + 0.12 * (0.5 - glow);
+	vec3 ground = mix(vec3(0.062, 0.072, 0.070), vec3(0.050, 0.052, 0.098), off) * (0.65 + 0.7 * glow);
+	// 画素のすき間。光っているところほど、はっきり見える
+	vec2 gap = step(dots - 1.0, mod(floor(gl_FragCoord.xy), dots));
+	float mesh = max(gap.x, gap.y);
+	dim = mix(dim, 1.0, mesh * 0.27);
+	ground *= 1.0 - mesh * 0.30;
+	rgb += ground * cell * body;
+	a = dim * cell * body;
+
 	vec4 f = texture2D(film, gl_FragCoord.xy / (size * px));
 	if (wear > 0.0) {
 		// 見る角度でも色がずれる
@@ -166,13 +188,13 @@ void main() {
 		vec3 magenta = vec3(0.40, 0.13, 0.38);
 		vec3 col = mix(violet, blue, 0.5 + 0.5 * sin(phase));
 		col = mix(col, magenta, 0.35 * smoothstep(0.55, 1.0, sin(phase * 0.7 + 2.0)));
-		rgb += col * f.r;
-		a = f.g * (0.24 + 0.28 * f.a);
+		rgb += col * f.r * (1.0 - mesh * 0.25 * cell);
+		// 偏光板が死んだところでは、液晶が向きを変えても明るさに出ない。表示は模様の下に残らず、欠ける
+		a = mix(a, 1.0, f.g * mix(0.24 + 0.28 * f.a, 0.70 + 0.22 * f.a, cell));
 	}
 
 	if (glare > 0.0) {
 		// 液晶パネルの反射。つや消しの偏光板なので、灯りの形は映らず、中心が明るく裾の長い光だまりになる
-		vec2 dtilt = vec2(tilt.x, 0.8 - tilt.y);
 		// 浮いたフィルムは面が傾いているので、斑の縁で光を拾う向きがずれる
 		vec2 texel = 1.0 / (size * px);
 		vec2 uv = gl_FragCoord.xy * texel;
@@ -195,7 +217,6 @@ void main() {
 		float grain = pow(0.5 + 0.5 * sin(6.283 * hash(g) + dot(dtilt, vec2(hash(g + 5.1), hash(g + 9.4)) - 0.5) * 90.0), 14.0);
 
 		// 枠より一段低いパネルなので、枠の影が落ちる。影も傾きでずれる
-		float inside = -panel(p);
 		float shade = smoothstep(-1.0, 13.0, -panel(p - vec2(2.0, 5.0) - dtilt * 14.0));
 		shade = mix(0.25, 1.0, shade);
 
@@ -228,7 +249,8 @@ void main() {
 
 		rgb += light * glare;
 		// 光が当たると、表示のコントラストが落ちる
-		a = clamp(a + (haze * shade * 0.32 + dead * flash * shade * 0.5) * glare, 0.0, 0.85);
+		float wash = (haze * shade * mix(0.32, 0.42, cell) + dead * flash * shade * 0.5) * glare;
+		a = mix(a, 1.0, clamp(wash, 0.0, 0.85));
 	}
 
 	// 暗い階調の縞を散らす
@@ -256,10 +278,10 @@ const compile = (gl: WebGLRenderingContext, frag: string) => {
 	return { program, at: (name: string) => gl.getUniformLocation(program, name) };
 };
 
-type Look = { w: number; h: number; px: number; wear: number; seed: number; glare: number; glint: number };
+type Look = { w: number; h: number; px: number; wear: number; seed: number; glare: number; glint: number; cell: number };
 
 /** まだらをテクスチャに描いておき、傾きを渡すと1枚描く関数を返す。WebGL が使えなければ null */
-const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint }: Look) => {
+const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint, cell }: Look) => {
 	const gl = canvas.getContext("webgl", { antialias: false });
 	const spots = gl && compile(gl, WEAR_FRAG);
 	const film = gl && compile(gl, FRAG);
@@ -300,6 +322,8 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint
 	gl.uniform1f(film.at("wear"), wear);
 	gl.uniform1f(film.at("glare"), glare);
 	gl.uniform1f(film.at("glint"), glint);
+	gl.uniform1f(film.at("cell"), cell);
+	gl.uniform1f(film.at("dots"), Math.max(3, Math.round(1.5 * px)));
 	const tilt = film.at("tilt");
 	return {
 		draw: (t: Tilt) => {
@@ -323,15 +347,15 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint
 export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	const { w, h, path } = useLcd();
 	const { scale } = useContext(LayoutContext);
-	const { lcdWear: wear, lcdWearSeed: seed, lcdGlare: glare, lcdGlint: glint } = useTune();
+	const { lcdWear: wear, lcdWearSeed: seed, lcdGlare: glare, lcdGlint: glint, lcdCell: cell } = useTune();
 	const ref = useRef<HTMLCanvasElement>(null);
 	/** いま描いている傾き。つまみを動かして描き直すときも引き継ぐ */
 	const shown = useRef<Tilt | null>(null);
 
 	useEffect(() => {
 		const canvas = ref.current;
-		const px = scale * Math.min(2, window.devicePixelRatio);
-		const film = canvas && prepare(canvas, { w, h, px, wear, seed, glare, glint });
+		const px = scale * Math.min(3, window.devicePixelRatio);
+		const film = canvas && prepare(canvas, { w, h, px, wear, seed, glare, glint, cell });
 		if (!film) return;
 
 		let target: Tilt = { x: 0, y: 0 };
@@ -359,7 +383,7 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 			cancelAnimationFrame(raf);
 			film.dispose();
 		};
-	}, [w, h, scale, wear, seed, glare, glint, onTilt]);
+	}, [w, h, scale, wear, seed, glare, glint, cell, onTilt]);
 
 	return (
 		<canvas

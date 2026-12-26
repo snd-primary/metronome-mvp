@@ -88,6 +88,7 @@ export const TUNE = {
 	lcdWearSeed: 1, // ↑ まだらの出かた
 	lcdGlare: 0, // LCD のガラスの映り込みの強さ。スマホの傾き（PC ではマウス）で動く。0 = なし
 	lcdGlint: 1, // ↑ が当たったとき、まだらの部分だけが鏡のようにキラッと光る強さ。lcdWear と lcdGlare の両方が 0 より大きいときに効く
+	lcdCell: 1, // 表示をパネルになじませる強さ（画素、にじみ、角度による薄れ、まだらでの欠け）。0 = 白い線のまま。lcdWear か lcdGlare が 0 より大きいときに効く
 	playPad: "none" as PadStyle, // 再生ボタンの内側をゴムパッドにする案: none / silicone（さらっとしたマット）/ grip（突起つき）/ halftone（網点だけで凹凸）
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）。設定の view が donut のときはそちらが優先
 	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
