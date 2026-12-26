@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { css } from "../../../../styled-system/css";
+import { RubberPad } from "./RubberPad";
 import { InsetPath } from "../../../shared/ui/InsetPath";
 import { useTune } from "../../../shared/tune/tune";
 import {
@@ -73,7 +74,9 @@ export const PlayButton = ({
 			: accent
 				? { fill: accent, fillOpacity: 1 }
 				: { fill: "white", fillOpacity: playing ? 0.08 : 0 };
-	const labelDark = lit || (!!accent && !tune.brushHalftone);
+	const pad = tune.playPad;
+	const labelDark = pad === "none" && (lit || (!!accent && !tune.brushHalftone));
+	const onDots = pad === "none" ? tune.brushHalftone : pad === "halftone";
 	return (
 		<div
 			className={css({ position: "absolute", left: "151px", top: "503px", w: "234px", h: "186px", pointerEvents: "none" })}
@@ -101,12 +104,16 @@ export const PlayButton = ({
 				/>
 				<InsetPath d={PLAY_OUTER} />
 				<g transform="translate(47.03 14)" pointerEvents="none">
-					<InsetPath
-						d={PLAY_INNER}
-						strokeWidth={0.7}
-						fill={face.fill}
-						fillOpacity={face.fillOpacity}
-					/>
+					{pad === "none" ? (
+						<InsetPath
+							d={PLAY_INNER}
+							strokeWidth={0.7}
+							fill={face.fill}
+							fillOpacity={face.fillOpacity}
+						/>
+					) : (
+						<RubberPad d={PLAY_INNER} kind={pad} pressed={pressed} playing={playing} />
+					)}
 				</g>
 			</svg>
 			<p
@@ -116,9 +123,9 @@ export const PlayButton = ({
 					top: 66,
 					color: labelDark ? "black" : "white",
 					// 網点の上でも読めるように、文字の下だけ黒く抜く
-					background: tune.brushHalftone && !lit ? "black" : undefined,
-					padding: tune.brushHalftone ? "2px 4px" : undefined,
-					margin: tune.brushHalftone ? "-2px -4px" : undefined,
+					background: onDots && !(pad === "none" && lit) ? "black" : undefined,
+					padding: onDots ? "2px 4px" : undefined,
+					margin: onDots ? "-2px -4px" : undefined,
 				}}
 			>
 				play/pause

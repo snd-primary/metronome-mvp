@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
-import { BARE_LCDS, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { BARE_LCDS, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PAD_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
 import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
 
@@ -59,6 +59,7 @@ export const Playground = () => {
 			brushHalftone: { value: TUNE.brushHalftone, label: "brush: halftone" },
 			brushAccent: { value: TUNE.brushAccent, label: "brush: accent" },
 			accentColor: { value: TUNE.accentColor, label: "accent color" },
+			playPad: { value: TUNE.playPad, options: [...PAD_STYLES], label: "play pad" },
 			segOffColor: { value: TUNE.segOffColor, label: "7seg off" },
 			segOffDimColor: { value: TUNE.segOffDimColor, label: "7seg off (chip)" },
 			selectColor: { value: TUNE.selectColor, label: "select" },

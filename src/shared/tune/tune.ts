@@ -32,6 +32,10 @@ export type SetsLcd = (typeof SETS_LCDS)[number];
 export const PRAC_LCDS = ["off", "tint", "invert"] as const;
 export type PracLcd = (typeof PRAC_LCDS)[number];
 
+/** 再生ボタンの内側の面の案（RubberPad.tsx）。none = 線だけ */
+export const PAD_STYLES = ["none", "silicone", "grip", "halftone"] as const;
+export type PadStyle = (typeof PAD_STYLES)[number];
+
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
 
@@ -80,6 +84,7 @@ export const TUNE = {
 	brushHalftone: false, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
 	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
+	playPad: "none" as PadStyle, // 再生ボタンの内側をゴムパッドにする案: none / silicone（さらっとしたマット）/ grip（突起つき）/ halftone（網点だけで凹凸）
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）。設定の view が donut のときはそちらが優先
 	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
 	tupletMark: true, // segment と matrix 系の下に連符の括弧と数字（3連・5連・6連のとき）
