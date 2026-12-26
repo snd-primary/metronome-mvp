@@ -38,7 +38,7 @@ float fbm(vec2 p) {
 `;
 
 // まだら。傾きで変わらないので、つまみを動かしたときに1度だけテクスチャに描く。
-// r = 漏れる光の強さ、g = 下の絵を弱める量、b = 色の位相
+// r = 漏れる光の強さ、g = 斑の濃さ、b = 色の位相、a = 斑の番号
 const WEAR_FRAG = `${COMMON}
 #define PHASE 12.0
 uniform float wear;
@@ -95,8 +95,7 @@ void main() {
 	// 斑の下に、ごく薄いにじみ
 	float halo = dense * 0.13;
 	float m = halo + spot * (0.22 + 0.26 * noise(s / 17.0 + 60.0) + 0.50 * id);
-	float fade = clamp(halo * 0.5 + spot * (0.24 + 0.28 * id), 0.0, 0.75);
-	gl_FragColor = vec4(m, fade, phase / PHASE, 1.0);
+	gl_FragColor = vec4(m, spot, phase / PHASE, id);
 }
 `;
 
@@ -109,6 +108,7 @@ uniform sampler2D film;
 uniform vec2 tilt;    // 傾き（rad）
 uniform float wear;
 uniform float glare;
+uniform float glint;
 
 // 角の丸い四角までの距離（中は負）
 float box(vec2 p, vec2 b, float r) {
@@ -122,6 +122,15 @@ float panel(vec2 p) {
 	vec2 b = vec2(right, size.y) * 0.5;
 	return box(p - b, b, 48.0);
 }
+// 部屋の灯り（xy = 向き、z = 強さ）。手に持つ角度のどこでも、どれかが近くにあるように散らしてある
+#define LAMPS 5
+vec3 lampAt(int i) {
+	if (i == 0) return vec3(-0.16, -0.26, 1.0);
+	if (i == 1) return vec3(1.05, -0.75, 0.7);
+	if (i == 2) return vec3(-1.20, 0.55, 0.7);
+	if (i == 3) return vec3(0.45, 1.25, 0.8);
+	return vec3(-0.50, -1.60, 0.8);
+}
 // 灯り1つ分の反射。x = つや消しの面で広がった光だまり、y = 芯。こすり目と直角の向きに伸びる
 vec2 lamp(vec2 dir, vec2 at, float power) {
 	vec2 d = dir - at;
@@ -130,6 +139,17 @@ vec2 lamp(vec2 dir, vec2 at, float power) {
 	float q = dot(d, d);
 	float wide = 1.0 / (1.0 + q / 0.20);
 	return power * vec2(wide * wide, exp(-q / 0.035));
+}
+
+// 鏡の面に映る灯り。にじまないので、向きが合ったときだけ強く光る
+float mirror(vec2 dir) {
+	float v = 0.0;
+	for (int i = 0; i < LAMPS; i++) {
+		vec3 l = lampAt(i);
+		vec2 d = dir - l.xy;
+		v += l.z * exp(-dot(d, d) / 0.030);
+	}
+	return min(v, 1.0);
 }
 
 void main() {
@@ -147,7 +167,7 @@ void main() {
 		vec3 col = mix(violet, blue, 0.5 + 0.5 * sin(phase));
 		col = mix(col, magenta, 0.35 * smoothstep(0.55, 1.0, sin(phase * 0.7 + 2.0)));
 		rgb += col * f.r;
-		a = f.g;
+		a = f.g * (0.24 + 0.28 * f.a);
 	}
 
 	if (glare > 0.0) {
@@ -163,17 +183,16 @@ void main() {
 		// この画素が鏡なら見える方向。端末を傾けると、その2倍動く
 		vec2 dir = (p - size * 0.5) / size.x * 0.95 - dtilt * 2.0 + bump * 0.09;
 
-		// 部屋の灯り。手に持つ角度のどこでも、どれかが近くにあるように散らしてある
-		vec2 lobe = lamp(dir, vec2(-0.16, -0.26), 1.0)
-			+ lamp(dir, vec2(1.05, -0.75), 0.7)
-			+ lamp(dir, vec2(-1.20, 0.55), 0.7)
-			+ lamp(dir, vec2(0.45, 1.25), 0.8)
-			+ lamp(dir, vec2(-0.50, -1.60), 0.8);
+		vec2 lobe = vec2(0.0);
+		for (int i = 0; i < LAMPS; i++) {
+			vec3 l = lampAt(i);
+			lobe += lamp(dir, l.xy, l.z);
+		}
 
 		// 偏光板のこすり目（ごくうっすらした縦の筋）と、つや消しの粒のきらめき。粒は傾けると入れ替わる
 		float brush = noise(vec2(p.x * 1.9 + p.y * 0.10, p.y * 0.035)) - 0.5;
 		vec2 g = floor(gl_FragCoord.xy);
-		float glint = pow(0.5 + 0.5 * sin(6.283 * hash(g) + dot(dtilt, vec2(hash(g + 5.1), hash(g + 9.4)) - 0.5) * 90.0), 14.0);
+		float grain = pow(0.5 + 0.5 * sin(6.283 * hash(g) + dot(dtilt, vec2(hash(g + 5.1), hash(g + 9.4)) - 0.5) * 90.0), 14.0);
 
 		// 枠より一段低いパネルなので、枠の影が落ちる。影も傾きでずれる
 		float inside = -panel(p);
@@ -181,13 +200,25 @@ void main() {
 		shade = mix(0.25, 1.0, shade);
 
 		// 正面に近い反射は灰緑、斜めになるほど偏光で琥珀から紫へ寄る
-		float skew = length(dir - vec2(-0.16, -0.26));
+		float skew = length(dir - lampAt(0).xy);
 		vec3 tint = mix(vec3(0.68, 0.82, 0.76), vec3(0.78, 0.68, 0.60), smoothstep(0.10, 0.50, skew));
 		tint = mix(tint, vec3(0.46, 0.44, 0.86), smoothstep(0.40, 0.95, skew));
 
 		float haze = lobe.x * (1.0 + brush * 0.05);
 		vec3 light = tint * (haze * 0.34 + 0.035) + vec3(0.95, 0.98, 1.0) * lobe.y * 0.15;
-		light += vec3(0.9, 0.95, 1.0) * glint * haze * 0.13;
+		light += vec3(0.9, 0.95, 1.0) * grain * haze * 0.13;
+		// 斑の中は偏光板が死んでいて、光が吸われずに奥の反射板まで届いて返る。
+		// つや消しも効かないので、広がらずに鏡のように光る。フィルムの浮き方で面の向きが斑ごとに違い、傾けると順にキラッと光る
+		float dead = f.g * step(0.001, wear) * glint;
+		vec2 facet = (vec2(hash(vec2(f.a * 255.0, 3.0)), hash(vec2(f.a * 255.0, 8.0))) - 0.5) * 1.5;
+		// 面の中のゆるいうねり
+		vec2 w1 = p * 0.085 + 1.3 * sin(p.yx * 0.061 + f.a * 20.0);
+		vec2 wave = 0.11 * vec2(sin(w1.x + w1.y * 0.6), cos(w1.y * 1.2 - w1.x * 0.7));
+		float flash = mirror(dir + facet + wave);
+		// 浮いた膜の虹色。強く光るところほど白く飛ぶ
+		vec3 sheen = 0.55 + 0.45 * cos(f.b * PHASE + f.a * 6.0 + skew * 5.0 + vec3(0.0, 1.7, 3.6));
+		vec3 spark = mix(sheen * vec3(0.75, 0.75, 1.0), vec3(0.95, 0.97, 1.0), smoothstep(0.25, 0.9, flash));
+		light += dead * (spark * flash * 1.05 + mix(tint, sheen, 0.5) * haze * 0.22);
 		light *= shade;
 		// 表のガラスの縁。灯りのある側だけ細く光る
 		vec2 n = normalize(vec2(panel(p + vec2(0.5, 0.0)) - panel(p - vec2(0.5, 0.0)), panel(p + vec2(0.0, 0.5)) - panel(p - vec2(0.0, 0.5))) + 1e-4);
@@ -197,7 +228,7 @@ void main() {
 
 		rgb += light * glare;
 		// 光が当たると、表示のコントラストが落ちる
-		a = clamp(a + haze * shade * 0.32 * glare, 0.0, 0.85);
+		a = clamp(a + (haze * shade * 0.32 + dead * flash * shade * 0.5) * glare, 0.0, 0.85);
 	}
 
 	// 暗い階調の縞を散らす
@@ -225,10 +256,10 @@ const compile = (gl: WebGLRenderingContext, frag: string) => {
 	return { program, at: (name: string) => gl.getUniformLocation(program, name) };
 };
 
-type Look = { w: number; h: number; px: number; wear: number; seed: number; glare: number };
+type Look = { w: number; h: number; px: number; wear: number; seed: number; glare: number; glint: number };
 
 /** まだらをテクスチャに描いておき、傾きを渡すと1枚描く関数を返す。WebGL が使えなければ null */
-const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare }: Look) => {
+const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint }: Look) => {
 	const gl = canvas.getContext("webgl", { antialias: false });
 	const spots = gl && compile(gl, WEAR_FRAG);
 	const film = gl && compile(gl, FRAG);
@@ -268,6 +299,7 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare }: Loo
 	gl.uniform1f(film.at("px"), px);
 	gl.uniform1f(film.at("wear"), wear);
 	gl.uniform1f(film.at("glare"), glare);
+	gl.uniform1f(film.at("glint"), glint);
 	const tilt = film.at("tilt");
 	return {
 		draw: (t: Tilt) => {
@@ -291,7 +323,7 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare }: Loo
 export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	const { w, h, path } = useLcd();
 	const { scale } = useContext(LayoutContext);
-	const { lcdWear: wear, lcdWearSeed: seed, lcdGlare: glare } = useTune();
+	const { lcdWear: wear, lcdWearSeed: seed, lcdGlare: glare, lcdGlint: glint } = useTune();
 	const ref = useRef<HTMLCanvasElement>(null);
 	/** いま描いている傾き。つまみを動かして描き直すときも引き継ぐ */
 	const shown = useRef<Tilt | null>(null);
@@ -299,7 +331,7 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	useEffect(() => {
 		const canvas = ref.current;
 		const px = scale * Math.min(2, window.devicePixelRatio);
-		const film = canvas && prepare(canvas, { w, h, px, wear, seed, glare });
+		const film = canvas && prepare(canvas, { w, h, px, wear, seed, glare, glint });
 		if (!film) return;
 
 		let target: Tilt = { x: 0, y: 0 };
@@ -327,7 +359,7 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 			cancelAnimationFrame(raf);
 			film.dispose();
 		};
-	}, [w, h, scale, wear, seed, glare, onTilt]);
+	}, [w, h, scale, wear, seed, glare, glint, onTilt]);
 
 	return (
 		<canvas

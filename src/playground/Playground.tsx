@@ -62,6 +62,7 @@ export const Playground = () => {
 			lcdWear: { value: TUNE.lcdWear, min: 0, max: 1, step: 0.01, label: "lcd wear" },
 			lcdWearSeed: { value: TUNE.lcdWearSeed, min: 1, max: 30, step: 1, label: "lcd wear seed" },
 			lcdGlare: { value: TUNE.lcdGlare, min: 0, max: 2, step: 0.05, label: "lcd glare" },
+			lcdGlint: { value: TUNE.lcdGlint, min: 0, max: 2, step: 0.05, label: "lcd glint" },
 			playPad: { value: TUNE.playPad, options: [...PAD_STYLES], label: "play pad" },
 			segOffColor: { value: TUNE.segOffColor, label: "7seg off" },
 			segOffDimColor: { value: TUNE.segOffDimColor, label: "7seg off (chip)" },
