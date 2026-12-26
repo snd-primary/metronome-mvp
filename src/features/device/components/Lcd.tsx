@@ -19,6 +19,7 @@ import {
 } from "../../metronome/model/sets";
 import type { Playback } from "../../metronome/hooks/useMetronome";
 import { glowStyle, restFill, useTune } from "../../../shared/tune/tune";
+import { LcdFilm } from "./LcdFilm";
 import { LcdPager } from "./LcdPager";
 import { SetsEdit } from "./SetsEdit";
 import { Focus } from "./lcd/Focus";
@@ -99,6 +100,7 @@ export const Lcd = (props: Props) => {
 					}
 				/>
 			</div>
+			{(tune.lcdWear > 0 || tune.lcdGlare > 0) && <LcdFilm />}
 		</div>
 	);
 };

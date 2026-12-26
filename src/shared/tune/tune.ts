@@ -84,6 +84,9 @@ export const TUNE = {
 	brushHalftone: false, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
 	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
+	lcdWear: 0, // LCD の偏光フィルムの劣化（紫・青のまだらに抜ける）。0 = なし、1 = ほぼ全面。試作（LcdFilm.tsx）
+	lcdWearSeed: 1, // ↑ まだらの出かた
+	lcdGlare: 0, // LCD のガラスの映り込みの強さ。スマホの傾き（PC ではマウス）で動く。0 = なし
 	playPad: "none" as PadStyle, // 再生ボタンの内側をゴムパッドにする案: none / silicone（さらっとしたマット）/ grip（突起つき）/ halftone（網点だけで凹凸）
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）。設定の view が donut のときはそちらが優先
 	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
