@@ -4,7 +4,7 @@ import { polarToCartesian } from "../../../shared/utils/svg";
 import { DIAL } from "../assets/shapes";
 import { useTune } from "../../../shared/tune/tune";
 
-/** 外側の白い輪の半径。描画範囲もこれに合わせる */
+/** 外側の輪の半径。描画範囲もこれに合わせる */
 const R = 219;
 /** 目盛りの帯の外側と内側 */
 const BAND = { outer: 207, inner: 178.5 };
@@ -116,7 +116,7 @@ export const Dial = ({ detentDeg, onStep, color = "white" }: Props) => {
 			onWheel={onWheel}
 			aria-label="dial"
 		>
-			<circle cx={R} cy={R} r={R} fill="white" />
+			<circle cx={R} cy={R} r={R} fill="black" />
 			<circle cx={R} cy={R} r={BAND.outer} fill="#1e1e1e" />
 			<g ref={rotor}>
 				<circle cx={R} cy={R} r={BAND.inner} stroke="white" strokeWidth={1} fill="black" />
