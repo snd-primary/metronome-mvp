@@ -84,7 +84,15 @@ export const DotIndicator = ({ beatsPerBar, subdivision, levels, view, onBeatTap
 				transition: `opacity ${tune.restFadeMs}ms`,
 			}}
 		>
-			<DotField grid={grid} dotPx={dotPx} pitch={pitch} shape={tune.matrixDot} accentColor={tune.accentColor} />
+			<DotField
+				grid={grid}
+				dotPx={dotPx}
+				pitch={pitch}
+				shape={tune.matrixDot}
+				accentColor={tune.accentColor}
+				offColor={tune.dotOffColor}
+				background={tune.dotBg === "#000000" ? undefined : tune.dotBg}
+			/>
 			{boxes.map((box, b) => (
 				<button
 					key={b}

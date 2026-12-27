@@ -104,6 +104,8 @@ export const TUNE = {
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）。設定の view が donut のときはそちらが優先
 	dotField: true, // インジケーターの領域全体に細かい点を敷き、どの見せ方（indicatorStyle / donut）も点の点灯で描く。false = 線と面で描く前の表示
 	dotPitch: 2, // ↑ の点の間隔（px）
+	dotBg: "#000000", // ↑ の点の後ろの色。#000000 のときは塗らず、LCD の地の色のまま（practice の青や設定中の灰色も透ける）
+	dotOffColor: "#ffffff26", // ↑ の消灯の点の色（末尾2桁は濃さ）
 	matrixDot: "round" as DotShape, // 点の形（dotField と matrix 系）: round / square
 	tupletMark: true, // segment と matrix 系の下に連符の括弧と数字（3連・5連・6連のとき）
 	donutCorner: 4, // donut のセルの角丸（輪の直径を 100 としたときの大きさ。0 = 角のまま）

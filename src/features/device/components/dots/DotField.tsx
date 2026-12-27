@@ -4,7 +4,7 @@ import { DOT, type Dot, type DotGrid } from "./paint";
 
 /** 点の見た目。size は点の大きさ（1 = 消灯の点と同じ） */
 const LOOKS: Record<Dot, { alpha: number; size: number }> = {
-	[DOT.OFF]: { alpha: 0.15, size: 1 },
+	[DOT.OFF]: { alpha: 1, size: 1 },
 	[DOT.LINE]: { alpha: 0.45, size: 1 },
 	[DOT.LIT]: { alpha: 1, size: 1 },
 	[DOT.REST]: { alpha: 0.9, size: 0.62 },
@@ -40,10 +40,14 @@ type Props = {
 	pitch: number;
 	shape: DotShape;
 	accentColor: string;
+	/** 消灯の点の色（濃さも含む） */
+	offColor: string;
+	/** 点の後ろの色。undefined = LCD の地のまま */
+	background: string | undefined;
 };
 
 /** 全面に敷いた細かい点。消灯の点はいつも見えていて、grid で点いている点をその上に重ねる */
-export const DotField = ({ grid, dotPx, pitch, shape, accentColor }: Props) => {
+export const DotField = ({ grid, dotPx, pitch, shape, accentColor, offColor, background }: Props) => {
 	const ref = useRef<HTMLCanvasElement>(null);
 	useLayoutEffect(() => {
 		const canvas = ref.current;
@@ -52,7 +56,7 @@ export const DotField = ({ grid, dotPx, pitch, shape, accentColor }: Props) => {
 		canvas.width = grid.cols * dotPx;
 		canvas.height = grid.rows * dotPx;
 		for (const v of Object.values(DOT)) {
-			const pattern = ctx.createPattern(tile(dotPx, shape, LOOKS[v], v === DOT.ACCENT ? accentColor : "white"), "repeat");
+			const pattern = ctx.createPattern(tile(dotPx, shape, LOOKS[v], v === DOT.ACCENT ? accentColor : v === DOT.OFF ? offColor : "white"), "repeat");
 			if (!pattern) continue;
 			ctx.fillStyle = pattern;
 			ctx.beginPath();
@@ -63,6 +67,6 @@ export const DotField = ({ grid, dotPx, pitch, shape, accentColor }: Props) => {
 				});
 			ctx.fill();
 		}
-	}, [grid, dotPx, shape, accentColor]);
-	return <canvas ref={ref} style={{ position: "absolute", inset: 0, width: grid.cols * pitch, height: grid.rows * pitch }} aria-hidden />;
+	}, [grid, dotPx, shape, accentColor, offColor]);
+	return <canvas ref={ref} style={{ position: "absolute", inset: 0, width: grid.cols * pitch, height: grid.rows * pitch, background }} aria-hidden />;
 };
