@@ -76,7 +76,7 @@ export const TUNE = {
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	faceColor: "#c8c8c8", // 全体のフレーム（金属の face）の色
 	faceStroke: "#ffffff", // face の縁（LCD・ダイアル・ボタンの輪郭）の線の色
-	faceStrokeW: 1.5, // ↑ の太さ（px）。0 = なし
+	faceStrokeW: 0.75, // ↑ の太さ（px）。0 = なし
 	topMargin: 48, // LCD の中で、カメラ（パンチホール・Dynamic Island）のために空ける、画面の上端からの高さ（px）。端末が伝えてくる分が大きければそちらに合わせる
 	cutout: "none" as Cutout, // カメラの形を画面に重ねて、被り方を確かめる（見本。端末では none）
 	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）。LCD の高さが 337 のときの値で、LCD が高い画面では伸びる
