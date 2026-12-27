@@ -11,6 +11,7 @@ import { Lcd } from "./features/device/components/Lcd";
 import { PAGES } from "./features/device/pages";
 import { LayoutContext, FACE_H, ROOT_W, layoutOf, type Viewport } from "./features/device/layout";
 import { BpmView } from "./features/device/components/BpmView";
+import { BarCounter } from "./features/device/components/BarCounter";
 import { FaceOutline } from "./features/device/components/FaceOutline";
 import { LcdVolume } from "./features/device/components/LcdVolume";
 import { CameraCutout } from "./features/device/components/CameraCutout";
@@ -174,6 +175,7 @@ const App = () => {
 								foot={
 									<>
 										<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
+										<BarCounter playback={m.playback} />
 										<LcdVolume value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 									</>
 								}

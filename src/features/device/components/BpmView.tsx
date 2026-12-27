@@ -3,10 +3,10 @@ import { SevenSeg } from "../../../shared/ui/SevenSeg";
 import { LCD_STEP } from "../assets/shapes";
 
 // LCD の左下。7セグは選択中の値、右下のラベルはその単位（通常は bpm）
-// 7セグの高さ 62.827 / 54.79
-const SEG_SCALE = 1.1467;
+// 大きさは time の7セグとそろえる
+const SEG_SCALE = 0.95;
 // 消灯。LCD の地の色（設定中・practice）が変わっても沈まないよう、白を薄く重ねる
-const OFF = "rgba(255,255,255,0.15)";
+export const FOOT_SEG_OFF = "rgba(255,255,255,0.15)";
 
 export const BpmView = ({
 	value,
@@ -29,13 +29,13 @@ export const BpmView = ({
 		style={{ bottom: LCD_STEP + 14 }}
 	>
 		<div className={css({ p: "4.586px", display: "flex" })}>
-			<SevenSeg value={value} scale={SEG_SCALE} onColor={color} offColor={OFF} />
+			<SevenSeg value={value} scale={SEG_SCALE} onColor={color} offColor={FOOT_SEG_OFF} />
 		</div>
 		<p
 			className={css({
 				fontFamily: "michroma",
-				fontSize: "20.639px",
-				letterSpacing: "2.0639px",
+				fontSize: "17px",
+				letterSpacing: "1.7px",
 				whiteSpace: "nowrap",
 				lineHeight: "normal",
 			})}

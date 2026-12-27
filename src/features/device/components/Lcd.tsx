@@ -26,7 +26,7 @@ import { Focus } from "./lcd/Focus";
 import { Score } from "./lcd/Score";
 import { Readout } from "./lcd/Readout";
 import { FocusReadout, ReadoutFocus } from "./lcd/Hybrid";
-import { BareGauge } from "./lcd/Bare";
+import { BareGauge, SWEEP_TOP } from "./lcd/Bare";
 import { ModeLabel } from "./lcd/ModeLabel";
 import { EditGauge, PracticePage } from "./lcd/Edit";
 import { RunGauge } from "./lcd/Run";
@@ -210,7 +210,7 @@ const Gauge = (p: Props) => {
 
 			{concept === "current" && <SetsResult {...p} flash={flash} />}
 			{showMode && (
-				<div className={css({ position: "absolute", left: "26px", top: "16px", pointerEvents: "none" })}>
+				<div className={css({ position: "absolute", left: "26px", pointerEvents: "none" })} style={{ top: bare ? 16 + SWEEP_TOP : 16 }}>
 					<ModeLabel practice={!bare} />
 				</div>
 			)}

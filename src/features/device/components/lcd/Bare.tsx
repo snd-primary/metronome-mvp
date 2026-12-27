@@ -12,7 +12,7 @@ import type { LcdContentProps } from "./types";
 /**
  * 素の状態（SETS なし・キーを開いていない）の LCD を計器らしくする案。
  * playground の look > bare lcd で切り替える。
- * - sweep: 車のメーター。BPM の弧が主役で、下に時計とステータス表示（採用）
+ * - sweep: 車のメーター。インジケーターのすぐ下にステータス表示、その下に BPM の弧と時計（採用）。小節のカウンターは LCD の下の帯（BarCounter）
  * - sweep-tape: sweep の左上に小節の物差しの小窓を足したもの（動きが多いため採用は保留）
  * - tape: 送り目盛り。小節の物差しが中央の指針の下を流れる
  * - panel: 小窓の集合。60秒の円形目盛りと、区切った窓
@@ -225,55 +225,17 @@ const BarWindow = ({ p }: { p: LcdContentProps }) => (
 	</>
 );
 
+/** 弧と時計を、上に置くステータスの行の分だけ下げる */
+export const SWEEP_TOP = 24;
+
 const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean }) => {
 	const scale = window ? SCALE_LOW : SCALE;
 	const tune = useTune();
 	const { bpm } = p.settings;
 	return (
 		<>
-			<Canvas>
-				{scale.cells.map((c) => (
-					<path key={c.bpm} d={c.d} fill={c.bpm < bpm ? "white" : tune.segOffColor} />
-				))}
-				{scale.marks.map((m) => {
-					const r = m.major ? 8 : 5;
-					return (
-						<g key={m.bpm}>
-							<path
-								d={`M${m.x + m.nx * 3} ${m.y + m.ny * 3}L${m.x + m.nx * r} ${m.y + m.ny * r}`}
-								stroke={m.major ? "white" : LINE}
-								strokeWidth={m.major ? 1 : 0.5}
-							/>
-							{m.major && (
-								<text
-									x={m.x + m.nx * 16}
-									y={m.y + m.ny * 16 + 2.5}
-									fontSize={7}
-									fill="rgba(255,255,255,0.8)"
-									textAnchor={m.bpm === BPM_MAX ? "end" : "middle"}
-								>
-									{m.bpm}
-								</text>
-							)}
-						</g>
-					);
-				})}
-			</Canvas>
-			{window && <BarWindow p={p} />}
-			<At x={146} y={78}>
-				<span className={tiny}>bar</span>
-			</At>
-			<At x={146} y={90}>
-				<BarNo p={p} scale={0.45} />
-			</At>
-			<At right={18} y={63}>
-				<div className={css({ display: "flex", alignItems: "flex-end", gap: "8px" })}>
-					<span className={tiny}>time</span>
-					<Clock p={p} scale={0.95} />
-				</div>
-			</At>
 			{/* ステータス: 文字だけ（枠はボタンと紛れる）。細い線で区切り、切ってあるものは斜線で消す */}
-			<div className={cx(text, css({ position: "absolute", left: "28px", top: "128px", w: "340px", display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }))}>
+			<div className={cx(text, css({ position: "absolute", left: "23px", top: "9px", w: "340px", display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }))}>
 				{specs(p).map((s, i) => (
 					<div
 						key={s.k}
@@ -290,6 +252,43 @@ const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean })
 						</span>
 					</div>
 				))}
+			</div>
+			<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: SWEEP_TOP, height: 180 }}>
+				<Canvas>
+					{scale.cells.map((c) => (
+						<path key={c.bpm} d={c.d} fill={c.bpm < bpm ? "white" : tune.segOffColor} />
+					))}
+					{scale.marks.map((m) => {
+						const r = m.major ? 8 : 5;
+						return (
+							<g key={m.bpm}>
+								<path
+									d={`M${m.x + m.nx * 3} ${m.y + m.ny * 3}L${m.x + m.nx * r} ${m.y + m.ny * r}`}
+									stroke={m.major ? "white" : LINE}
+									strokeWidth={m.major ? 1 : 0.5}
+								/>
+								{m.major && (
+									<text
+										x={m.x + m.nx * 16}
+										y={m.y + m.ny * 16 + 2.5}
+										fontSize={7}
+										fill="rgba(255,255,255,0.8)"
+										textAnchor={m.bpm === BPM_MAX ? "end" : "middle"}
+									>
+										{m.bpm}
+									</text>
+								)}
+							</g>
+						);
+					})}
+				</Canvas>
+				{window && <BarWindow p={p} />}
+				<At right={18} y={63}>
+					<div className={css({ display: "flex", alignItems: "flex-end", gap: "8px" })}>
+						<span className={tiny}>time</span>
+						<Clock p={p} scale={0.95} />
+					</div>
+				</At>
 			</div>
 		</>
 	);
