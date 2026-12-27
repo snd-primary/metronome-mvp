@@ -1,7 +1,7 @@
-// wear.frag.glsl と film.frag.glsl の頭に、LcdFilm.tsx がつなげる共通部分
+// どのフラグメントシェーダーの頭にもつなげる共通部分
 precision highp float;
-uniform vec2 size;    // LCD の大きさ（LCD の座標）
-uniform float px;     // LCD の 1 が何ピクセルか
+uniform vec2 size;    // 描く面の大きさ（面の座標）
+uniform float px;     // 面の座標の 1 が何ピクセルか
 
 vec2 place() { return vec2(gl_FragCoord.x, size.y * px - gl_FragCoord.y) / px; }
 

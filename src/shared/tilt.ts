@@ -10,7 +10,7 @@ const HELD: Tilt = { x: 0, y: 0.8 };
 const MOUSE_RANGE = 0.35;
 const RAD = Math.PI / 180;
 
-// iOS だけにある許可の確認。タップの中からしか呼べない
+// iOS と新しい Chrome にある許可の確認。タップの中からしか呼べない
 type WithPermission = { requestPermission?: () => Promise<"granted" | "denied"> };
 
 /** 傾きを聞く。戻り値で解除する。https（または localhost）で開いていないと、センサーの値は来ない */
@@ -51,5 +51,34 @@ export const watchTilt = (onTilt: (t: Tilt) => void) => {
 		window.removeEventListener("click", ask);
 		window.removeEventListener("deviceorientation", onOrientation);
 		window.removeEventListener("pointermove", onMouse);
+	};
+};
+
+/**
+ * 傾きを、センサーの細かい揺れをならして追いかけ、変わるたびに draw を呼ぶ。
+ * 落ち着いたら止めて、電池を使わない。from = 描き直すときに引き継ぐ、直前の傾き
+ */
+export const followTilt = (from: Tilt | null, draw: (t: Tilt) => void) => {
+	let shown = from;
+	let target: Tilt = { x: 0, y: 0 };
+	let raf = 0;
+	const frame = () => {
+		const s = shown ?? target;
+		const dx = target.x - s.x;
+		const dy = target.y - s.y;
+		const settled = Math.abs(dx) + Math.abs(dy) < 0.001;
+		shown = settled ? target : { x: s.x + dx * 0.18, y: s.y + dy * 0.18 };
+		draw(shown);
+		raf = settled ? 0 : requestAnimationFrame(frame);
+	};
+	const stop = watchTilt((t) => {
+		// 止まっているあいだの、手の震えほどの動きでは描き直さない
+		if (!raf && shown && Math.abs(t.x - target.x) + Math.abs(t.y - target.y) < 0.004) return;
+		target = t;
+		if (!raf) raf = requestAnimationFrame(frame);
+	});
+	return () => {
+		stop();
+		cancelAnimationFrame(raf);
 	};
 };

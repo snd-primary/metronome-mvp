@@ -12,6 +12,7 @@ import { PAGES } from "./features/device/pages";
 import { LayoutContext, FACE_H, ROOT_W, layoutOf, type Viewport } from "./features/device/layout";
 import { BpmView } from "./features/device/components/BpmView";
 import { BarCounter } from "./features/device/components/BarCounter";
+import { FaceMetal } from "./features/device/components/FaceMetal";
 import { FaceOutline } from "./features/device/components/FaceOutline";
 import { LcdVolume } from "./features/device/components/LcdVolume";
 import { CameraCutout } from "./features/device/components/CameraCutout";
@@ -148,6 +149,11 @@ const App = () => {
 							</feMerge>
 						</filter>
 					</svg>
+					{tune.faceMetal && (
+						<LayoutContext value={layout}>
+							<FaceMetal />
+						</LayoutContext>
+					)}
 					<div
 						className={css({ position: "absolute", inset: 0, overflow: "hidden" })}
 						style={glowStyle(tune, "all")}

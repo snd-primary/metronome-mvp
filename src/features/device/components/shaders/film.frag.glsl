@@ -1,9 +1,8 @@
 // LCD の上に重ねる1枚の層。出力は乗算済みアルファ: 結果 = rgb + 下の絵 × (1 - a)。
 // rgb は反射した光、a は表示を弱める量
-// size、px、place、hash、noise は common.glsl にある
+// size、px、place、hash、noise は common.glsl、tilt、lampAt、mirror は light.glsl にある
 
 uniform sampler2D film;
-uniform vec2 tilt;    // 傾き（rad）
 uniform float wear;
 uniform float glare;
 uniform float glint;
@@ -21,15 +20,6 @@ float panel(vec2 p) {
 	float right = size.x - 4.5 * clamp((p.y - 48.0) / (size.y - 96.0), 0.0, 1.0);
 	vec2 b = vec2(right, size.y) * 0.5;
 	return box(p - b, b, 48.0);
-}
-// 部屋の灯り（xy = 向き、z = 強さ）。手に持つ角度のどこでも、どれかが近くにあるように散らしてある
-#define LAMPS 5
-vec3 lampAt(int i) {
-	if (i == 0) return vec3(-0.16, -0.26, 1.0);
-	if (i == 1) return vec3(1.05, -0.75, 0.7);
-	if (i == 2) return vec3(-1.20, 0.55, 0.7);
-	if (i == 3) return vec3(0.45, 1.25, 0.8);
-	return vec3(-0.50, -1.60, 0.8);
 }
 // 灯り1つ分の反射。x = つや消しの面で広がった光だまり、y = 芯。こすり目と直角の向きに伸びる
 vec2 lamp(vec2 dir, vec2 at, float power) {
@@ -72,8 +62,7 @@ void main() {
 	rgb += body * glint * (vec3(0.105, 0.108, 0.118) * f.r + vec3(0.070, 0.058, 0.048) * f.g + vec3(0.170, 0.175, 0.195) * f.b);
 
 	if (glare > 0.0) {
-		// この画素が鏡なら見える方向。端末を傾けると、その2倍動く
-		vec2 dir = (p - size * 0.5) / size.x * 0.95 - dtilt * 2.0;
+		vec2 dir = mirror(p - size * 0.5, size.x);
 
 		vec2 lobe = vec2(0.0);
 		vec2 toward = vec2(1e-4);

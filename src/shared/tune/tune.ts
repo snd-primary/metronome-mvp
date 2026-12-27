@@ -75,6 +75,10 @@ export const TUNE = {
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
 	faceColor: "#c8c8c8", // 全体のフレーム（金属の face）の色
+	faceMetal: true, // face をヘアライン仕上げのアルミニウムにする（FaceMetal.tsx、shaders/metal.frag.glsl）。反射はスマホの傾き（PC ではマウス）で動く。false = faceColor の単色
+	faceHairline: 0.35, // ↑ のヘアラインの濃さ。0 = なし
+	faceGrainDeg: 0, // ↑ のヘアラインの向き（度）。0 = 横、90 = 縦。反射の帯はこれと直角に伸びる
+	faceShine: 1, // ↑ の反射の強さ。0 = なし
 	faceStroke: "#ffffff", // face の縁（LCD・ダイアル・ボタンの輪郭）の線の色
 	faceStrokeW: 0.75, // ↑ の太さ（px）。0 = なし
 	topMargin: 48, // LCD の中で、カメラ（パンチホール・Dynamic Island）のために空ける、画面の上端からの高さ（px）。端末が伝えてくる分が大きければそちらに合わせる

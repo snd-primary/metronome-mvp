@@ -1,31 +1,13 @@
 import { useContext, useEffect, useRef } from "react";
 import { css } from "../../../../styled-system/css";
-import { watchTilt, type Tilt } from "../../../shared/tilt";
+import { followTilt, type Tilt } from "../../../shared/tilt";
 import { useTune, type WearKind } from "../../../shared/tune/tune";
 import { LayoutContext, useLcdFace } from "../layout";
 import COMMON from "./shaders/common.glsl?raw";
 import FILM from "./shaders/film.frag.glsl?raw";
-import VERT from "./shaders/quad.vert.glsl?raw";
+import LIGHT from "./shaders/light.glsl?raw";
+import { compile, fillQuad } from "./shaders/program";
 import WEAR from "./shaders/wear.frag.glsl?raw";
-
-/** 画面いっぱいに塗るプログラム。戻り値の program で切り替えて、at で uniform の場所を引く */
-const compile = (gl: WebGLRenderingContext, frag: string) => {
-	const program = gl.createProgram();
-	for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
-		const shader = gl.createShader(type);
-		if (!shader) return null;
-		gl.shaderSource(shader, src);
-		gl.compileShader(shader);
-		gl.attachShader(program, shader);
-	}
-	gl.bindAttribLocation(program, 0, "a");
-	gl.linkProgram(program);
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-		console.error("LcdFilm:", gl.getProgramInfoLog(program));
-		return null;
-	}
-	return { program, at: (name: string) => gl.getUniformLocation(program, name) };
-};
 
 type Look = {
 	w: number;
@@ -58,11 +40,7 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint
 	canvas.height = Math.round(h * px);
 	gl.viewport(0, 0, canvas.width, canvas.height);
 
-	const quad = gl.createBuffer();
-	gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-	gl.enableVertexAttribArray(0);
-	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+	const quad = fillQuad(gl);
 
 	const texture = gl.createTexture();
 	gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -118,7 +96,7 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	// .glsl を保存したら描き直す。React Compiler はモジュールの値を変わらないものとして扱うので、ここだけ外す
 	"use no memo";
 	const wearFrag = COMMON + WEAR;
-	const filmFrag = COMMON + FILM;
+	const filmFrag = COMMON + LIGHT + FILM;
 	const { w, h, path } = useLcdFace();
 	const { scale } = useContext(LayoutContext);
 	const { lcdWear: wear, lcdWearSeed: seed, lcdWearKind: kind, lcdGlare: glare, lcdGlint: glint, lcdCell: cell } = useTune();
@@ -132,29 +110,13 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 		const film = canvas && prepare(canvas, { w, h, px, wear, seed, kind, glare, glint, cell, wearFrag, filmFrag });
 		if (!film) return;
 
-		let target: Tilt = { x: 0, y: 0 };
-		let raf = 0;
-		// センサーの細かい揺れをならして追いかける。落ち着いたら止めて、電池を使わない
-		const frame = () => {
-			const s = shown.current ?? target;
-			const dx = target.x - s.x;
-			const dy = target.y - s.y;
-			const settled = Math.abs(dx) + Math.abs(dy) < 0.001;
-			const next = settled ? target : { x: s.x + dx * 0.18, y: s.y + dy * 0.18 };
-			shown.current = next;
-			film.draw(next);
-			onTilt?.(next);
-			raf = settled ? 0 : requestAnimationFrame(frame);
-		};
-		const stop = watchTilt((t) => {
-			// 止まっているあいだの、手の震えほどの動きでは描き直さない
-			if (!raf && shown.current && Math.abs(t.x - target.x) + Math.abs(t.y - target.y) < 0.004) return;
-			target = t;
-			if (!raf) raf = requestAnimationFrame(frame);
+		const stop = followTilt(shown.current, (t) => {
+			shown.current = t;
+			film.draw(t);
+			onTilt?.(t);
 		});
 		return () => {
 			stop();
-			cancelAnimationFrame(raf);
 			film.dispose();
 		};
 	}, [w, h, scale, wear, seed, kind, glare, glint, cell, wearFrag, filmFrag, onTilt]);
