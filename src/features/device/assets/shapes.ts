@@ -14,6 +14,8 @@ export const lcdBg = (w: number, h: number) => {
 
 /** ダイアルの中心（face の座標） */
 export const DIAL = { x: 26, y: 743.5 };
+/** ダイアルの外側の輪の半径 */
+export const DIAL_R = 219;
 /** ボタンの左の縁。ダイアルと同じ中心の円弧に沿う */
 const BUTTON_ARC = 241;
 const BUTTON_RIGHT = 394;

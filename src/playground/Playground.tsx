@@ -42,6 +42,8 @@ export const Playground = () => {
 			pracTint: { value: TUNE.pracTint, label: "prac tint" },
 			modeLabel: { value: TUNE.modeLabel, label: "mode label" },
 			faceColor: { value: TUNE.faceColor, label: "face color" },
+			faceStroke: { value: TUNE.faceStroke, label: "face stroke" },
+			faceStrokeW: { value: TUNE.faceStrokeW, min: 0, max: 6, step: 0.25, label: "face stroke width" },
 			cutout: { value: TUNE.cutout, options: [...CUTOUTS], label: "camera cutout" },
 			topMargin: { value: TUNE.topMargin, min: 0, max: 80, step: 1, label: "top margin" },
 			lcdCellH: { value: TUNE.lcdCellH, min: 60, max: 150, step: 1, label: "lcd cell height" },

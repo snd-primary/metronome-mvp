@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { css } from "../../../../styled-system/css";
 import { polarToCartesian } from "../../../shared/utils/svg";
-import { DIAL } from "../assets/shapes";
+import { DIAL, DIAL_R } from "../assets/shapes";
 import { useTune } from "../../../shared/tune/tune";
 
-/** 外側の輪の半径。描画範囲もこれに合わせる */
-const R = 219;
+/** 描画範囲は外側の輪に合わせる */
+const R = DIAL_R;
 /** 目盛りの帯の外側と内側 */
 const BAND = { outer: 207, inner: 178.5 };
 

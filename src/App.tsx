@@ -11,6 +11,7 @@ import { Lcd } from "./features/device/components/Lcd";
 import { PAGES } from "./features/device/pages";
 import { LayoutContext, FACE_H, ROOT_W, layoutOf, type Viewport } from "./features/device/layout";
 import { BpmView } from "./features/device/components/BpmView";
+import { FaceOutline } from "./features/device/components/FaceOutline";
 import { LcdVolume } from "./features/device/components/LcdVolume";
 import { CameraCutout } from "./features/device/components/CameraCutout";
 import { PlayButton, SpareButton, TapTempoButton } from "./features/device/components/PhysicalButtons";
@@ -191,6 +192,7 @@ const App = () => {
 								onTurn={m.turn}
 								onReset={m.reset}
 							/>
+							<FaceOutline />
 						</LayoutContext>
 					</div>
 					<CameraCutout kind={tune.cutout} scale={scale} />

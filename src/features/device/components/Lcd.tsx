@@ -1,6 +1,5 @@
 import { useCallback, useRef, type CSSProperties, type ReactNode } from "react";
 import { css, cx } from "../../../../styled-system/css";
-import { InsetPath } from "../../../shared/ui/InsetPath";
 import { useLcd, useLcdFace } from "../layout";
 import {
 	PANEL_ROWS,
@@ -96,7 +95,6 @@ export const Lcd = (props: Props) => {
 			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
 				<svg className={css({ position: "absolute", inset: 0 })} width={lcd.w} height={lcd.h} viewBox={`0 0 ${lcd.w} ${lcd.h}`}>
 					<path d={lcd.path} style={{ fill: ground, transition: "fill 220ms ease-out" }} />
-					<InsetPath d={lcd.path} strokeWidth={0.6} />
 				</svg>
 				<div ref={cell} className={css({ position: "absolute", inset: 0 })} style={{ filter: cellFilter || undefined, clipPath: `path("${lcd.path}")` }}>
 					<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: bodyTop, height: bodyH }}>
