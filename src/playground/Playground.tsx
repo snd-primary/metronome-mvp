@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
-import { BARE_LCDS, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PAD_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, WEAR_KINDS, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { BARE_LCDS, CUTOUTS, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PAD_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, WEAR_KINDS, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
 import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
 
@@ -41,6 +41,8 @@ export const Playground = () => {
 			pracLcd: { value: TUNE.pracLcd, options: [...PRAC_LCDS], label: "prac lcd" },
 			pracTint: { value: TUNE.pracTint, label: "prac tint" },
 			modeLabel: { value: TUNE.modeLabel, label: "mode label" },
+			faceColor: { value: TUNE.faceColor, label: "face color" },
+			cutout: { value: TUNE.cutout, options: [...CUTOUTS], label: "camera cutout" },
 			topMargin: { value: TUNE.topMargin, min: 0, max: 80, step: 1, label: "top margin" },
 			lcdCellH: { value: TUNE.lcdCellH, min: 60, max: 150, step: 1, label: "lcd cell height" },
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },

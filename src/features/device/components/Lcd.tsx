@@ -1,7 +1,7 @@
 import { useCallback, useRef, type CSSProperties, type ReactNode } from "react";
 import { css, cx } from "../../../../styled-system/css";
 import { InsetPath } from "../../../shared/ui/InsetPath";
-import { useLcd } from "../layout";
+import { useLcd, useLcdFace } from "../layout";
 import {
 	PANEL_ROWS,
 	PARAMS,
@@ -35,6 +35,8 @@ import { RunGauge } from "./lcd/Run";
 type Props = {
 	/** 上側に置く拍のインジケーター */
 	indicator: ReactNode;
+	/** 下側にいつも出しておくもの（7セグと音量） */
+	foot: ReactNode;
 	playing: boolean;
 	settings: Settings;
 	panel: LcdPanel | null;
@@ -64,7 +66,8 @@ const GHOST = "drop-shadow(var(--ghost-x, 0px) var(--ghost-y, 0.5px) 0.4px rgba(
 const SOFT = "blur(0.28px)";
 const REFLECTOR = "#e4ecda";
 
-// 1枚の LCD。ふだんは上に拍のインジケーター、下に計器（gaugeTop から）。
+// 1枚の LCD。画面の上端まで伸びていて、カメラが被る高さは空けておく。
+// 中身（useLcd の範囲）は、ふだんは上に拍のインジケーター、下に計器（gaugeTop から）。その下に foot を固定で置く。
 // 下半分を下へスワイプすると設定が降りてきて、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
 export const Lcd = (props: Props) => {
 	const { settings, panel } = props;
@@ -74,8 +77,8 @@ export const Lcd = (props: Props) => {
 	// practice で鳴っている間は LCD の地を変える。設定中は、選択色が読めるように設定の地のまま
 	const pracLcd = practicing && panel === null ? tune.pracLcd : "off";
 	const ground = panel ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black";
-	const lcd = useLcd();
-	const { gaugeTop } = lcd;
+	const lcd = useLcdFace();
+	const { top: bodyTop, h: bodyH, gaugeTop } = useLcd();
 	const film = tune.lcdWear > 0 || tune.lcdGlare > 0;
 	const soft = film && tune.lcdCell > 0;
 	const cellFilter = [soft && SOFT, tune.lcdGlare > 0 && GHOST].filter(Boolean).join(" ");
@@ -87,34 +90,37 @@ export const Lcd = (props: Props) => {
 
 	return (
 		<div
-			className={css({ position: "absolute", left: 0 })}
-			style={{ top: lcd.top, width: lcd.w, height: lcd.h, "--lcd-bg": ground, ...glowStyle(tune, "display") } as CSSProperties}
+			className={css({ position: "absolute" })}
+			style={{ left: lcd.left, top: lcd.top, width: lcd.w, height: lcd.h, "--lcd-bg": ground, ...glowStyle(tune, "display") } as CSSProperties}
 		>
 			<div className={css({ position: "absolute", inset: 0 })} style={pracLcd === "invert" ? { filter: "invert(1) hue-rotate(180deg)" } : undefined}>
 				<svg className={css({ position: "absolute", inset: 0 })} width={lcd.w} height={lcd.h} viewBox={`0 0 ${lcd.w} ${lcd.h}`}>
 					<path d={lcd.path} style={{ fill: ground, transition: "fill 220ms ease-out" }} />
-					<InsetPath d={lcd.path} />
+					<InsetPath d={lcd.path} strokeWidth={0.6} />
 				</svg>
-				<div ref={cell} className={css({ position: "absolute", inset: 0 })} style={cellFilter ? { filter: cellFilter } : undefined}>
-					<LcdPager
-						panel={panel}
-						isLocked={props.isLocked}
-						mode={isBareSets(settings.sets) ? "beat" : "sets"}
-						onOpen={props.onOpen}
-						onClose={props.onClose}
-						indicator={props.indicator}
-						gauge={<Gauge {...props} panel={null} />}
-						beat={<Gauge {...props} panel="beat" />}
-						practice={
-							concept === "score" && tune.editLcd === "ladder" ? (
-								<PracticePage {...props} panel="sets" />
-							) : (
-								<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: gaugeTop / 2 }}>
-									<Gauge {...props} panel="sets" />
-								</div>
-							)
-						}
-					/>
+				<div ref={cell} className={css({ position: "absolute", inset: 0 })} style={{ filter: cellFilter || undefined, clipPath: `path("${lcd.path}")` }}>
+					<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: bodyTop, height: bodyH }}>
+						<LcdPager
+							panel={panel}
+							isLocked={props.isLocked}
+							mode={isBareSets(settings.sets) ? "beat" : "sets"}
+							onOpen={props.onOpen}
+							onClose={props.onClose}
+							indicator={props.indicator}
+							gauge={<Gauge {...props} panel={null} />}
+							beat={<Gauge {...props} panel="beat" />}
+							practice={
+								concept === "score" && tune.editLcd === "ladder" ? (
+									<PracticePage {...props} panel="sets" />
+								) : (
+									<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: gaugeTop / 2 }}>
+										<Gauge {...props} panel="sets" />
+									</div>
+								)
+							}
+						/>
+					</div>
+					{props.foot}
 				</div>
 			</div>
 			{soft && (

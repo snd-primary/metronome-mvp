@@ -5,18 +5,15 @@ import { GLOW_FILTER_ID, glowStyle, useTune } from "./shared/tune/tune";
 import { PARAMS, firstParam, type LcdPanel, type ParamId } from "./features/metronome/model/params";
 import { isBareSets } from "./features/metronome/model/sets";
 import { moveSelection, navRows, navWithoutPanel, type Dir } from "./features/device/nav";
-import { MicroLabels } from "./features/device/components/MicroLabels";
 import { Dial } from "./features/device/components/Dial";
 import { Indicator } from "./features/device/components/Indicator";
 import { Lcd } from "./features/device/components/Lcd";
 import { PAGES } from "./features/device/pages";
-import { LayoutContext, CONTROLS_H, ROOT_W, layoutOf, type Viewport } from "./features/device/layout";
+import { LayoutContext, FACE_H, ROOT_W, layoutOf, type Viewport } from "./features/device/layout";
 import { BpmView } from "./features/device/components/BpmView";
-import {
-	PlayButton,
-	TapTempoButton,
-	VolumeSlider,
-} from "./features/device/components/PhysicalButtons";
+import { LcdVolume } from "./features/device/components/LcdVolume";
+import { CameraCutout } from "./features/device/components/CameraCutout";
+import { PlayButton, SpareButton, TapTempoButton } from "./features/device/components/PhysicalButtons";
 
 const readViewport = (): Viewport => ({
 	w: window.innerWidth,
@@ -132,10 +129,10 @@ const App = () => {
 		>
 			<div style={{ width: ROOT_W * scale, height: layout.h * scale }}>
 				<div
-					className={css({ position: "relative", bg: "black", transformOrigin: "top left" })}
-					style={{ width: ROOT_W, height: layout.h, transform: `scale(${scale})` }}
+					className={css({ position: "relative", overflow: "hidden", transformOrigin: "top left" })}
+					style={{ width: ROOT_W, height: layout.h, background: tune.faceColor, transform: `scale(${scale})` }}
 				>
-					{/* root: 幅 386。高さは画面の縦横比で変わる（layout.ts） */}
+					{/* root: 幅 402。高さは画面の縦横比で変わる（layout.ts） */}
 					{/* 発光: ぼかした像を元の絵に重ねる（暗い部品は光らない） */}
 					<svg width={0} height={0} className={css({ position: "absolute" })} aria-hidden>
 						<filter id={GLOW_FILTER_ID} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
@@ -153,13 +150,11 @@ const App = () => {
 						className={css({ position: "absolute", inset: 0, overflow: "hidden" })}
 						style={glowStyle(tune, "all")}
 					>
-						<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: layout.controlsY, height: CONTROLS_H }}>
+						<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: layout.controlsY, height: FACE_H }}>
 							<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
-							<VolumeSlider value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 							<PlayButton playing={m.playing} onPress={togglePlay} />
 							<TapTempoButton onTap={m.tapTempo} />
-							{tune.brushMicro && <MicroLabels volume={m.volume} />}
-							<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
+							<SpareButton />
 						</div>
 						<LayoutContext value={layout}>
 							<Lcd
@@ -174,6 +169,12 @@ const App = () => {
 										tick={m.playback.started ? pos.tick : -1}
 										isRest={m.playback.isRest}
 									/>
+								}
+								foot={
+									<>
+										<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
+										<LcdVolume value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
+									</>
 								}
 								settings={m.settings}
 								panel={panel}
@@ -192,6 +193,7 @@ const App = () => {
 							/>
 						</LayoutContext>
 					</div>
+					<CameraCutout kind={tune.cutout} scale={scale} />
 				</div>
 			</div>
 		</div>

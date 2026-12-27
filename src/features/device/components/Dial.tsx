@@ -1,14 +1,13 @@
 import { useRef } from "react";
 import { css } from "../../../../styled-system/css";
 import { polarToCartesian } from "../../../shared/utils/svg";
-import { DIAL_POINTER } from "../assets/shapes";
-import { InsetPath } from "../../../shared/ui/InsetPath";
+import { DIAL } from "../assets/shapes";
 import { useTune } from "../../../shared/tune/tune";
 
-// ダイアルの中心（root座標）と描画範囲
-const CX = 56;
-const CY = 672;
-const R = 187;
+/** 外側の白い輪の半径。描画範囲もこれに合わせる */
+const R = 219;
+/** 目盛りの帯の外側と内側 */
+const BAND = { outer: 207, inner: 178.5 };
 
 const MINOR_TICKS = Array.from({ length: 120 }, (_, i) => i * 3);
 const MAJOR_TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
@@ -18,11 +17,11 @@ const tick = (deg: number, r1: number, r2: number) => {
 	const b = polarToCartesian(R, R, r2, deg);
 	return `M${a.x} ${a.y}L${b.x} ${b.y}`;
 };
-const MINOR_PATH = MINOR_TICKS.map((d) => tick(d, 160, 170)).join("");
-const MAJOR_PATH = MAJOR_TICKS.map((d) => tick(d, 150.5, 170.5)).join("");
+const MINOR_PATH = MINOR_TICKS.map((d) => tick(d, 194, 206)).join("");
+const MAJOR_PATH = MAJOR_TICKS.map((d) => tick(d, 182, 206.5)).join("");
 
 // 網点の面（brushHalftone）: 中心ほど小さく、縁ほど大きい点。ダイアルと一緒に回る
-const FACE_R = 128;
+const FACE_R = 154;
 const FACE_DOTS = (() => {
 	const step = 7;
 	let d = "";
@@ -44,7 +43,7 @@ type Props = {
 	/** 1カウントあたりの回転量（度） */
 	detentDeg: number;
 	onStep: (delta: number) => void;
-	/** 指針と大きい目盛りの色（値を選んでいるときは選択色） */
+	/** 大きい目盛りの色（値を選んでいるときは選択色） */
 	color?: string;
 };
 
@@ -99,63 +98,51 @@ export const Dial = ({ detentDeg, onStep, color = "white" }: Props) => {
 	};
 
 	return (
-		<>
-			<svg
-				className={css({
-					position: "absolute",
-					touchAction: "none",
-					cursor: "grab",
-					_active: { cursor: "grabbing" },
-				})}
-				style={{ left: CX - R, top: CY - R }}
-				width={R * 2}
-				height={R * 2}
-				viewBox={`0 0 ${R * 2} ${R * 2}`}
-				onPointerDown={onPointerDown}
-				onPointerMove={onPointerMove}
-				onPointerUp={onPointerUp}
-				onPointerCancel={onPointerUp}
-				onWheel={onWheel}
-				aria-label="dial"
-			>
-				<circle cx={R} cy={R} r={181} fill="black" pointerEvents="fill" />
-				<g ref={rotor}>
-					<circle cx={R} cy={R} r={180.85} stroke="white" strokeWidth={0.3} fill="none" />
-					<circle cx={R} cy={R} r={171.1} stroke="white" strokeWidth={0.8} fill="none" />
-					<circle cx={R} cy={R} r={147.1} stroke="white" strokeWidth={0.8} fill="none" />
-					<path d={MINOR_PATH} stroke="white" strokeWidth={0.3} />
-					<path d={MAJOR_PATH} stroke={color} strokeWidth={0.8} />
-					{tune.brushHalftone && <path d={FACE_DOTS} fill="rgba(255,255,255,0.8)" />}
-					{tune.brushMicro &&
-						MAJOR_TICKS.map((deg, i) => {
-							const p = polarToCartesian(R, R, 139, deg);
-							return (
-								<text
-									key={deg}
-									x={p.x}
-									y={p.y}
-									transform={`rotate(${deg} ${p.x} ${p.y})`}
-									textAnchor="middle"
-									dominantBaseline="central"
-									fontFamily="Michroma"
-									fontSize={5.5}
-									fill="rgba(255,255,255,0.6)"
-								>
-									{String(i).padStart(2, "0")}
-								</text>
-							);
-						})}
-				</g>
-			</svg>
-			<svg
-				className={css({ position: "absolute", pointerEvents: "none" })}
-				style={{ left: CX - 8, top: 470 }}
-				width={16}
-				height={14}
-				viewBox="0 0 16 14"
-			>
-				<InsetPath d={DIAL_POINTER} stroke={color} />
-			</svg>
-		</>
+		<svg
+			className={css({
+				position: "absolute",
+				touchAction: "none",
+				cursor: "grab",
+				_active: { cursor: "grabbing" },
+			})}
+			style={{ left: DIAL.x - R, top: DIAL.y - R }}
+			width={R * 2}
+			height={R * 2}
+			viewBox={`0 0 ${R * 2} ${R * 2}`}
+			onPointerDown={onPointerDown}
+			onPointerMove={onPointerMove}
+			onPointerUp={onPointerUp}
+			onPointerCancel={onPointerUp}
+			onWheel={onWheel}
+			aria-label="dial"
+		>
+			<circle cx={R} cy={R} r={R} fill="white" />
+			<circle cx={R} cy={R} r={BAND.outer} fill="#1e1e1e" />
+			<g ref={rotor}>
+				<circle cx={R} cy={R} r={BAND.inner} stroke="white" strokeWidth={1} fill="black" />
+				<path d={MINOR_PATH} stroke="white" strokeWidth={0.4} />
+				<path d={MAJOR_PATH} stroke={color} strokeWidth={1} />
+				{tune.brushHalftone && <path d={FACE_DOTS} fill="rgba(255,255,255,0.8)" />}
+				{tune.brushMicro &&
+					MAJOR_TICKS.map((deg, i) => {
+						const p = polarToCartesian(R, R, 168, deg);
+						return (
+							<text
+								key={deg}
+								x={p.x}
+								y={p.y}
+								transform={`rotate(${deg} ${p.x} ${p.y})`}
+								textAnchor="middle"
+								dominantBaseline="central"
+								fontFamily="Michroma"
+								fontSize={5.5}
+								fill="rgba(255,255,255,0.6)"
+							>
+								{String(i).padStart(2, "0")}
+							</text>
+						);
+					})}
+			</g>
+		</svg>
 	);
 };

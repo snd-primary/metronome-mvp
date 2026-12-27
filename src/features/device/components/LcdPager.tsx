@@ -52,6 +52,8 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	const [drag, setDrag] = useState<number | null>(null);
 
 	const lower = lcd.h - lcd.gaugeTop;
+	/** 上下に入れ替わるページの移動量。カメラのために空けた上の余白も抜けるところまで動かす */
+	const full = lcd.h + lcd.top;
 
 	/** その向きに動かしたときにすること。行き先がなければ null */
 	const target = (a: Axis, d: number): (() => void) | null => {
@@ -65,7 +67,7 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	/** 指の動きを、画面が動く量に直す */
 	const travel = (a: Axis, d: number) => {
 		if (!target(a, d)) return d * RESIST;
-		const max = a === "x" ? lcd.w : (panel ?? mode) === "beat" ? lower : lcd.h;
+		const max = a === "x" ? lcd.w : (panel ?? mode) === "beat" ? lower : full;
 		return Math.max(-max, Math.min(max, d));
 	};
 
@@ -91,21 +93,21 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	const dy = axis === "y" ? d : 0;
 	let main = [0, 0];
 	let stack = 0;
-	let prac = [0, -lcd.h];
+	let prac = [0, -full];
 	if (panel === "beat") {
 		main = [dx, 0];
 		stack = lower + dy;
 		if (axis === "x") prac = [lcd.w + dx, 0];
 	} else if (panel === "sets") {
 		// 上へ払うと、下からふだんの表示が出てくる。右へ払うと、左から拍と音符のページが出てくる
-		main = axis === "y" ? [0, lcd.h + dy] : [dx - lcd.w, 0];
+		main = axis === "y" ? [0, full + dy] : [dx - lcd.w, 0];
 		stack = axis === "y" ? 0 : lower;
 		prac = [dx, dy];
 	} else if (mode === "beat") {
 		stack = dy;
 	} else {
 		main = [0, dy];
-		prac = [0, dy - lcd.h];
+		prac = [0, dy - full];
 	}
 	// 左右に動かしたあと、スワイプせずに閉じた（Esc）ときは、向きが合わないので動かさずに切り替える
 	const glide = drag === null && !(panel === null && axis === "x");
@@ -117,7 +119,8 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	return (
 		<div
 			className={css({ position: "absolute", inset: 0, touchAction: "none" })}
-			style={{ clipPath: `path("${lcd.path}")`, WebkitTouchCallout: "none" }}
+			// 上の余白には、入れ替わる途中のページがはみ出してよい
+			style={{ clipPath: `inset(${-lcd.top}px 0 0)`, WebkitTouchCallout: "none" }}
 			onPointerDown={(e) => {
 				if (!e.isPrimary || e.button !== 0) return;
 				swallow.current = false;

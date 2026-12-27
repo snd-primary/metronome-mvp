@@ -40,6 +40,10 @@ export type PadStyle = (typeof PAD_STYLES)[number];
 export const WEAR_KINDS = ["peel", "scratch", "mix"] as const;
 export type WearKind = (typeof WEAR_KINDS)[number];
 
+/** カメラの切り欠きの見本 */
+export const CUTOUTS = ["none", "island", "punch"] as const;
+export type Cutout = (typeof CUTOUTS)[number];
+
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
 
@@ -70,7 +74,9 @@ export const TUNE = {
 	selectColor: "#f6ff75", // 選択中の値（ブロック・7セグ・ダイアルの指針）
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
-	topMargin: 12, // 画面の上の余白の最小（px）。カメラにかかる開き方のときは、端末が伝えてくる分まで自動で広がる
+	faceColor: "#c8c8c8", // 全体のフレーム（金属の face）の色
+	topMargin: 48, // LCD の中で、カメラ（パンチホール・Dynamic Island）のために空ける、画面の上端からの高さ（px）。端末が伝えてくる分が大きければそちらに合わせる
+	cutout: "none" as Cutout, // カメラの形を画面に重ねて、被り方を確かめる（見本。端末では none）
 	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）。LCD の高さが 337 のときの値で、LCD が高い画面では伸びる
 	editLcd: "ladder" as EditLcd, // 設定中の LCD は ladder（項目ごとの縦メーター）を採用。候補は EDIT_LCDS
 	setsLcd: "score" as SetsLcd, // SETS を設定したときのふだんの LCD（再生中の進み具合）。候補は SETS_LCDS

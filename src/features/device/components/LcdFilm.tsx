@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef } from "react";
 import { css } from "../../../../styled-system/css";
 import { watchTilt, type Tilt } from "../../../shared/tilt";
 import { useTune, type WearKind } from "../../../shared/tune/tune";
-import { LayoutContext, useLcd } from "../layout";
+import { LayoutContext, useLcdFace } from "../layout";
 import COMMON from "./shaders/common.glsl?raw";
 import FILM from "./shaders/film.frag.glsl?raw";
 import VERT from "./shaders/quad.vert.glsl?raw";
@@ -119,7 +119,7 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	"use no memo";
 	const wearFrag = COMMON + WEAR;
 	const filmFrag = COMMON + FILM;
-	const { w, h, path } = useLcd();
+	const { w, h, path } = useLcdFace();
 	const { scale } = useContext(LayoutContext);
 	const { lcdWear: wear, lcdWearSeed: seed, lcdWearKind: kind, lcdGlare: glare, lcdGlint: glint, lcdCell: cell } = useTune();
 	const ref = useRef<HTMLCanvasElement>(null);
