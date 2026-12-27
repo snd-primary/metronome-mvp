@@ -143,17 +143,6 @@ vec2 lamp(vec2 dir, vec2 at, float power) {
 	return power * vec2(wide * wide, exp(-q / 0.035));
 }
 
-// 鏡の面に映る灯り。にじまないので、向きが合ったときだけ強く光る
-float mirror(vec2 dir) {
-	float v = 0.0;
-	for (int i = 0; i < LAMPS; i++) {
-		vec3 l = lampAt(i);
-		vec2 d = dir - l.xy;
-		v += l.z * exp(-dot(d, d) / 0.030);
-	}
-	return min(v, 1.0);
-}
-
 void main() {
 	vec2 p = place();
 	vec3 rgb = vec3(0.0);
@@ -179,6 +168,9 @@ void main() {
 	rgb += ground * cell * body;
 	a = dim * cell * body;
 
+	// まだらの色と、そこに届いている光の強さ
+	vec3 leak = vec3(0.0);
+	float lit = 1.0;
 	vec4 f = texture2D(film, gl_FragCoord.xy / (size * px));
 	if (wear > 0.0) {
 		// 見る角度でも色がずれる
@@ -188,7 +180,7 @@ void main() {
 		vec3 magenta = vec3(0.40, 0.13, 0.38);
 		vec3 col = mix(violet, blue, 0.5 + 0.5 * sin(phase));
 		col = mix(col, magenta, 0.35 * smoothstep(0.55, 1.0, sin(phase * 0.7 + 2.0)));
-		rgb += col * f.r * (1.0 - mesh * 0.25 * cell);
+		leak = col * f.r * (1.0 - mesh * 0.25 * cell);
 		// 偏光板が死んだところでは、液晶が向きを変えても明るさに出ない。表示は模様の下に残らず、欠ける
 		a = mix(a, 1.0, f.g * mix(0.24 + 0.28 * f.a, 0.70 + 0.22 * f.a, cell));
 	}
@@ -228,18 +220,14 @@ void main() {
 		float haze = lobe.x * (1.0 + brush * 0.05);
 		vec3 light = tint * (haze * 0.34 + 0.035) + vec3(0.95, 0.98, 1.0) * lobe.y * 0.15;
 		light += vec3(0.9, 0.95, 1.0) * grain * haze * 0.13;
-		// 斑の中は偏光板が死んでいて、光が吸われずに奥の反射板まで届いて返る。
-		// つや消しも効かないので、広がらずに鏡のように光る。フィルムの浮き方で面の向きが斑ごとに違い、傾けると順にキラッと光る
+		// 斑の中は偏光板が死んでいて、光が吸われずに奥の反射板まで届いて返るので、まわりより明るい。
+		// 当たっている光はパネル全体で1つなので、強さは光の中心からの距離だけで決まる。中心から離れると、まわりより早く弱まる
 		float dead = f.g * step(0.001, wear) * glint;
-		vec2 facet = (vec2(hash(vec2(f.a * 255.0, 3.0)), hash(vec2(f.a * 255.0, 8.0))) - 0.5) * 1.5;
-		// 面の中のゆるいうねり
-		vec2 w1 = p * 0.085 + 1.3 * sin(p.yx * 0.061 + f.a * 20.0);
-		vec2 wave = 0.11 * vec2(sin(w1.x + w1.y * 0.6), cos(w1.y * 1.2 - w1.x * 0.7));
-		float flash = mirror(dir + facet + wave);
-		// 浮いた膜の虹色。強く光るところほど白く飛ぶ
-		vec3 sheen = 0.55 + 0.45 * cos(f.b * PHASE + f.a * 6.0 + skew * 5.0 + vec3(0.0, 1.7, 3.6));
-		vec3 spark = mix(sheen * vec3(0.75, 0.75, 1.0), vec3(0.95, 0.97, 1.0), smoothstep(0.25, 0.9, flash));
-		light += dead * (spark * flash * 1.05 + mix(tint, sheen, 0.5) * haze * 0.22);
+		float dull = pow(min(lobe.x, 1.0), 1.5) * (0.88 + 0.24 * f.a);
+		vec3 sheen = 0.60 + 0.30 * cos(f.b * PHASE + skew * 3.0 + vec3(0.6, 1.5, 3.2));
+		light += dead * mix(sheen, vec3(0.80, 0.86, 0.90), 0.45) * dull * 0.26;
+		// まだらの色そのものも、光の中心から遠いほど暗く沈む
+		lit = mix(1.0, 0.45 + 0.65 * min(lobe.x, 1.0), min(glare, 1.0));
 		light *= shade;
 		// 表のガラスの縁。灯りのある側だけ細く光る
 		vec2 n = normalize(vec2(panel(p + vec2(0.5, 0.0)) - panel(p - vec2(0.5, 0.0)), panel(p + vec2(0.0, 0.5)) - panel(p - vec2(0.0, 0.5))) + 1e-4);
@@ -249,10 +237,11 @@ void main() {
 
 		rgb += light * glare;
 		// 光が当たると、表示のコントラストが落ちる
-		float wash = (haze * shade * mix(0.32, 0.42, cell) + dead * flash * shade * 0.5) * glare;
+		float wash = (haze * shade * mix(0.32, 0.42, cell) + dead * dull * shade * 0.25) * glare;
 		a = mix(a, 1.0, clamp(wash, 0.0, 0.85));
 	}
 
+	rgb += leak * lit;
 	// 暗い階調の縞を散らす
 	rgb += (hash(gl_FragCoord.xy + 3.7) - 0.5) / 255.0;
 	gl_FragColor = vec4(max(rgb, 0.0), a);
