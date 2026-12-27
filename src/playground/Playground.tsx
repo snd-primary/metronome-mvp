@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import App from "../App";
-import { BARE_LCDS, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PAD_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, getTune, setTune, type Tune } from "../shared/tune/tune";
+import { BARE_LCDS, DOT_SHAPES, EDIT_LCDS, GLOW_MODES, INDICATOR_STYLES, PAD_STYLES, PRAC_LCDS, SETS_LCDS, TONE_MODES, TUNE, WEAR_KINDS, getTune, setTune, type Tune } from "../shared/tune/tune";
 import { CHIP_STYLES } from "../features/device/components/chipStyles";
 import { LCD_CONCEPTS } from "../features/device/components/lcd/types";
 
@@ -60,6 +60,7 @@ export const Playground = () => {
 			brushAccent: { value: TUNE.brushAccent, label: "brush: accent" },
 			accentColor: { value: TUNE.accentColor, label: "accent color" },
 			lcdWear: { value: TUNE.lcdWear, min: 0, max: 1, step: 0.01, label: "lcd wear" },
+			lcdWearKind: { value: TUNE.lcdWearKind, options: [...WEAR_KINDS], label: "lcd wear kind" },
 			lcdWearSeed: { value: TUNE.lcdWearSeed, min: 1, max: 30, step: 1, label: "lcd wear seed" },
 			lcdGlare: { value: TUNE.lcdGlare, min: 0, max: 2, step: 0.05, label: "lcd glare" },
 			lcdGlint: { value: TUNE.lcdGlint, min: 0, max: 2, step: 0.05, label: "lcd glint" },

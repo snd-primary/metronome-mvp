@@ -36,6 +36,10 @@ export type PracLcd = (typeof PRAC_LCDS)[number];
 export const PAD_STYLES = ["none", "silicone", "grip", "halftone"] as const;
 export type PadStyle = (typeof PAD_STYLES)[number];
 
+/** LCD の AR コートの傷み方（LcdFilm.tsx） */
+export const WEAR_KINDS = ["peel", "scratch", "mix"] as const;
+export type WearKind = (typeof WEAR_KINDS)[number];
+
 /** 発光フィルタ（App に置く SVG フィルタ）の id */
 export const GLOW_FILTER_ID = "device-glow";
 
@@ -84,11 +88,12 @@ export const TUNE = {
 	brushHalftone: false, // 網点の拡張: ダイアルの面・ボタンの面・音量も網点で描く
 	brushAccent: false, // アクセント色を面で使う: 再生ボタン・小節頭のセル・BPM
 	accentColor: "#ff5a1f", // ↑の色
-	lcdWear: 0, // LCD の偏光フィルムの劣化（紫・青のまだらに抜ける）。0 = なし、1 = ほぼ全面。試作（LcdFilm.tsx）
-	lcdWearSeed: 1, // ↑ まだらの出かた
+	lcdWear: 0, // LCD のガラスの AR（反射防止）コートの傷み。0 = なし、1 = ひどい。試作（LcdFilm.tsx）
+	lcdWearKind: "mix" as WearKind, // ↑ の傷み方: peel（面で剥がれる）/ scratch（擦り傷と縁の欠け）/ mix（両方）
+	lcdWearSeed: 1, // ↑ 傷の出かた
 	lcdGlare: 0, // LCD のガラスの映り込みの強さ。スマホの傾き（PC ではマウス）で動く。0 = なし
-	lcdGlint: 1, // ↑ が当たったとき、まだらの部分がまわりより明るく光る強さ。lcdWear と lcdGlare の両方が 0 より大きいときに効く
-	lcdCell: 1, // 表示をパネルになじませる強さ（画素、にじみ、角度による薄れ、まだらでの欠け）。0 = 白い線のまま。lcdWear か lcdGlare が 0 より大きいときに効く
+	lcdGlint: 1, // コートが剥げた所と傷が、まわりより明るく光る強さ
+	lcdCell: 1, // 表示をパネルになじませる強さ（画素、にじみ、角度による薄れ）。0 = 白い線のまま。lcdWear か lcdGlare が 0 より大きいときに効く
 	playPad: "none" as PadStyle, // 再生ボタンの内側をゴムパッドにする案: none / silicone（さらっとしたマット）/ grip（突起つき）/ halftone（網点だけで凹凸）
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）。設定の view が donut のときはそちらが優先
 	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
