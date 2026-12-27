@@ -86,12 +86,12 @@ const LineIndicator = ({ bpm, beatsPerBar, subdivision, levels, view, onBeatTap,
 	const donut = style === "donut";
 	const lcd = useLcd();
 	// LCD が高くなったぶんは、セルと、計器との間とで分ける
-	const cellH = tune.lcdCellH + Math.max(0, lcd.h - 337) * 0.6;
+	const cellH = tune.lcdCellH + Math.max(0, lcd.h - 349) * 0.6;
 	// 速いテンポでは、次の音までに点灯・消灯が終わるように縮める
 	const cellMs = 60000 / bpm / subdivision;
 	const fadeInMs = Math.min(tune.donutFadeInMs, cellMs * 0.6);
 	const fadeOutMs = Math.min(tune.donutFadeOutMs, cellMs);
-	const areaH = lcd.gaugeTop - DONUT_AREA.y;
+	const areaH = lcd.indicatorBottom - DONUT_AREA.y;
 	const donuts = donutLayout(beatsPerBar, {
 		w: DONUT_AREA.w,
 		h: areaH,

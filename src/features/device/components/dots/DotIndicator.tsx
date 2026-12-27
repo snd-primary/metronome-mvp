@@ -29,7 +29,7 @@ export const DotIndicator = ({ beatsPerBar, subdivision, levels, view, onBeatTap
 	const ratio = useScale() * window.devicePixelRatio;
 	const dotPx = Math.max(3, Math.round(tune.dotPitch * ratio));
 	const pitch = dotPx / ratio;
-	const areaH = lcd.gaugeTop - AREA.y - AREA.bottom;
+	const areaH = lcd.indicatorBottom - AREA.y - AREA.bottom;
 	const cols = Math.floor(AREA.w / pitch);
 	const rows = Math.floor(areaH / pitch);
 	const style = view === "donut" ? "donut" : tune.indicatorStyle;

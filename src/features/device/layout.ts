@@ -18,12 +18,14 @@ const LCD_W = ROOT_W - RIM.x * 2;
 /** もとの座標での、LCD の下端（右の張り出しの下） */
 const LCD_BOTTOM = 525.5;
 /** LCD の下側に固定で置く、7セグと音量の帯の高さ（張り出しは含まない） */
-const FOOT = 84;
+const FOOT = 72;
+/** インジケーターと計器（スワイプできる範囲）のあいだの余白 */
+const GAUGE_GAP = 12;
 /** 中身（インジケーターと計器）の下端から、画面の下端まで */
 const BELOW_BODY = FACE_H - LCD_BOTTOM + LCD_STEP + FOOT;
 /** 中身の高さの範囲。これより低くなる画面では全体を縮め（左右が空く）、高くなる画面では上下を空ける */
-const BODY_MIN = 300;
-const BODY_MAX = 460;
+const BODY_MIN = 312;
+const BODY_MAX = 472;
 /** 縦が足りない画面で、上の余白をここまで詰める */
 const TIGHT_TOP = 16;
 
@@ -77,9 +79,10 @@ export const useLcdFace = () => {
 	return { left: RIM.x, top: RIM.top, w: LCD_W, h: lcd.h, path: lcdBg(LCD_W, lcd.h) };
 };
 
-/** LCD の中身（インジケーターと計器）を置く範囲。top は LCD の上端から。gaugeTop = 計器（拍の下の表示）が始まる高さ */
+/** LCD の中身（インジケーターと計器）を置く範囲。top は LCD の上端から。gaugeTop = 計器（拍の下の表示）が始まる高さ、indicatorBottom = インジケーターを描いてよい下端 */
 export const useLcd = () => {
 	const { lcd } = useContext(LayoutContext);
 	const tune = useTune();
-	return { top: lcd.bodyTop, w: LCD_W, h: lcd.bodyH, gaugeTop: lcd.bodyH - gaugeH(tune) };
+	const gaugeTop = lcd.bodyH - gaugeH(tune);
+	return { top: lcd.bodyTop, w: LCD_W, h: lcd.bodyH, gaugeTop, indicatorBottom: gaugeTop - GAUGE_GAP };
 };
