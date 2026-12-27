@@ -46,6 +46,8 @@ export const Playground = () => {
 			topMargin: { value: TUNE.topMargin, min: 0, max: 80, step: 1, label: "top margin" },
 			lcdCellH: { value: TUNE.lcdCellH, min: 60, max: 150, step: 1, label: "lcd cell height" },
 			indicatorStyle: { value: TUNE.indicatorStyle, options: [...INDICATOR_STYLES], label: "indicator" },
+			dotField: { value: TUNE.dotField, label: "dot field" },
+			dotPitch: { value: TUNE.dotPitch, min: 1.5, max: 5, step: 0.25, label: "dot pitch" },
 			matrixDot: { value: TUNE.matrixDot, options: [...DOT_SHAPES], label: "matrix dot" },
 			tupletMark: { value: TUNE.tupletMark, label: "tuplet mark" },
 			donutCorner: { value: TUNE.donutCorner, min: 0, max: 12, step: 0.5, label: "donut corner" },

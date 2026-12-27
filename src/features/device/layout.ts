@@ -68,6 +68,9 @@ export const LayoutContext = createContext<Layout>(layoutOf({ w: 402, h: 874, sa
 /** 計器の高さ。score 以外の案は中身の背が高い */
 const gaugeH = (t: Tune) => (t.lcdConcept === "score" ? 157 : 176);
 
+/** 全体の拡大率（root 座標 → 画面の px） */
+export const useScale = () => useContext(LayoutContext).scale;
+
 /** LCD 全体の位置と大きさ（root 座標）と外形 */
 export const useLcdFace = () => {
 	const { lcd } = useContext(LayoutContext);

@@ -102,7 +102,9 @@ export const TUNE = {
 	lcdCell: 1, // 表示をパネルになじませる強さ（画素、にじみ、角度による薄れ）。0 = 白い線のまま。lcdWear か lcdGlare が 0 より大きいときに効く
 	playPad: "none" as PadStyle, // 再生ボタンの内側をゴムパッドにする案: none / silicone（さらっとしたマット）/ grip（突起つき）/ halftone（網点だけで凹凸）
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）。設定の view が donut のときはそちらが優先
-	matrixDot: "round" as DotShape, // matrix 系の点の形: round / square
+	dotField: true, // インジケーターの領域全体に細かい点を敷き、どの見せ方（indicatorStyle / donut）も点の点灯で描く。false = 線と面で描く前の表示
+	dotPitch: 2, // ↑ の点の間隔（px）
+	matrixDot: "round" as DotShape, // 点の形（dotField と matrix 系）: round / square
 	tupletMark: true, // segment と matrix 系の下に連符の括弧と数字（3連・5連・6連のとき）
 	donutCorner: 4, // donut のセルの角丸（輪の直径を 100 としたときの大きさ。0 = 角のまま）
 	donutStagger: true, // donut が2段のとき、段を左右にずらして輪を大きくする（12拍は横幅が足りないのでそろえたまま）

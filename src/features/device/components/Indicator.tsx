@@ -4,10 +4,11 @@ import { isMatrix, restFill, useTune } from "../../../shared/tune/tune";
 import { donutLayout } from "../donutLayout";
 import { useLcd } from "../layout";
 import { DonutBeat } from "./DonutBeat";
+import { DotIndicator } from "./dots/DotIndicator";
 import { MatrixBeat } from "./MatrixBeat";
 import type { BeatLevel, IndicatorView } from "../../metronome/model/params";
 
-type Props = {
+export type IndicatorProps = {
 	bpm: number;
 	beatsPerBar: number;
 	subdivision: number;
@@ -69,7 +70,10 @@ const DONUT_AREA = { x: 12, y: 14, w: 362 };
 const DONUT_GAP = 5; // 左右のすき間
 
 // LCD の上側。1小節の中をセルで見せる（枠と地は Lcd が描く）
-export const Indicator = ({ bpm, beatsPerBar, subdivision, levels, view, onBeatTap, tick, isRest }: Props) => {
+export const Indicator = (p: IndicatorProps) => (useTune().dotField ? <DotIndicator {...p} /> : <LineIndicator {...p} />);
+
+/** 線と面で描く、ドットマトリクスにする前の表示（TUNE.dotField = false） */
+const LineIndicator = ({ bpm, beatsPerBar, subdivision, levels, view, onBeatTap, tick, isRest }: IndicatorProps) => {
 	const tune = useTune();
 	// 網点の案では、Rest 中は全体を暗くする代わりに、済みセルを網点で塗る
 	const dotsRest = isRest && tune.tone === "dots";
