@@ -17,16 +17,15 @@ void main() {
 	mat2 toGrain = mat2(u.x, -u.y, u.y, u.x);
 	vec2 g = toGrain * p;   // x = 筋に沿う向き、y = 筋を横切る向き
 
-	// 長さと太さの違う筋を重ねる。画素より細い筋は、ちらつくので描かない
+	// 画面の端から端まで通る、まっすぐで細い筋。途中で切れると、向きが乱れて見える。画素より細い筋は、ちらつくので描かない
 	float fine = min(2.4, px * 0.8);
-	float a = noise(vec2(g.x / 46.0, g.y * fine)) - 0.5;
-	float b = noise(vec2(g.x / 17.0 + 40.0, g.y * fine * 0.61 + 9.0)) - 0.5;
-	float c = noise(vec2(g.x / 120.0 + 80.0, g.y * 0.32 + 5.0)) - 0.5;
-	float line = a * 0.5 + b * 0.32 + c * 0.18;
+	float a = noise(vec2(g.x / 420.0, g.y * fine)) - 0.5;
+	float b = noise(vec2(g.x / 260.0 + 40.0, g.y * fine * 0.61 + 9.0)) - 0.5;
+	float line = a * 0.6 + b * 0.4;
 
 	// 筋の面は、筋を横切る向きにだけ粗い。だから灯りは、筋と直角に長く伸びた帯になる
 	vec2 dir = toGrain * mirror(p - lcd.xy - lcd.zw * 0.5, lcd.z);
-	dir += vec2(b * 0.10, a * 0.5) * hairline;
+	dir.x += b * 0.10 * hairline;
 	float band = 0.0, core = 0.0;
 	for (int i = 0; i < LAMPS; i++) {
 		vec3 l = lampAt(i);
@@ -39,9 +38,10 @@ void main() {
 	// 灯りの当たらない所は地の色より沈み、帯の中は明るくなる
 	float lit = mix(1.0, 0.70 + 0.42 * band, min(shine, 1.0)) + max(shine - 1.0, 0.0) * 0.3 * band;
 	vec3 rgb = color * lit;
-	// 筋は、光っている所ほどよく見える
-	rgb *= 1.0 + line * hairline * (0.34 + 0.40 * band * shine);
-	rgb += vec3(1.0, 0.99, 0.97) * core * shine * (0.17 + 0.30 * line * hairline);
+	// 筋は、灯りが映り込んだ所でだけ見える。ほかの所では、ほとんど無地
+	float glint = smoothstep(0.35, 1.0, band) * min(shine, 1.0);
+	rgb *= 1.0 + line * hairline * (0.03 + 0.30 * glint);
+	rgb += vec3(1.0, 0.99, 0.97) * core * shine * (0.17 + 0.12 * line * hairline);
 
 	// 白飛びの手前で、なだらかに頭打ちにする
 	rgb = mix(rgb, 1.0 - 0.18 * exp(-(rgb - 0.82) / 0.18), step(0.82, rgb));
