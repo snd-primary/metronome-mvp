@@ -17,15 +17,15 @@ void main() {
 	mat2 toGrain = mat2(u.x, -u.y, u.y, u.x);
 	vec2 g = toGrain * p;   // x = 筋に沿う向き、y = 筋を横切る向き
 
-	// 画面の端から端まで通る、まっすぐで細い筋。途中で切れると、向きが乱れて見える。画素より細い筋は、ちらつくので描かない
+	// まっすぐで細い筋。明るさは筋を横切る位置だけで決める。筋に沿って変えると、斜めの線に見える。画素より細い筋は、ちらつくので描かない
 	float fine = min(2.4, px * 0.8);
-	float a = noise(vec2(g.x / 420.0, g.y * fine)) - 0.5;
-	float b = noise(vec2(g.x / 260.0 + 40.0, g.y * fine * 0.61 + 9.0)) - 0.5;
+	float a = noise(vec2(0.0, g.y * fine)) - 0.5;
+	float b = noise(vec2(40.0, g.y * fine * 0.61 + 9.0)) - 0.5;
 	float line = a * 0.6 + b * 0.4;
 
 	// 筋の面は、筋を横切る向きにだけ粗い。だから灯りは、筋と直角に長く伸びた帯になる
 	vec2 dir = toGrain * mirror(p - lcd.xy - lcd.zw * 0.5, lcd.z);
-	dir.x += b * 0.10 * hairline;
+	dir.x += b * 0.08 * hairline;
 	float band = 0.0, core = 0.0;
 	for (int i = 0; i < LAMPS; i++) {
 		vec3 l = lampAt(i);
@@ -40,8 +40,8 @@ void main() {
 	vec3 rgb = color * lit;
 	// 筋は、灯りが映り込んだ所でだけ見える。ほかの所では、ほとんど無地
 	float glint = smoothstep(0.35, 1.0, band) * min(shine, 1.0);
-	rgb *= 1.0 + line * hairline * (0.03 + 0.30 * glint);
-	rgb += vec3(1.0, 0.99, 0.97) * core * shine * (0.17 + 0.12 * line * hairline);
+	rgb *= 1.0 + line * hairline * (0.02 + 0.23 * glint);
+	rgb += vec3(1.0, 0.99, 0.97) * core * shine * (0.17 + 0.09 * line * hairline);
 
 	// 白飛びの手前で、なだらかに頭打ちにする
 	rgb = mix(rgb, 1.0 - 0.18 * exp(-(rgb - 0.82) / 0.18), step(0.82, rgb));
