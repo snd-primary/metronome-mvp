@@ -130,12 +130,12 @@ const App = () => {
 				WebkitUserSelect: "none",
 			})}
 		>
-			<div style={{ width: ROOT_W * scale, height: layout.h * scale }}>
+			<div style={{ width: layout.w * scale, height: layout.h * scale }}>
 				<div
 					className={css({ position: "relative", overflow: "hidden", transformOrigin: "top left" })}
-					style={{ width: ROOT_W, height: layout.h, background: tune.faceColor, transform: `scale(${scale})` }}
+					style={{ width: layout.w, height: layout.h, background: tune.faceColor, transform: `scale(${scale})` }}
 				>
-					{/* root: 幅 402。高さは画面の縦横比で変わる（layout.ts） */}
+					{/* root: 画面いっぱいの face。大きさは画面の縦横比で変わる（layout.ts） */}
 					{/* 発光: ぼかした像を元の絵に重ねる（暗い部品は光らない） */}
 					<svg width={0} height={0} className={css({ position: "absolute" })} aria-hidden>
 						<filter id={GLOW_FILTER_ID} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
@@ -153,11 +153,11 @@ const App = () => {
 						className={css({ position: "absolute", inset: 0, overflow: "hidden" })}
 						style={glowStyle(tune, "all")}
 					>
-						<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: layout.controlsY, height: FACE_H }}>
+						<div className={css({ position: "absolute" })} style={{ left: layout.x, top: layout.controlsY, width: ROOT_W + layout.stretch, height: FACE_H }}>
 							<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
-							<PlayButton playing={m.playing} onPress={togglePlay} />
-							<TapTempoButton onTap={m.tapTempo} />
-							<SpeakerHoles />
+							<PlayButton stretch={layout.stretch} playing={m.playing} onPress={togglePlay} />
+							<TapTempoButton stretch={layout.stretch} onTap={m.tapTempo} />
+							<SpeakerHoles stretch={layout.stretch} />
 						</div>
 						<LayoutContext value={layout}>
 							<Lcd

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { css } from "../../../../styled-system/css";
 import { isMatrix, restFill, useTune } from "../../../shared/tune/tune";
 import { donutLayout } from "../donutLayout";
-import { useLcd } from "../layout";
+import { GAUGE_W, useLcd } from "../layout";
 import { DonutBeat } from "./DonutBeat";
 import { DotIndicator } from "./dots/DotIndicator";
 import { MatrixBeat } from "./MatrixBeat";
@@ -127,6 +127,7 @@ const LineIndicator = ({ bpm, beatsPerBar, subdivision, levels, view, onBeatTap,
 			style={{
 				"--cell-h": `${cellH}px`,
 				height: cellH + 0.4,
+				marginLeft: (lcd.w - GAUGE_W) / 2,
 				opacity: isRest && !dotsRest ? tune.restDim : 1,
 				transition: `opacity ${tune.restFadeMs}ms`,
 				...(donut ? donutArea : undefined),

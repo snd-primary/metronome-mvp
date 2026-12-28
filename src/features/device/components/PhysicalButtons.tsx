@@ -2,7 +2,7 @@ import { useState } from "react";
 import { css } from "../../../../styled-system/css";
 import { RubberPad } from "./RubberPad";
 import { useTune } from "../../../shared/tune/tune";
-import { PLAY_BUTTON, TAP_BUTTON } from "../assets/shapes";
+import { playButton, tapButton } from "../assets/shapes";
 import { FACE_H, ROOT_W } from "../layout";
 
 /** 2つのボタンの文字をそろえる位置（face の座標） */
@@ -27,6 +27,7 @@ const FaceButton = ({
 	d,
 	y,
 	label,
+	stretch,
 	onPress,
 	playing = false,
 	primary = false,
@@ -36,6 +37,8 @@ const FaceButton = ({
 	/** 文字の中心の高さ */
 	y: number;
 	label: string;
+	/** 右へ伸ばす量 */
+	stretch: number;
 	onPress: () => void;
 	playing?: boolean;
 	/** 再生ボタン。アクセント色とゴムパッドの案の対象 */
@@ -59,7 +62,7 @@ const FaceButton = ({
 	const onDots = pad === "none" ? dots : pad === "halftone";
 	return (
 		<>
-			<svg className={layer} width={ROOT_W} height={FACE_H} viewBox={`0 0 ${ROOT_W} ${FACE_H}`}>
+			<svg className={layer} width={ROOT_W + stretch} height={FACE_H} viewBox={`0 0 ${ROOT_W + stretch} ${FACE_H}`}>
 				<defs>
 					<pattern id={`${id}-dots`} width={5} height={5} patternUnits="userSpaceOnUse">
 						<circle cx={1.25} cy={1.25} r={0.8} fill={accent ?? "white"} />
@@ -89,7 +92,7 @@ const FaceButton = ({
 			<p
 				className={labelStyle}
 				style={{
-					left: LABEL_X,
+					left: LABEL_X + stretch / 2,
 					top: y,
 					color: labelDark ? "black" : "white",
 					// 網点の上でも読めるように、文字の下だけ黒く抜く
@@ -103,10 +106,10 @@ const FaceButton = ({
 	);
 };
 
-export const PlayButton = ({ playing, onPress }: { playing: boolean; onPress: () => void }) => (
-	<FaceButton id="play" d={PLAY_BUTTON} y={608.5} label="play/pause" onPress={onPress} playing={playing} primary />
+export const PlayButton = ({ stretch, playing, onPress }: { stretch: number; playing: boolean; onPress: () => void }) => (
+	<FaceButton id="play" d={playButton(stretch)} stretch={stretch} y={608.5} label="play/pause" onPress={onPress} playing={playing} primary />
 );
 
-export const TapTempoButton = ({ onTap }: { onTap: () => void }) => (
-	<FaceButton id="tap" d={TAP_BUTTON} y={728.5} label="tap tempo" onPress={onTap} />
+export const TapTempoButton = ({ stretch, onTap }: { stretch: number; onTap: () => void }) => (
+	<FaceButton id="tap" d={tapButton(stretch)} stretch={stretch} y={728.5} label="tap tempo" onPress={onTap} />
 );

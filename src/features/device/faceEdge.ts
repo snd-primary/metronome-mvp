@@ -1,5 +1,5 @@
-import { DIAL, DIAL_R, HOLES, HOLE_R, PLAY_BUTTON, TAP_BUTTON } from "./assets/shapes";
-import { ROOT_W } from "./layout";
+import { DIAL, DIAL_R, HOLE_R, holes, playButton, tapButton } from "./assets/shapes";
+import type { Layout } from "./layout";
 
 /** 1px（face の座標）を何分割して計算するか */
 const RES = 2;
@@ -90,8 +90,8 @@ const trace = (d: string, at: Place): Segment[] => {
  * R, G = 面の傾き（穴の側へ倒れる向き。長さ 1 = 真横を向く）、B = 縁からの距離（金属の側が正）。
  * 画面の外周は形が単純なので、シェーダーの中で計算する
  */
-export const edgeMap = (faceH: number, controlsY: number, lcd: { left: number; top: number; path: string }, radius: number): EdgeMap => {
-	const w = ROOT_W * RES;
+export const edgeMap = ({ w: faceW, h: faceH, x: partsX, stretch, controlsY }: Layout, lcd: { left: number; top: number; path: string }, radius: number): EdgeMap => {
+	const w = Math.ceil(faceW * RES);
 	const h = Math.ceil(faceH * RES);
 	const depth = new Float32Array(w * h).fill(NaN);
 	const nx = new Float32Array(w * h);
@@ -114,11 +114,11 @@ export const edgeMap = (faceH: number, controlsY: number, lcd: { left: number; t
 			for (let px = l; px <= r; px++) visit(py * w + px, (px + 0.5) / RES, (py + 0.5) / RES);
 	};
 
-	const controls = { x: 0, y: controlsY };
+	const controls = { x: partsX, y: controlsY };
 	const shapes: [string, Place][] = [
 		[lcd.path, { x: lcd.left, y: lcd.top }],
-		[PLAY_BUTTON, controls],
-		[TAP_BUTTON, controls],
+		[playButton(stretch), controls],
+		[tapButton(stretch), controls],
 	];
 	for (const [d, at] of shapes) {
 		for (const { a, e, na, nb, va, vb } of trace(d, at)) {
@@ -150,8 +150,8 @@ export const edgeMap = (faceH: number, controlsY: number, lcd: { left: number; t
 		};
 		near(cx - r, cy - r, cx + r, cy + r, visit);
 	};
-	circle(DIAL.x, DIAL.y + controlsY, DIAL_R, radius);
-	for (const { x, y } of HOLES) circle(x, y + controlsY, HOLE_R, radius * HOLE_EDGE);
+	circle(DIAL.x + partsX, DIAL.y + controlsY, DIAL_R, radius);
+	for (const { x, y } of holes(stretch)) circle(x + partsX, y + controlsY, HOLE_R, radius * HOLE_EDGE);
 
 	// 縁から遠い画素は、穴の中か金属かだけを、塗りつぶした絵から決める
 	const canvas = document.createElement("canvas");
@@ -163,7 +163,7 @@ export const edgeMap = (faceH: number, controlsY: number, lcd: { left: number; t
 			g.setTransform(RES, 0, 0, RES, at.x * RES, at.y * RES);
 			g.fill(new Path2D(d));
 		}
-		g.setTransform(RES, 0, 0, RES, 0, controlsY * RES);
+		g.setTransform(RES, 0, 0, RES, partsX * RES, controlsY * RES);
 		g.beginPath();
 		g.arc(DIAL.x, DIAL.y, DIAL_R, 0, Math.PI * 2);
 		g.fill();

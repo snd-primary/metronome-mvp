@@ -1,6 +1,6 @@
 import { useCallback, useRef, type CSSProperties, type ReactNode } from "react";
 import { css, cx } from "../../../../styled-system/css";
-import { useLcd, useLcdFace } from "../layout";
+import { GAUGE_W, useLcd, useLcdFace } from "../layout";
 import {
 	PANEL_ROWS,
 	PARAMS,
@@ -105,14 +105,14 @@ export const Lcd = (props: Props) => {
 							onOpen={props.onOpen}
 							onClose={props.onClose}
 							indicator={props.indicator}
-							gauge={<Gauge {...props} panel={null} />}
-							beat={<Gauge {...props} panel="beat" />}
+							gauge={<Centered><Gauge {...props} panel={null} /></Centered>}
+							beat={<Centered><Gauge {...props} panel="beat" /></Centered>}
 							practice={
 								concept === "score" && tune.editLcd === "ladder" ? (
-									<PracticePage {...props} panel="sets" />
+									<Centered><PracticePage {...props} panel="sets" /></Centered>
 								) : (
 									<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: gaugeTop / 2 }}>
-										<Gauge {...props} panel="sets" />
+										<Centered><Gauge {...props} panel="sets" /></Centered>
 									</div>
 								)
 							}
@@ -131,6 +131,13 @@ export const Lcd = (props: Props) => {
 		</div>
 	);
 };
+
+/** 計器と設定は決まった幅で描く。LCD が横に伸びたときは中央に置く */
+const Centered = ({ children }: { children: ReactNode }) => (
+	<div className={css({ position: "absolute", top: 0, bottom: 0, left: "50%" })} style={{ width: GAUGE_W, marginLeft: -GAUGE_W / 2 }}>
+		{children}
+	</div>
+);
 
 /** 計器。ふだんの表示（panel = null）と、比較用の案も含めた設定画面 */
 const Gauge = (p: Props) => {

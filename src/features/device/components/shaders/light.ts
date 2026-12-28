@@ -6,11 +6,11 @@ import { LayoutContext, ROOT_W } from "../../layout";
 export type Light = { w: number; h: number; x: number; y: number; power: number; spread: number; dist: number };
 
 export const useLight = (): Light => {
-	const { h } = useContext(LayoutContext);
+	const { w, h, x, stretch } = useContext(LayoutContext);
 	const { faceLight: power, faceLightSpread: spread, faceLightDist, faceLightX, faceLightY } = useTune();
 	return useMemo(
-		() => ({ w: ROOT_W, h, x: ROOT_W * faceLightX, y: h * faceLightY, power, spread, dist: Math.max(0.05, faceLightDist) }),
-		[h, faceLightX, faceLightY, power, spread, faceLightDist],
+		() => ({ w, h, x: x + (ROOT_W + stretch) * faceLightX, y: h * faceLightY, power, spread, dist: Math.max(0.05, faceLightDist) }),
+		[w, h, x, stretch, faceLightX, faceLightY, power, spread, faceLightDist],
 	);
 };
 

@@ -3,7 +3,7 @@ import { css } from "../../../../styled-system/css";
 import { followTilt, type Tilt } from "../../../shared/tilt";
 import { useTune } from "../../../shared/tune/tune";
 import { edgeMap } from "../faceEdge";
-import { LayoutContext, ROOT_W, useLcdFace } from "../layout";
+import { LayoutContext, useLcdFace } from "../layout";
 import COMMON from "./shaders/common.glsl?raw";
 import LIGHT from "./shaders/light.glsl?raw";
 import { applyLight, useLight } from "./shaders/light";
@@ -22,14 +22,15 @@ export const FaceMetal = () => {
 	// .glsl を保存したら描き直す。React Compiler はモジュールの値を変わらないものとして扱うので、ここだけ外す
 	"use no memo";
 	const frag = COMMON + LIGHT + METAL;
-	const { scale, h, controlsY } = useContext(LayoutContext);
+	const layout = useContext(LayoutContext);
+	const { scale, w, h } = layout;
 	const lcd = useLcdFace();
 	const { faceColor, faceHairline, faceGrainDeg, faceEdge, faceOuter, faceCorner } = useTune();
 	const light = useLight();
 	// 傾きや色では変わらないので、形が変わったときだけ計算する
 	const edge = useMemo(
-		() => edgeMap(h, controlsY, { left: lcd.left, top: lcd.top, path: lcd.path }, faceEdge),
-		[h, controlsY, lcd.left, lcd.top, lcd.path, faceEdge],
+		() => edgeMap(layout, { left: lcd.left, top: lcd.top, path: lcd.path }, faceEdge),
+		[layout, lcd.left, lcd.top, lcd.path, faceEdge],
 	);
 	const ref = useRef<HTMLCanvasElement>(null);
 	const shown = useRef<Tilt | null>(null);
@@ -55,12 +56,12 @@ export const FaceMetal = () => {
 		const metal = gl && compile(gl, frag);
 		if (!canvas || !gl || !metal) return;
 		const px = scale * Math.min(3, window.devicePixelRatio);
-		canvas.width = Math.round(ROOT_W * px);
+		canvas.width = Math.round(w * px);
 		canvas.height = Math.round(h * px);
 		gl.viewport(0, 0, canvas.width, canvas.height);
 		const quad = fillQuad(gl);
 		gl.useProgram(metal.program);
-		gl.uniform2f(metal.at("size"), ROOT_W, h);
+		gl.uniform2f(metal.at("size"), w, h);
 		gl.uniform1f(metal.at("px"), px);
 		gl.uniform3f(metal.at("color"), ...rgbOf(faceColor));
 		gl.uniform1f(metal.at("hairline"), faceHairline);
@@ -88,13 +89,13 @@ export const FaceMetal = () => {
 			gl.deleteBuffer(quad);
 			gl.deleteProgram(metal.program);
 		};
-	}, [scale, h, faceColor, faceHairline, faceGrainDeg, light, faceEdge, faceOuter, faceCorner, edge, frag, restored]);
+	}, [scale, w, h, faceColor, faceHairline, faceGrainDeg, light, faceEdge, faceOuter, faceCorner, edge, frag, restored]);
 
 	return (
 		<canvas
 			ref={ref}
 			className={css({ position: "absolute", left: 0, top: 0, pointerEvents: "none" })}
-			style={{ width: ROOT_W, height: h }}
+			style={{ width: w, height: h }}
 			aria-hidden
 		/>
 	);

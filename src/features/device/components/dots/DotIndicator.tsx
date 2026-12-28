@@ -7,8 +7,8 @@ import type { IndicatorProps } from "../Indicator";
 import { DotField } from "./DotField";
 import { barColumns, createGrid, paintBars, paintDonuts } from "./paint";
 
-/** 点を敷く範囲（LCD の中身の座標）。下は計器の手前まで */
-const AREA = { x: 12, y: 12, w: 362, bottom: 6 };
+/** 点を敷く範囲（LCD の中身の座標）。x は左右の余白。下は計器の手前まで */
+const AREA = { x: 12, y: 12, bottom: 6 };
 /** 輪の左右のすき間 */
 const DONUT_GAP = 5;
 
@@ -30,7 +30,8 @@ export const DotIndicator = ({ beatsPerBar, subdivision, levels, view, onBeatTap
 	const dotPx = Math.max(3, Math.round(tune.dotPitch * ratio));
 	const pitch = dotPx / ratio;
 	const areaH = lcd.indicatorBottom - AREA.y - AREA.bottom;
-	const cols = Math.floor(AREA.w / pitch);
+	const areaW = lcd.w - AREA.x * 2;
+	const cols = Math.floor(areaW / pitch);
 	const rows = Math.floor(areaH / pitch);
 	const style = view === "donut" ? "donut" : tune.indicatorStyle;
 
@@ -76,7 +77,7 @@ export const DotIndicator = ({ beatsPerBar, subdivision, levels, view, onBeatTap
 		<div
 			className={css({ position: "absolute" })}
 			style={{
-				left: AREA.x + (AREA.w - cols * pitch) / 2,
+				left: AREA.x + (areaW - cols * pitch) / 2,
 				top: AREA.y,
 				width: cols * pitch,
 				height: rows * pitch,
