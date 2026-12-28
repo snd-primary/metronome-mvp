@@ -1,5 +1,6 @@
 /**
  * 端末の傾き。x = 左右、y = 前後（rad）。平らに置いて画面が真上を向くと (0, 0)、立てると y が増える。
+ * 角度を出すセンサー（ジャイロ）がない端末では、加速度センサーの重力の向きから出す。
  * センサーがない環境（PC）では、マウスの位置で代用する。
  */
 export type Tilt = { x: number; y: number };
@@ -10,21 +11,40 @@ const HELD: Tilt = { x: 0, y: 0.8 };
 const MOUSE_RANGE = 0.35;
 const RAD = Math.PI / 180;
 
+/** 角度がこの時間（ms）届かなければ、加速度センサーに切り替える */
+const NO_ANGLE = 1000;
+
 // iOS と新しい Chrome にある許可の確認。タップの中からしか呼べない
 type WithPermission = { requestPermission?: () => Promise<"granted" | "denied"> };
 
 /** 傾きを聞く。戻り値で解除する。https（または localhost）で開いていないと、センサーの値は来ない */
 export const watchTilt = (onTilt: (t: Tilt) => void) => {
-	let sensed = false;
+	let sensed = false; // センサーのどれかが届いた
+	let angled = false; // 角度が届いた
+	let motionFrom = 0; // 加速度が届き始めた時刻
+
+	/** up = 真上の向き。端末の座標で、長さ 1 */
+	const tell = (up: { x: number; y: number; z: number }) => {
+		sensed = true;
+		onTilt({ x: Math.asin(Math.max(-1, Math.min(1, up.x))), y: Math.atan2(up.y, Math.hypot(up.x, up.z)) });
+	};
 
 	const onOrientation = (e: DeviceOrientationEvent) => {
 		if (e.beta === null || e.gamma === null) return;
-		sensed = true;
+		angled = true;
 		// 角度のままだと、立てたとき（beta = 90° 付近）に gamma が飛ぶ。真上の向きを端末の座標で出してから角度に戻す
 		const b = e.beta * RAD;
 		const g = e.gamma * RAD;
-		const up = { x: -Math.cos(b) * Math.sin(g), y: Math.sin(b), z: Math.cos(b) * Math.cos(g) };
-		onTilt({ x: Math.asin(Math.max(-1, Math.min(1, up.x))), y: Math.atan2(up.y, Math.hypot(up.x, up.z)) });
+		tell({ x: -Math.cos(b) * Math.sin(g), y: Math.sin(b), z: Math.cos(b) * Math.cos(g) });
+	};
+	// iOS は符号が逆だが、角度が必ず届くのでここには来ない
+	const onMotion = (e: DeviceMotionEvent) => {
+		const a = e.accelerationIncludingGravity;
+		if (angled || !a || a.x === null || a.y === null || a.z === null) return;
+		motionFrom ||= e.timeStamp;
+		const g = Math.hypot(a.x, a.y, a.z);
+		if (e.timeStamp - motionFrom < NO_ANGLE || g < 1) return;
+		tell({ x: a.x / g, y: a.y / g, z: a.z / g });
 	};
 	const onMouse = (e: PointerEvent) => {
 		if (sensed || e.pointerType !== "mouse") return;
@@ -34,22 +54,32 @@ export const watchTilt = (onTilt: (t: Tilt) => void) => {
 		});
 	};
 
-	const listen = () => window.addEventListener("deviceorientation", onOrientation);
+	const unlisten = () => {
+		window.removeEventListener("deviceorientation", onOrientation);
+		window.removeEventListener("devicemotion", onMotion);
+	};
+	const listen = () => {
+		unlisten();
+		window.addEventListener("deviceorientation", onOrientation);
+		window.addEventListener("devicemotion", onMotion);
+	};
 	const sensor = (typeof DeviceOrientationEvent === "undefined" ? {} : DeviceOrientationEvent) as WithPermission;
+	let stopped = false;
 	const ask = () => {
 		window.removeEventListener("click", ask);
+		if (sensed) return;
 		sensor.requestPermission?.().then((r) => r === "granted" && !stopped && listen(), () => {});
 	};
-	let stopped = false;
+	// Chrome は requestPermission があっても、聞かずに値が届く。待たずに聞き始め、届かなければ最初のタップで許可を求める
+	listen();
 	if (sensor.requestPermission) window.addEventListener("click", ask);
-	else listen();
 	window.addEventListener("pointermove", onMouse);
 	onTilt(HELD);
 
 	return () => {
 		stopped = true;
 		window.removeEventListener("click", ask);
-		window.removeEventListener("deviceorientation", onOrientation);
+		unlisten();
 		window.removeEventListener("pointermove", onMouse);
 	};
 };
