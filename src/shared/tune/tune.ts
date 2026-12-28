@@ -74,7 +74,7 @@ export const TUNE = {
 	selectColor: "#f6ff75", // 選択中の値（ブロック・7セグ・ダイアルの指針）
 	lcdEditBg: "#1f1f1f", // SETS 編集中の LCD の地
 	lcdConcept: "score" as LcdConcept, // 設定画面の骨組みは score を採用 // LCD の中身の案（候補は lcd/types.ts）
-	faceColor: "#c8c8c8", // 全体のフレーム（金属の face）の色
+	faceColor: "#2a2a2a", // 全体のフレーム（金属の face）の色
 	faceMetal: true, // face をヘアライン仕上げのアルミニウムにする（FaceMetal.tsx、shaders/metal.frag.glsl）。反射はスマホの傾き（PC ではマウス）で動く。false = faceColor の単色
 	faceHairline: 0.35, // ↑ のヘアラインの濃さ。0 = なし
 	faceGrainDeg: 0, // ↑ のヘアラインの向き（度）。0 = 横、90 = 縦。反射の帯はこれと直角に伸びる
