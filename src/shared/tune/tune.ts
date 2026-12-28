@@ -56,16 +56,16 @@ export const TUNE = {
 	// --- face（金属のフレーム） ---
 	faceColor: "#2a2a2a", // 全体のフレーム（金属の face）の色
 	faceMetal: true, // face をヘアライン仕上げのアルミニウムにする（FaceMetal.tsx、shaders/metal.frag.glsl）。反射はスマホの傾き（PC ではマウス）で動く。false = faceColor の単色
-	faceHairline: 0.35, // ↑ のヘアラインの濃さ。0 = なし
+	faceHairline: 0.4, // ↑ のヘアラインの濃さ。0 = なし
 	faceGrainDeg: 0, // ↑ のヘアラインの向き（度）。0 = 横、90 = 縦
-	faceEdge: 3.6, // face の縁（LCD・ダイアル・ボタン・外周）の丸みの半径（px）。0 = 丸めない。LCD の横の枠が 8px なので、4 が上限
+	faceEdge: 3.4, // face の縁（LCD・ダイアル・ボタン・外周）の丸みの半径（px）。0 = 丸めない。LCD の横の枠が 8px なので、4 が上限
 	faceOuter: true, // ↑ の丸みを、画面の外周にも付ける
-	faceCorner: 54, // ↑ 画面の外周の角の半径（px）
+	faceCorner: 52, // ↑ 画面の外周の角の半径（px）
 
 	// --- 光（face に当たる1つの点光源） ---
 	faceLight: 1, // 光の強さ。0 = なし
-	faceLightSpread: 150, // 光の広がり（px）。大きいほど、遠くまでなだらかに届く
-	faceLightDist: 1, // 光源の、face からの距離。1 = 基準。近いほど強く狭く、遠いほど弱く広くなり、傾けたときの動きも大きくなる
+	faceLightSpread: 130, // 光の広がり（px）。大きいほど、遠くまでなだらかに届く
+	faceLightDist: 1.25, // 光源の、face からの距離。1 = 基準。近いほど強く狭く、遠いほど弱く広くなり、傾けたときの動きも大きくなる
 	faceLightX: 0.28, // ふつうに持ったときの光の位置。0 = 左端、1 = 右端。傾けると、ここから動く
 	faceLightY: 0.57, // 0 = 上端、1 = 下端
 
@@ -85,12 +85,12 @@ export const TUNE = {
 	segOffDimColor: "#181818", // SETS 編集のチップ内の7セグの消灯セグメント
 
 	// --- LCD: ガラス ---
-	lcdGlare: 0, // LCD のガラスの映り込みの強さ。スマホの傾き（PC ではマウス）で動く。0 = なし
-	lcdGlint: 1, // コートが剥げた所と傷が、まわりより明るく光る強さ
-	lcdCell: 1, // 表示をパネルになじませる強さ（画素、にじみ、角度による薄れ）。0 = 白い線のまま。lcdWear か lcdGlare が 0 より大きいときに効く
-	lcdWear: 0, // LCD のガラスの AR（反射防止）コートの傷み。0 = なし、1 = ひどい。試作（LcdFilm.tsx、shaders/）
+	lcdGlare: 0.3, // LCD のガラスの映り込みの強さ。スマホの傾き（PC ではマウス）で動く。0 = なし
+	lcdGlint: 0.75, // コートが剥げた所と傷が、まわりより明るく光る強さ
+	lcdCell: 0.2, // 表示をパネルになじませる強さ（画素、にじみ、角度による薄れ）。0 = 白い線のまま。lcdWear か lcdGlare が 0 より大きいときに効く
+	lcdWear: 0.21, // LCD のガラスの AR（反射防止）コートの傷み。0 = なし、1 = ひどい。試作（LcdFilm.tsx、shaders/）
 	lcdWearKind: "mix" as WearKind, // ↑ の傷み方: peel（面で剥がれる）/ scratch（擦り傷と縁の欠け）/ mix（両方）
-	lcdWearSeed: 1, // ↑ 傷の出かた
+	lcdWearSeed: 3, // ↑ 傷の出かた
 
 	// --- インジケーター ---
 	indicatorStyle: "segment" as IndicatorStyle, // 拍インジケーターの見せ方は segment を採用（候補は INDICATOR_STYLES）。設定の view が donut のときはそちらが優先
