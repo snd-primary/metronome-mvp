@@ -77,8 +77,11 @@ export const TUNE = {
 	faceColor: "#2a2a2a", // 全体のフレーム（金属の face）の色
 	faceMetal: true, // face をヘアライン仕上げのアルミニウムにする（FaceMetal.tsx、shaders/metal.frag.glsl）。反射はスマホの傾き（PC ではマウス）で動く。false = faceColor の単色
 	faceHairline: 0.35, // ↑ のヘアラインの濃さ。0 = なし
-	faceGrainDeg: 0, // ↑ のヘアラインの向き（度）。0 = 横、90 = 縦。反射の帯はこれと直角に伸びる
-	faceShine: 1, // ↑ の反射の強さ。0 = なし
+	faceGrainDeg: 0, // ↑ のヘアラインの向き（度）。0 = 横、90 = 縦
+	faceLight: 1, // ↑ に当たる光（1つの点光源）の強さ。0 = なし
+	faceLightSpread: 150, // ↑ 光の広がり（px）。大きいほど、遠くまでなだらかに届く
+	faceLightX: 0.28, // ↑ ふつうに持ったときの光の位置。0 = 左端、1 = 右端。傾けると、ここから動く
+	faceLightY: 0.57, // ↑ 0 = 上端、1 = 下端
 	faceEdge: 3.6, // ↑ の縁（LCD・ダイアル・ボタン・外周）の丸みの半径（px）。0 = 丸めない。LCD の横の枠が 8px なので、4 が上限
 	faceOuter: true, // ↑ の丸みを、画面の外周にも付ける
 	faceCorner: 54, // ↑ 画面の外周の角の半径（px）
