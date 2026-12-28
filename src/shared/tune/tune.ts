@@ -59,8 +59,8 @@ export const TUNE = {
 	faceHairline: 1, // ↑ のヘアラインの濃さ。0 = なし
 	faceGrainDeg: 0, // ↑ のヘアラインの向き（度）。0 = 横、90 = 縦
 	faceEdge: 3.4, // face の縁（LCD・ダイアル・ボタン・外周）の丸みの半径（px）。0 = 丸めない。LCD の横の枠が 8px なので、4 が上限
-	faceOuter: true, // ↑ の丸みを、画面の外周にも付ける
-	faceCorner: 53, // ↑ 画面の外周の角の半径（px）
+	faceOuter: false, // ↑ の丸みを、画面の外周にも付ける。アプリでは画面いっぱいに出すので、付けない
+	faceCorner: 53, // faceOuter のときの、画面の外周の角の半径（px）
 
 	// --- 光（face の金属と LCD のガラスに当たる1つの点光源） ---
 	faceLight: 0.45, // 光の強さ。0 = なし
