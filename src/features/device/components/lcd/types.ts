@@ -16,6 +16,7 @@ export type LcdConcept = (typeof LCD_CONCEPTS)[number];
 export type LcdContentProps = {
 	settings: Settings;
 	panel: LcdPanel | null;
+	playing: boolean;
 	selected: ParamId | null;
 	playback: Playback;
 	elapsed: number;

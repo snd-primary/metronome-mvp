@@ -4,6 +4,7 @@ import { SevenSeg } from "../../../../shared/ui/SevenSeg";
 import { restFill, useTune, type BareLcd } from "../../../../shared/tune/tune";
 import { BPM_MAX, BPM_MIN, SETS_NAME } from "../../../metronome/model/sets";
 import { DIAL_POINTER } from "../../assets/shapes";
+import { ResetButton } from "./ResetButton";
 import { TimeReadout } from "./TimeReadout";
 import { ARC, ARC_LOW, arcWidth, type Arc } from "./arc";
 import { text, tiny } from "./styles";
@@ -291,6 +292,7 @@ const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean })
 				{window && <BarWindow p={p} />}
 				<At right={18} y={72}>
 					<div className={css({ display: "flex", alignItems: "flex-end", gap: "8px" })}>
+						<ResetButton p={p} className={css({ mr: "4px" })} />
 						<span className={tiny}>time</span>
 						<Clock p={p} scale={0.63} />
 					</div>

@@ -3,6 +3,7 @@ import { PARAMS, type ParamId } from "../../../metronome/model/params";
 import { bpmForLoop } from "../../../metronome/model/sets";
 import { restFill, useTune } from "../../../../shared/tune/tune";
 import { derive, signed } from "./derive";
+import { ResetButton } from "./ResetButton";
 import { TimeReadout } from "./TimeReadout";
 import { ModeLabel } from "./ModeLabel";
 import { Token } from "./Token";
@@ -181,6 +182,7 @@ export const Score = (props: LcdContentProps) => {
 							: `${s.playBars}${s.restBars ? ` + ${s.restBars} rest` : ""} bars · ${d.start}${s.bpmStep ? ` → ${d.end ?? "∞"}` : ""} bpm`}
 					</span>
 				)}
+				{!panel && <ResetButton p={props} className={css({ ml: "auto" })} />}
 			</div>
 		</div>
 	);
