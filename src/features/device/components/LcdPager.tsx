@@ -5,11 +5,11 @@ import { axisOf } from "../gesture";
 import { useLcd } from "../layout";
 import { PAGES } from "../pages";
 
-/** 設定の開閉（上下）とページの切り替え（左右）に必要なスワイプの長さ（LCD の座標の px） */
-const SWIPE = { x: 90, y: 55 };
+/** 設定の開閉（上下）とページの切り替え（左右）に必要なスワイプの長さ（LCD の座標の px）。スマホで親指を軽く払って届く長さにする */
+const SWIPE = 36;
 /** 速く払ったときは、これだけ動けばよい */
-const FLICK = 24;
-const FLICK_MS = 250;
+const FLICK = 16;
+const FLICK_MS = 300;
 /** 行き先がない向きには、この割合だけ動いて戻る */
 const RESIST = 0.15;
 
@@ -81,7 +81,7 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 		setDrag(null);
 		if (!commit || !p?.axis) return;
 		const d = moved(e, p);
-		const enough = Math.abs(d) > SWIPE[p.axis] || (Math.abs(d) > FLICK && e.timeStamp - p.at < FLICK_MS);
+		const enough = Math.abs(d) > SWIPE || (Math.abs(d) > FLICK && e.timeStamp - p.at < FLICK_MS);
 		if (enough) target(p.axis, d)?.();
 	};
 
