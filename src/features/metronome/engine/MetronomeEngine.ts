@@ -69,6 +69,13 @@ export class MetronomeEngine {
 	private elapsedBase = 0;
 	private playStartedAt = 0;
 	playing = false;
+	/** 音の準備（resume）を待っている再生。待っているあいだに止めたら null にして、鳴らさない */
+	private pending: symbol | null = null;
+
+	/** 再生中か、再生を始めようとしているところ */
+	get active() {
+		return this.playing || this.pending !== null;
+	}
 
 	// --- 設定 ---
 	setBpm(bpm: number) {
@@ -111,15 +118,27 @@ export class MetronomeEngine {
 	}
 
 	// --- 再生制御 ---
-	async start() {
-		if (this.playing) return;
+	/** 鳴り始めたら true。待っているあいだに止められたら false */
+	async start(): Promise<boolean> {
+		if (this.active) return this.playing;
 		if (!this.ctx) {
 			this.ctx = new AudioContext();
 			this.master = this.ctx.createGain();
 			this.master.gain.value = this.volume;
 			this.master.connect(this.ctx.destination);
 		}
-		if (this.ctx.state !== "running") await this.ctx.resume();
+		if (this.ctx.state !== "running") {
+			const token = Symbol();
+			this.pending = token;
+			try {
+				await this.unlock(this.ctx);
+			} catch {
+				if (this.pending === token) this.pending = null;
+				return false;
+			}
+			if (this.pending !== token) return false;
+			this.pending = null;
+		}
 		if (this.isAtStart()) this.startBpm = this.bpm;
 		this.ended = false;
 		this.playing = true;
@@ -127,10 +146,27 @@ export class MetronomeEngine {
 		this.playStartedAt = this.nextTime;
 		this.schedule();
 		this.timer = window.setInterval(() => this.schedule(), TIMER_MS);
+		return true;
+	}
+
+	/**
+	 * AudioContext を動かす。タッチでは、押した瞬間はまだ音を出す許可が下りず、resume が終わらないことがある。
+	 * 指を離すと許可が下りるので、そのときにもう一度頼む。
+	 */
+	private async unlock(ctx: AudioContext) {
+		const retry = () => void ctx.resume().catch(() => {});
+		const events = ["pointerup", "touchend"] as const;
+		for (const e of events) window.addEventListener(e, retry);
+		try {
+			await ctx.resume();
+		} finally {
+			for (const e of events) window.removeEventListener(e, retry);
+		}
 	}
 
 	/** 一時停止。まだ鳴っていない tick の位置まで戻して、次は止めた位置から再開する */
 	stop() {
+		this.pending = null;
 		if (!this.playing) return;
 		const now = this.now();
 		this.elapsedBase = this.elapsed();
@@ -166,7 +202,7 @@ export class MetronomeEngine {
 
 	/** 頭に戻す（時間と小節数を0に）。BPMは開始時の値に戻す */
 	reset(): number {
-		const wasPlaying = this.playing;
+		const wasPlaying = this.active;
 		if (wasPlaying) this.stop();
 		this.pos = { ...ZERO_POSITION };
 		this.elapsedBase = 0;

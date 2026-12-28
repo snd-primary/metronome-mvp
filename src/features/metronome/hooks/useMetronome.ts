@@ -92,11 +92,10 @@ export const useMetronome = () => {
 	useEffect(() => () => engine.stop(), [engine]);
 
 	const toggle = async () => {
-		if (engine.playing) {
+		if (engine.active) {
 			engine.stop();
 			setPlaying(false);
-		} else {
-			await engine.start();
+		} else if (await engine.start()) {
 			setPlaying(true);
 		}
 	};
