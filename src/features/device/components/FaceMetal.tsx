@@ -22,7 +22,7 @@ export const FaceMetal = () => {
 	const frag = COMMON + METAL;
 	const { scale, h, controlsY } = useContext(LayoutContext);
 	const lcd = useLcdFace();
-	const { faceColor, faceHairline, faceGrainDeg, faceLight, faceLightSpread, faceLightX, faceLightY, faceEdge, faceOuter, faceCorner } = useTune();
+	const { faceColor, faceHairline, faceGrainDeg, faceLight, faceLightSpread, faceLightDist, faceLightX, faceLightY, faceEdge, faceOuter, faceCorner } = useTune();
 	// 傾きや色では変わらないので、形が変わったときだけ計算する
 	const edge = useMemo(
 		() => edgeMap(h, controlsY, { left: lcd.left, top: lcd.top, path: lcd.path }, faceEdge),
@@ -63,6 +63,7 @@ export const FaceMetal = () => {
 		gl.uniform1f(metal.at("hairline"), faceHairline);
 		gl.uniform1f(metal.at("power"), faceLight);
 		gl.uniform1f(metal.at("spread"), faceLightSpread);
+		gl.uniform1f(metal.at("dist"), Math.max(0.05, faceLightDist));
 		gl.uniform2f(metal.at("light"), ROOT_W * faceLightX, h * faceLightY);
 		gl.uniform1f(metal.at("grain"), (faceGrainDeg * Math.PI) / 180);
 		gl.uniform1f(metal.at("radius"), faceEdge);
@@ -87,7 +88,7 @@ export const FaceMetal = () => {
 			gl.deleteBuffer(quad);
 			gl.deleteProgram(metal.program);
 		};
-	}, [scale, h, faceColor, faceHairline, faceGrainDeg, faceLight, faceLightSpread, faceLightX, faceLightY, faceEdge, faceOuter, faceCorner, edge, frag, restored]);
+	}, [scale, h, faceColor, faceHairline, faceGrainDeg, faceLight, faceLightSpread, faceLightDist, faceLightX, faceLightY, faceEdge, faceOuter, faceCorner, edge, frag, restored]);
 
 	return (
 		<canvas
