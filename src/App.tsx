@@ -16,7 +16,8 @@ import { FaceMetal } from "./features/device/components/FaceMetal";
 import { FaceOutline } from "./features/device/components/FaceOutline";
 import { LcdVolume } from "./features/device/components/LcdVolume";
 import { CameraCutout } from "./features/device/components/CameraCutout";
-import { PlayButton, SpareButton, TapTempoButton } from "./features/device/components/PhysicalButtons";
+import { PlayButton, TapTempoButton } from "./features/device/components/PhysicalButtons";
+import { SpeakerHoles } from "./features/device/components/SpeakerHoles";
 
 const readViewport = (): Viewport => ({
 	w: window.innerWidth,
@@ -162,7 +163,7 @@ const App = () => {
 							<Dial detentDeg={param.detentDeg} onStep={(d) => m.turn(active, d)} color={accent} />
 							<PlayButton playing={m.playing} onPress={togglePlay} />
 							<TapTempoButton onTap={m.tapTempo} />
-							<SpareButton />
+							<SpeakerHoles />
 						</div>
 						<LayoutContext value={layout}>
 							<Lcd

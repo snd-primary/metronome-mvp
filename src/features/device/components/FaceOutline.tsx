@@ -1,10 +1,10 @@
 import { useContext } from "react";
 import { css } from "../../../../styled-system/css";
 import { useTune } from "../../../shared/tune/tune";
-import { DIAL, DIAL_R, PLAY_BUTTON, SPARE_BUTTON, TAP_BUTTON } from "../assets/shapes";
+import { DIAL, DIAL_R, PLAY_BUTTON, SPEAKER_HOLES, TAP_BUTTON } from "../assets/shapes";
 import { LayoutContext, ROOT_W, useLcdFace } from "../layout";
 
-/** face（金属のフレーム）の縁の線。LCD・ダイアル・ボタンをはめ込む穴の輪郭をなぞる */
+/** face（金属のフレーム）の縁の線。LCD・ダイアル・ボタンをはめ込む穴と、スピーカーの穴の輪郭をなぞる */
 export const FaceOutline = () => {
 	const { h, controlsY } = useContext(LayoutContext);
 	const lcd = useLcdFace();
@@ -26,7 +26,7 @@ export const FaceOutline = () => {
 				<circle cx={DIAL.x} cy={DIAL.y} r={DIAL_R} />
 				<path d={PLAY_BUTTON} />
 				<path d={TAP_BUTTON} />
-				<path d={SPARE_BUTTON} />
+				<path d={SPEAKER_HOLES} />
 			</g>
 		</svg>
 	);

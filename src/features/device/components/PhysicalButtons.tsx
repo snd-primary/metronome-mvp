@@ -2,10 +2,10 @@ import { useState } from "react";
 import { css } from "../../../../styled-system/css";
 import { RubberPad } from "./RubberPad";
 import { useTune } from "../../../shared/tune/tune";
-import { PLAY_BUTTON, SPARE_BUTTON, TAP_BUTTON } from "../assets/shapes";
+import { PLAY_BUTTON, TAP_BUTTON } from "../assets/shapes";
 import { FACE_H, ROOT_W } from "../layout";
 
-/** 3つのボタンの文字をそろえる位置（face の座標） */
+/** 2つのボタンの文字をそろえる位置（face の座標） */
 const LABEL_X = 328;
 
 const labelStyle = css({
@@ -104,16 +104,9 @@ const FaceButton = ({
 };
 
 export const PlayButton = ({ playing, onPress }: { playing: boolean; onPress: () => void }) => (
-	<FaceButton id="play" d={PLAY_BUTTON} y={605.5} label="play/pause" onPress={onPress} playing={playing} primary />
+	<FaceButton id="play" d={PLAY_BUTTON} y={608.5} label="play/pause" onPress={onPress} playing={playing} primary />
 );
 
 export const TapTempoButton = ({ onTap }: { onTap: () => void }) => (
-	<FaceButton id="tap" d={TAP_BUTTON} y={725.5} label="tap tempo" onPress={onTap} />
-);
-
-/** 一番下。まだ何も割り当てていないので、形だけ置く */
-export const SpareButton = () => (
-	<svg className={layer} width={ROOT_W} height={FACE_H} viewBox={`0 0 ${ROOT_W} ${FACE_H}`} aria-hidden>
-		<path d={SPARE_BUTTON} fill="black" />
-	</svg>
+	<FaceButton id="tap" d={TAP_BUTTON} y={728.5} label="tap tempo" onPress={onTap} />
 );

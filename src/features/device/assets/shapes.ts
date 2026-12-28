@@ -21,7 +21,7 @@ const BUTTON_ARC = 241;
 const BUTTON_RIGHT = 394;
 const CORNER = 8.5;
 
-/** 物理ボタンの外形（face の座標）。round = 角を丸める側。3つが並んで1つの塊に見えるよう、外側の角だけ丸める */
+/** 物理ボタンの外形（face の座標）。round = 角を丸める側。2つが並んで1つの塊に見えるよう、外側の角だけ丸める */
 const buttonPath = (top: number, bottom: number, round?: "top" | "bottom") => {
 	const { x: cx, y: cy } = DIAL;
 	const R = BUTTON_ARC;
@@ -41,10 +41,19 @@ const buttonPath = (top: number, bottom: number, round?: "top" | "bottom") => {
 	return `${start}${end}A${R} ${R} 0 0 0 ${ex} ${ey}Z`;
 };
 
-/** ダイアルの横に並ぶ物理ボタン。上から play/pause、tap tempo、空き */
-export const PLAY_BUTTON = buttonPath(542, 669, "top");
-export const TAP_BUTTON = buttonPath(678, 773);
-export const SPARE_BUTTON = buttonPath(781.5, 866, "bottom");
+/** ダイアルの横に並ぶ物理ボタン。上が play/pause、下が tap tempo */
+export const PLAY_BUTTON = buttonPath(545, 672, "top");
+export const TAP_BUTTON = buttonPath(681, 776, "bottom");
+
+/** ボタンの下のスピーカーの穴（face の座標）。縦6つの列が9本並び、1本おきに下へずれる */
+const HOLE = { x: 280.85, y: 792.9, r: 3.5, dx: 12.7, dy: 11.25, shift: 8.5, cols: 9, rows: 6 };
+export const SPEAKER_HOLES = Array.from({ length: HOLE.cols * HOLE.rows }, (_, i) => {
+	const { r } = HOLE;
+	const col = i % HOLE.cols;
+	const x = HOLE.x + col * HOLE.dx;
+	const y = HOLE.y + Math.floor(i / HOLE.cols) * HOLE.dy + (col % 2) * HOLE.shift;
+	return `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+}).join("");
 
 /** ボリュームスライダー 229×34: 8つのセグメントと外枠 */
 export const VOLUME_SEGMENTS = [
