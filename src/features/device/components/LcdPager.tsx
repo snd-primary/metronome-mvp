@@ -170,12 +170,6 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 						</div>
 						<div className={layer} inert={panel !== null}>
 							{gauge}
-							{/* 下へ引けることの印 */}
-							{!isLocked(mode) && (
-								<div
-									className={css({ position: "absolute", left: "50%", top: "2px", w: "28px", h: "2px", ml: "-14px", rounded: "1px", bg: "rgba(255,255,255,0.35)", pointerEvents: "none" })}
-								/>
-							)}
 						</div>
 					</div>
 				</div>
