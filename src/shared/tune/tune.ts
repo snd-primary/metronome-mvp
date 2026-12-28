@@ -79,6 +79,7 @@ export const TUNE = {
 	modeLabel: true, // LCD の左上に、いまのモード（metro / prac）を出す
 	pracLcd: "tint" as PracLcd, // practice で鳴っている間の LCD の地。候補は PRAC_LCDS
 	pracTint: "#1424c4", // ↑ tint の色
+	tallyColor: "#ff2d1f", // bar の横のタリーランプ（再生中に点く）の色
 
 	// --- LCD: 7セグ ---
 	segOffColor: "#272727", // 7セグの消灯セグメント

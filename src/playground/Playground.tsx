@@ -58,6 +58,7 @@ export const Playground = () => {
 						modeLabel: { value: TUNE.modeLabel, label: "mode name" },
 						pracLcd: { value: TUNE.pracLcd, options: [...PRAC_LCDS], label: "prac bg" },
 						pracTint: { value: TUNE.pracTint, label: "prac tint" },
+						tallyColor: { value: TUNE.tallyColor, label: "tally" },
 					},
 					{ collapsed: true },
 				),

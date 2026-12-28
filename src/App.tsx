@@ -176,7 +176,7 @@ const App = () => {
 								foot={
 									<>
 										<BpmView value={param.seg(param.get(m.settings))} unit={param.unit} color={accent} />
-										<BarCounter playback={m.playback} />
+										<BarCounter playback={m.playback} playing={m.playing} />
 										<LcdVolume value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 									</>
 								}
