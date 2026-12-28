@@ -1,7 +1,8 @@
 // LCD の上に重ねる1枚の層。出力は乗算済みアルファ: 結果 = rgb + 下の絵 × (1 - a)。
 // rgb は反射した光、a は表示を弱める量
-// size、px、place、hash、noise は common.glsl、tilt、lampAt、mirror は light.glsl にある
+// size、px、place、hash、noise は common.glsl、tilt と光源は light.glsl にある
 
+uniform vec2 origin;    // face の中での、LCD の左上
 uniform sampler2D film;
 uniform float wear;
 uniform float glare;
@@ -21,16 +22,6 @@ float panel(vec2 p) {
 	vec2 b = vec2(right, size.y) * 0.5;
 	return box(p - b, b, 48.0);
 }
-// 灯り1つ分の反射。x = つや消しの面で広がった光だまり、y = 芯。こすり目と直角の向きに伸びる
-vec2 lamp(vec2 dir, vec2 at, float power) {
-	vec2 d = dir - at;
-	d = mat2(0.94, -0.34, 0.34, 0.94) * d;
-	d.x *= 0.62;
-	float q = dot(d, d);
-	float wide = 1.0 / (1.0 + q / 0.20);
-	return power * vec2(wide * wide, exp(-q / 0.035));
-}
-
 void main() {
 	vec2 p = place();
 	vec3 rgb = vec3(0.0);
@@ -62,45 +53,38 @@ void main() {
 	rgb += body * glint * (vec3(0.105, 0.108, 0.118) * f.r + vec3(0.070, 0.058, 0.048) * f.g + vec3(0.170, 0.175, 0.195) * f.b);
 
 	if (glare > 0.0) {
-		vec2 dir = mirror(p - size * 0.5, size.x);
-
-		vec2 lobe = vec2(0.0);
-		vec2 toward = vec2(1e-4);
-		for (int i = 0; i < LAMPS; i++) {
-			vec3 l = lampAt(i);
-			vec2 v = lamp(dir, l.xy, l.z);
-			lobe += v;
-			toward += (l.xy - dir) * v.x;
-		}
+		// 金属と同じ光が、同じ場所に当たる。ガラスは近い光でも白く飛びきらないように、上限を付ける
+		vec2 toward = lightAt() - origin - p;
+		float near = falloff(p + origin);
+		float lit = min(beam(), 1.5);
+		float haze = lit * near;                    // 面で広がった光だまり
+		float core = lit * near * near * near * near;   // 芯
 
 		// 枠より一段低いパネルなので、枠の影が落ちる。影も傾きでずれる
 		float shade = smoothstep(-1.0, 13.0, -panel(p - vec2(2.0, 5.0) - dtilt * 14.0));
 		shade = mix(0.25, 1.0, shade);
 
 		// コートが残っているところ: 反射は弱く、青から紫に色づく。角度がつくと、わずかに赤へ寄る
-		float skew = length(dir - lampAt(0).xy);
+		float skew = length(toward) / size.x;
 		vec3 coat = mix(vec3(0.22, 0.27, 0.48), vec3(0.31, 0.25, 0.47), smoothstep(0.10, 0.55, skew));
 		coat = mix(coat, vec3(0.38, 0.22, 0.28), 0.6 * smoothstep(0.55, 1.10, skew));
-		float haze = lobe.x;
-		vec3 light = coat * (haze * 0.40 + 0.030 + lobe.y * 0.10);
+		vec3 shine = coat * (haze * 0.40 + 0.030 + core * 0.10);
 		// 剥げたところ: 素のガラスなので、同じ光を色づけずに何倍も強く返す。
 		// 強さは光の中心からの距離だけで決まる
 		float dull = pow(min(haze, 1.0), 1.25);
-		light = mix(light, vec3(0.70, 0.78, 0.82) * (dull * 0.50 * glint + 0.03), f.r);
+		shine = mix(shine, vec3(0.70, 0.78, 0.82) * (dull * 0.50 * glint + 0.03), f.r);
 		// 剥げぎわは、薄く残ったコートが黄みがかる
-		light += vec3(0.62, 0.50, 0.32) * f.g * dull * 0.34 * glint;
+		shine += vec3(0.62, 0.50, 0.32) * f.g * dull * 0.34 * glint;
 		// 擦り傷: 光の中心を囲む向きの傷ほど、よく光る
 		float t = f.a * 3.14159;
-		float across = abs(dot(vec2(-sin(t), cos(t)), normalize(toward)));
-		light += vec3(0.86, 0.92, 1.0) * f.b * dull * (0.34 + 0.66 * across * across) * glint;
-		light *= shade;
-		// 表のガラスの縁。灯りのある側だけ細く光る
-		vec2 n = normalize(vec2(panel(p + vec2(0.5, 0.0)) - panel(p - vec2(0.5, 0.0)), panel(p + vec2(0.0, 0.5)) - panel(p - vec2(0.0, 0.5))) + 1e-4);
+		float across = abs(dot(vec2(-sin(t), cos(t)), normalize(toward + 1e-4)));
+		shine += vec3(0.86, 0.92, 1.0) * f.b * dull * (0.34 + 0.66 * across * across) * glint;
+		shine *= shade;
+		// 表のガラスの縁。光に近い所だけ細く光る
 		float rim = smoothstep(3.2, 1.6, inside) * smoothstep(0.2, 1.0, inside);
-		float facing = pow(max(0.0, dot(n, normalize(vec2(-0.35, -0.8) + dtilt * 2.5))), 3.0);
-		light += vec3(0.85, 0.92, 1.0) * rim * (0.06 + 0.55 * facing);
+		shine += vec3(0.85, 0.92, 1.0) * rim * (0.06 + 0.55 * min(haze, 1.0));
 
-		rgb += light * glare;
+		rgb += shine * glare;
 		// 光が当たると、表示のコントラストが落ちる
 		float wash = (haze * mix(0.26, 0.34, cell) + f.r * dull * glint * 0.16) * shade * glare;
 		a = mix(a, 1.0, clamp(wash, 0.0, 0.85));

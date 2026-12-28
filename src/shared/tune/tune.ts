@@ -62,7 +62,7 @@ export const TUNE = {
 	faceOuter: true, // ↑ の丸みを、画面の外周にも付ける
 	faceCorner: 52, // ↑ 画面の外周の角の半径（px）
 
-	// --- 光（face に当たる1つの点光源） ---
+	// --- 光（face の金属と LCD のガラスに当たる1つの点光源） ---
 	faceLight: 1, // 光の強さ。0 = なし
 	faceLightSpread: 130, // 光の広がり（px）。大きいほど、遠くまでなだらかに届く
 	faceLightDist: 1.25, // 光源の、face からの距離。1 = 基準。近いほど強く狭く、遠いほど弱く広くなり、傾けたときの動きも大きくなる

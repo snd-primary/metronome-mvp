@@ -6,6 +6,7 @@ import { LayoutContext, useLcdFace } from "../layout";
 import COMMON from "./shaders/common.glsl?raw";
 import FILM from "./shaders/film.frag.glsl?raw";
 import LIGHT from "./shaders/light.glsl?raw";
+import { applyLight, useLight, type Light } from "./shaders/light";
 import { compile, fillQuad } from "./shaders/program";
 import WEAR from "./shaders/wear.frag.glsl?raw";
 
@@ -19,6 +20,10 @@ type Look = {
 	glare: number;
 	glint: number;
 	cell: number;
+	light: Light;
+	/** face の中での、LCD の左上 */
+	left: number;
+	top: number;
 	wearFrag: string;
 	filmFrag: string;
 };
@@ -31,7 +36,7 @@ const WEAR_MIX: Record<WearKind, { peel: number; scratch: number }> = {
 };
 
 /** コートの傷みをテクスチャに描いておき、傾きを渡すと1枚描く関数を返す。WebGL が使えなければ null */
-const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint, cell, kind, wearFrag, filmFrag }: Look) => {
+const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint, cell, kind, light, left, top, wearFrag, filmFrag }: Look) => {
 	const gl = canvas.getContext("webgl", { antialias: false });
 	const worn = gl && compile(gl, wearFrag);
 	const film = gl && compile(gl, filmFrag);
@@ -72,6 +77,8 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint
 	gl.uniform1f(film.at("glint"), glint);
 	gl.uniform1f(film.at("cell"), cell);
 	gl.uniform1f(film.at("dots"), Math.max(3, Math.round(1.5 * px)));
+	gl.uniform2f(film.at("origin"), left, top);
+	applyLight(gl, film.at, light);
 	const tilt = film.at("tilt");
 	return {
 		draw: (t: Tilt) => {
@@ -89,7 +96,7 @@ const prepare = (canvas: HTMLCanvasElement, { w, h, px, wear, seed, glare, glint
 
 /**
  * LCD の上に重ねる、表のガラスと、その AR（反射防止）コート。
- * lcdWear = コートの傷み（剥がれ・擦り傷）、lcdGlare = 光の反射（傾きで動く）
+ * lcdWear = コートの傷み（剥がれ・擦り傷）、lcdGlare = 光の反射（傾きで動く。光源は face の金属と同じ）
  * onTilt には、描くたびにならした傾きを渡す
  */
 export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
@@ -97,7 +104,8 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	"use no memo";
 	const wearFrag = COMMON + WEAR;
 	const filmFrag = COMMON + LIGHT + FILM;
-	const { w, h, path } = useLcdFace();
+	const { left, top, w, h, path } = useLcdFace();
+	const light = useLight();
 	const { scale } = useContext(LayoutContext);
 	const { lcdWear: wear, lcdWearSeed: seed, lcdWearKind: kind, lcdGlare: glare, lcdGlint: glint, lcdCell: cell } = useTune();
 	const ref = useRef<HTMLCanvasElement>(null);
@@ -107,7 +115,7 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 	useEffect(() => {
 		const canvas = ref.current;
 		const px = scale * Math.min(3, window.devicePixelRatio);
-		const film = canvas && prepare(canvas, { w, h, px, wear, seed, kind, glare, glint, cell, wearFrag, filmFrag });
+		const film = canvas && prepare(canvas, { w, h, px, wear, seed, kind, glare, glint, cell, light, left, top, wearFrag, filmFrag });
 		if (!film) return;
 
 		const stop = followTilt(shown.current, (t) => {
@@ -119,7 +127,7 @@ export const LcdFilm = ({ onTilt }: { onTilt?: (t: Tilt) => void }) => {
 			stop();
 			film.dispose();
 		};
-	}, [w, h, scale, wear, seed, kind, glare, glint, cell, wearFrag, filmFrag, onTilt]);
+	}, [w, h, scale, wear, seed, kind, glare, glint, cell, light, left, top, wearFrag, filmFrag, onTilt]);
 
 	return (
 		<canvas

@@ -37,7 +37,7 @@ export const Playground = () => {
 			faceOuter: { value: TUNE.faceOuter, label: "outer edge" },
 			faceCorner: { value: TUNE.faceCorner, min: 0, max: 80, step: 1, label: "corner" },
 		}),
-		// face に当たる光
+		// face と LCD のガラスに当たる光
 		light: folder({
 			faceLight: { value: TUNE.faceLight, min: 0, max: 10, step: 0.05, label: "power" },
 			faceLightSpread: { value: TUNE.faceLightSpread, min: 20, max: 600, step: 5, label: "spread" },
