@@ -38,6 +38,11 @@ export const useMetronome = () => {
 	});
 	const [elapsed, setElapsed] = useState(0);
 	const taps = useRef<number[]>([]);
+	// 1フレームに何度もダイアルが進んでも取りこぼさないよう、最新の設定を手元にも持つ
+	const live = useRef(settings);
+	useEffect(() => {
+		live.current = settings;
+	}, [settings]);
 
 	// 拍子・SETSはエンジンへそのまま反映
 	useEffect(() => {
@@ -109,11 +114,15 @@ export const useMetronome = () => {
 		setElapsed(0);
 	};
 
-	/** ダイアルを delta カウント回した */
+	/** ダイアルを delta カウント回した。値が動いたら true（端に当たっていたら false） */
 	const turn = (param: ParamId, delta: number) => {
-		const next = PARAMS[param].step(settings, delta);
-		if (next.bpm !== settings.bpm) engine.setBpm(next.bpm);
+		const cur = live.current;
+		const next = PARAMS[param].step(cur, delta);
+		if (PARAMS[param].get(next) === PARAMS[param].get(cur)) return false;
+		if (next.bpm !== cur.bpm) engine.setBpm(next.bpm);
+		live.current = next;
 		setSettings(next);
+		return true;
 	};
 
 	const setVolume = (v: number) => {
@@ -143,6 +152,7 @@ export const useMetronome = () => {
 	};
 
 	return {
+		engine,
 		settings,
 		volume,
 		volumeSteps: VOLUME_STEPS,

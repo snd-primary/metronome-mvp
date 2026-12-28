@@ -1,0 +1,65 @@
+.halo {
+	width: 100vw;
+	height: 100dvh;
+	background: black;
+	color: white;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.halo button {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.halo button:focus-visible {
+	outline: 1px solid #f6ff75;
+	outline-offset: 2px;
+}
+
+.halo {
+	touch-action: none;
+	-webkit-touch-callout: none;
+}
+
+/*
+ * 押し込み: 押した瞬間に沈んで面が点き（遅れなし）、離すとゆっくり戻る。
+ * 塗り = 状態、の決まりどおり、押しているあいだだけ面を塗る
+ */
+.halo .halo-plate {
+	transition: transform 160ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.halo .halo-plate:active {
+	transform: translateY(1.5px) scale(0.985);
+	transition: none;
+}
+.halo .halo-plate-bg {
+	transition: fill 220ms ease-out;
+}
+.halo .halo-plate:active .halo-plate-bg {
+	transition: none;
+}
+.halo .halo-plate:active .halo-plate-bg[fill="transparent"] {
+	fill: rgba(255, 255, 255, 0.3);
+}
+.halo .halo-plate:active .halo-plate-bg:not([fill="transparent"]) {
+	fill-opacity: 0.8;
+}
+.halo .halo-bar:active > span {
+	background-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.halo .halo-plate,
+	.halo .halo-plate:active {
+		transform: none;
+	}
+}
