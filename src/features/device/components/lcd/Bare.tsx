@@ -161,15 +161,21 @@ const Strip = ({
 const SWEEP_STEP = 4; // 1セグメントあたりの BPM
 const SPAN = BPM_MAX - BPM_MIN;
 
-/** 弧に BPM の目盛りを割り当てる */
+/** BPM のセルを弧の線から下へ伸ばす長さ。上側の太さの半分（全体で 1.5 倍の高さになる） */
+const cellBelow = (f: number) => arcWidth(f) * 0.5;
+
+/** 弧に BPM の目盛りを割り当てる。目盛りと数字は、伸ばしたセルの下の縁に付ける */
 const bpmScale = (arc: Arc) => ({
 	cells: Array.from({ length: SPAN / SWEEP_STEP }, (_, i) => ({
 		bpm: BPM_MIN + i * SWEEP_STEP,
-		d: arc.cell((i * SWEEP_STEP) / SPAN, ((i + 1) * SWEEP_STEP) / SPAN),
+		d: arc.cell((i * SWEEP_STEP) / SPAN, ((i + 1) * SWEEP_STEP) / SPAN, cellBelow((i * SWEEP_STEP) / SPAN)),
 	})),
 	marks: Array.from({ length: SPAN / 10 + 1 }, (_, i) => {
 		const bpm = BPM_MIN + i * 10;
-		return { bpm, major: bpm % 50 === 0, ...arc.point((bpm - BPM_MIN) / SPAN) };
+		const f = (bpm - BPM_MIN) / SPAN;
+		const q = arc.point(f);
+		const k = cellBelow(f);
+		return { bpm, major: bpm % 50 === 0, ...q, x: q.x + q.nx * k, y: q.y + q.ny * k };
 	}),
 });
 const SCALE = bpmScale(ARC);

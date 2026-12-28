@@ -29,13 +29,13 @@ const makeArc = (c: Curve) => {
 		const i = acc.findIndex((v) => v >= target);
 		return pointAt(i <= 0 ? 0 : (i - 1 + (target - acc[i - 1]) / (acc[i] - acc[i - 1])) / n);
 	};
-	/** from〜to の1セグメントのパス（両端に細いすき間） */
-	const cell = (from: number, to: number) => {
+	/** from〜to の1セグメントのパス（両端に細いすき間）。below = 弧の線から下へも伸ばす長さ */
+	const cell = (from: number, to: number, below = 0) => {
 		const a = point(from + 0.0012);
 		const b = point(to - 0.0036);
 		const w = arcWidth(from);
 		const p = (q: typeof a, k: number) => `${(q.x - q.nx * k).toFixed(2)} ${(q.y - q.ny * k).toFixed(2)}`;
-		return `M${p(a, 0)}L${p(b, 0)}L${p(b, w)}L${p(a, w)}Z`;
+		return `M${p(a, -below)}L${p(b, -below)}L${p(b, w)}L${p(a, w)}Z`;
 	};
 	return { point, cell };
 };
