@@ -99,7 +99,7 @@ export const TUNE = {
 	dotField: true, // インジケーターの領域全体に細かい点を敷き、どの見せ方（indicatorStyle / donut）も点の点灯で描く。false = 線と面で描く前の表示
 	dotPitch: 2, // ↑ の点の間隔（px）
 	matrixDot: "round" as DotShape, // 点の形（dotField と matrix 系）: round / square
-	dotOffColor: "#ffffff26", // dotField の消灯の点の色（末尾2桁は濃さ）
+	dotOffColor: "#ffffff00", // dotField の消灯の点の色（末尾2桁は濃さ）。00 = 見せず、地を真っ黒にする。26 で薄いグレーの点が見える
 	dotBg: "#000000", // dotField の点の後ろの色。#000000 のときは塗らず、LCD の地の色のまま（practice の青や設定中の灰色も透ける）
 	donutCorner: 4, // donut のセルの角丸（輪の直径を 100 としたときの大きさ。0 = 角のまま）
 	donutStagger: true, // donut が2段のとき、段を左右にずらして輪を大きくする（12拍は横幅が足りないのでそろえたまま）

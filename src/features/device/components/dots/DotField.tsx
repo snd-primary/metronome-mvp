@@ -46,7 +46,7 @@ type Props = {
 	background: string | undefined;
 };
 
-/** 全面に敷いた細かい点。消灯の点はいつも見えていて、grid で点いている点をその上に重ねる */
+/** 全面に敷いた細かい点。消灯の点（offColor）を敷き、grid で点いている点をその上に重ねる */
 export const DotField = ({ grid, dotPx, pitch, shape, accentColor, offColor, background }: Props) => {
 	const ref = useRef<HTMLCanvasElement>(null);
 	useLayoutEffect(() => {
