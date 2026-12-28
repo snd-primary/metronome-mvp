@@ -283,10 +283,10 @@ const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean })
 					})}
 				</Canvas>
 				{window && <BarWindow p={p} />}
-				<At right={18} y={63}>
+				<At right={18} y={72}>
 					<div className={css({ display: "flex", alignItems: "flex-end", gap: "8px" })}>
 						<span className={tiny}>time</span>
-						<Clock p={p} scale={0.95} />
+						<Clock p={p} scale={0.63} />
 					</div>
 				</At>
 			</div>
