@@ -79,8 +79,9 @@ export const TUNE = {
 	faceHairline: 0.35, // ↑ のヘアラインの濃さ。0 = なし
 	faceGrainDeg: 0, // ↑ のヘアラインの向き（度）。0 = 横、90 = 縦。反射の帯はこれと直角に伸びる
 	faceShine: 1, // ↑ の反射の強さ。0 = なし
-	faceStroke: "#ffffff", // face の縁（LCD・ダイアル・ボタンの輪郭）の線の色
-	faceStrokeW: 0.75, // ↑ の太さ（px）。0 = なし
+	faceEdge: 3.6, // ↑ の縁（LCD・ダイアル・ボタン・外周）の丸みの半径（px）。0 = 丸めない。LCD の横の枠が 8px なので、4 が上限
+	faceOuter: true, // ↑ の丸みを、画面の外周にも付ける
+	faceCorner: 54, // ↑ 画面の外周の角の半径（px）
 	topMargin: 48, // LCD の中で、カメラ（パンチホール・Dynamic Island）のために空ける、画面の上端からの高さ（px）。端末が伝えてくる分が大きければそちらに合わせる
 	cutout: "none" as Cutout, // カメラの形を画面に重ねて、被り方を確かめる（見本。端末では none）
 	lcdCellH: 98, // LCD の上側に置く拍のセルの高さ（px。連符の括弧の分 14 を含む）。LCD の高さが 337 のときの値で、LCD が高い画面では伸びる

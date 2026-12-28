@@ -1,5 +1,5 @@
 import { css } from "../../../../styled-system/css";
-import { SPEAKER_HOLES } from "../assets/shapes";
+import { HOLES, HOLE_R } from "../assets/shapes";
 import { FACE_H, ROOT_W } from "../layout";
 
 /** ボタンの下のスピーカーの穴。見た目だけで、機能はない */
@@ -11,6 +11,8 @@ export const SpeakerHoles = () => (
 		viewBox={`0 0 ${ROOT_W} ${FACE_H}`}
 		aria-hidden
 	>
-		<path d={SPEAKER_HOLES} fill="black" />
+		{HOLES.map(({ x, y }) => (
+			<circle key={`${x},${y}`} cx={x} cy={y} r={HOLE_R} />
+		))}
 	</svg>
 );

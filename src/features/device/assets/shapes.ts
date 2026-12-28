@@ -45,15 +45,14 @@ const buttonPath = (top: number, bottom: number, round?: "top" | "bottom") => {
 export const PLAY_BUTTON = buttonPath(545, 672, "top");
 export const TAP_BUTTON = buttonPath(681, 776, "bottom");
 
-/** ボタンの下のスピーカーの穴（face の座標）。縦6つの列が9本並び、1本おきに下へずれる */
-const HOLE = { x: 280.85, y: 792.9, r: 3.5, dx: 12.7, dy: 11.25, shift: 8.5, cols: 9, rows: 6 };
-export const SPEAKER_HOLES = Array.from({ length: HOLE.cols * HOLE.rows }, (_, i) => {
-	const { r } = HOLE;
-	const col = i % HOLE.cols;
-	const x = HOLE.x + col * HOLE.dx;
-	const y = HOLE.y + Math.floor(i / HOLE.cols) * HOLE.dy + (col % 2) * HOLE.shift;
-	return `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
-}).join("");
+/** スピーカーの穴の半径 */
+export const HOLE_R = 3.5;
+const HOLE_COLS = 9;
+/** ボタンの下のスピーカーの穴の中心（face の座標）。縦6つの列が9本並び、1本おきに下へずれる */
+export const HOLES = Array.from({ length: HOLE_COLS * 6 }, (_, i) => {
+	const col = i % HOLE_COLS;
+	return { x: 280.85 + col * 12.7, y: 792.9 + Math.floor(i / HOLE_COLS) * 11.25 + (col % 2) * 8.5 };
+});
 
 /** ボリュームスライダー 229×34: 8つのセグメントと外枠 */
 export const VOLUME_SEGMENTS = [

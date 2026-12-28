@@ -13,7 +13,6 @@ import { LayoutContext, FACE_H, ROOT_W, layoutOf, type Viewport } from "./featur
 import { BpmView } from "./features/device/components/BpmView";
 import { BarCounter } from "./features/device/components/BarCounter";
 import { FaceMetal } from "./features/device/components/FaceMetal";
-import { FaceOutline } from "./features/device/components/FaceOutline";
 import { LcdVolume } from "./features/device/components/LcdVolume";
 import { CameraCutout } from "./features/device/components/CameraCutout";
 import { PlayButton, TapTempoButton } from "./features/device/components/PhysicalButtons";
@@ -150,11 +149,6 @@ const App = () => {
 							</feMerge>
 						</filter>
 					</svg>
-					{tune.faceMetal && (
-						<LayoutContext value={layout}>
-							<FaceMetal />
-						</LayoutContext>
-					)}
 					<div
 						className={css({ position: "absolute", inset: 0, overflow: "hidden" })}
 						style={glowStyle(tune, "all")}
@@ -201,9 +195,14 @@ const App = () => {
 								onTurn={m.turn}
 								onReset={m.reset}
 							/>
-							<FaceOutline />
 						</LayoutContext>
 					</div>
+					{/* 金属は部品の上に重ねる。穴の所は透けていて、縁の丸みと影が部品にかかる */}
+					{tune.faceMetal && (
+						<LayoutContext value={layout}>
+							<FaceMetal />
+						</LayoutContext>
+					)}
 					<CameraCutout kind={tune.cutout} scale={scale} />
 				</div>
 			</div>

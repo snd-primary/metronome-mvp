@@ -1,7 +1,8 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { css } from "../../../../styled-system/css";
 import { followTilt, type Tilt } from "../../../shared/tilt";
 import { useTune } from "../../../shared/tune/tune";
+import { edgeMap } from "../faceEdge";
 import { LayoutContext, ROOT_W, useLcdFace } from "../layout";
 import COMMON from "./shaders/common.glsl?raw";
 import LIGHT from "./shaders/light.glsl?raw";
@@ -12,16 +13,22 @@ import { compile, fillQuad } from "./shaders/program";
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255 || 0) as [number, number, number];
 
 /**
- * face の地。ヘアライン仕上げのアルミニウムで、スマホの傾き（PC ではマウス）に応じて反射が動く。
+ * face。ヘアライン仕上げのアルミニウムの板で、厚みがあり、縁は丸く落ちる。スマホの傾き（PC ではマウス）に応じて反射が動く。
+ * 部品の上に重ね、LCD・ダイアル・ボタンの所は穴にして透かす。
  * WebGL が使えないときは何も描かず、後ろの faceColor がそのまま見える
  */
 export const FaceMetal = () => {
 	// .glsl を保存したら描き直す。React Compiler はモジュールの値を変わらないものとして扱うので、ここだけ外す
 	"use no memo";
 	const frag = COMMON + LIGHT + METAL;
-	const { scale, h } = useContext(LayoutContext);
+	const { scale, h, controlsY } = useContext(LayoutContext);
 	const lcd = useLcdFace();
-	const { faceColor, faceHairline, faceGrainDeg, faceShine } = useTune();
+	const { faceColor, faceHairline, faceGrainDeg, faceShine, faceEdge, faceOuter, faceCorner } = useTune();
+	// 傾きや色では変わらないので、形が変わったときだけ計算する
+	const edge = useMemo(
+		() => edgeMap(h, controlsY, { left: lcd.left, top: lcd.top, path: lcd.path }, faceEdge),
+		[h, controlsY, lcd.left, lcd.top, lcd.path, faceEdge],
+	);
 	const ref = useRef<HTMLCanvasElement>(null);
 	const shown = useRef<Tilt | null>(null);
 	/** 裏に回っているあいだに WebGL を取り上げられたら、戻ったときに作り直す */
@@ -58,6 +65,16 @@ export const FaceMetal = () => {
 		gl.uniform1f(metal.at("hairline"), faceHairline);
 		gl.uniform1f(metal.at("shine"), faceShine);
 		gl.uniform1f(metal.at("grain"), (faceGrainDeg * Math.PI) / 180);
+		gl.uniform1f(metal.at("radius"), faceEdge);
+		gl.uniform1f(metal.at("corner"), faceOuter ? faceCorner : -1);
+		gl.uniform2f(metal.at("edgeSize"), edge.w / 2, edge.h / 2);
+		const map = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_2D, map);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, edge.w, edge.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, edge.data);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 		const tilt = metal.at("tilt");
 		const stop = followTilt(shown.current, (t) => {
 			shown.current = t;
@@ -66,10 +83,11 @@ export const FaceMetal = () => {
 		});
 		return () => {
 			stop();
+			gl.deleteTexture(map);
 			gl.deleteBuffer(quad);
 			gl.deleteProgram(metal.program);
 		};
-	}, [scale, h, lcd.left, lcd.top, lcd.w, lcd.h, faceColor, faceHairline, faceGrainDeg, faceShine, frag, restored]);
+	}, [scale, h, lcd.left, lcd.top, lcd.w, lcd.h, faceColor, faceHairline, faceGrainDeg, faceShine, faceEdge, faceOuter, faceCorner, edge, frag, restored]);
 
 	return (
 		<canvas
