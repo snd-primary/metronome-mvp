@@ -26,19 +26,23 @@ type Props = {
 	onClose: () => void;
 	/** 上半分: 拍のインジケーター */
 	indicator: ReactNode;
-	/** 下半分: ふだんの計器 */
+	/** 計器の面: ふだんの計器 */
 	gauge: ReactNode;
-	/** 下半分: 拍と音符の設定 */
+	/** 計器の面: 拍と音符の設定 */
 	beat: ReactNode;
 	/** LCD 全体: practice の設定 */
 	practice: ReactNode;
 };
 
+/** 左下の7セグと単位の幅、右下の音量の高さ。動かずに重なっているので、入れ替わる途中のページはこの下に通さない */
+const SEG_W = 182;
+const VOLUME_H = 49;
+
 const layer = css({ position: "absolute", inset: 0 });
 
 /**
- * LCD の中身。下半分を下へスワイプすると、設定が上から降りてくる。上へスワイプすると戻る。
- * 拍と音符の設定は下半分だけが入れ替わり、practice の設定は LCD 全体が入れ替わる。
+ * LCD の中身。インジケーターの下から LCD の下端までが1枚の面で、そこを下へスワイプすると設定が上から降りてくる。上へスワイプすると戻る。
+ * 拍と音符の設定はこの面だけが入れ替わり、practice の設定は LCD 全体が入れ替わる。
  * 設定を開いているあいだは、左右のスワイプでページを替える。短いタップは中のボタンにそのまま届く
  */
 export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, gauge, beat, practice }: Props) => {
@@ -51,9 +55,11 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	/** 指に付いて動いている量（null = 触っていない） */
 	const [drag, setDrag] = useState<number | null>(null);
 
-	const lower = lcd.h - lcd.gaugeTop;
+	const lower = lcd.faceH - lcd.gaugeTop;
 	/** 上下に入れ替わるページの移動量。カメラのために空けた上の余白も抜けるところまで動かす */
-	const full = lcd.h + lcd.top;
+	const full = lcd.faceH + lcd.top;
+
+	const bottom = lcd.faceH - VOLUME_H;
 
 	/** その向きに動かしたときにすること。行き先がなければ null */
 	const target = (a: Axis, d: number): (() => void) | null => {
@@ -119,8 +125,7 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 	return (
 		<div
 			className={css({ position: "absolute", inset: 0, touchAction: "none" })}
-			// 上の余白には、入れ替わる途中のページがはみ出してよい
-			style={{ clipPath: `inset(${-lcd.top}px 0 0)`, WebkitTouchCallout: "none" }}
+			style={{ WebkitTouchCallout: "none" }}
 			onPointerDown={(e) => {
 				if (!e.isPrimary || e.button !== 0) return;
 				swallow.current = false;
@@ -159,33 +164,39 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 				swallow.current = false;
 			}}
 		>
-			<div className={layer} style={place(main[0], main[1])}>
-				<div className={layer} inert={panel === "sets"}>
-					{indicator}
-				</div>
-				{/* インジケーターと下半分の境の線。すき間のまん中に引く */}
-				<div
-					className={css({ position: "absolute", left: "12px", right: "12px", borderTop: "0.5px solid rgba(255,255,255,0.4)", pointerEvents: "none" })}
-					style={{ top: (lcd.indicatorBottom + lcd.gaugeTop) / 2 }}
-				/>
-				<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden" })} style={{ top: lcd.gaugeTop }}>
-					<div className={layer} style={place(0, stack)}>
-						<div className={layer} style={{ top: -lower, bottom: lower }} inert={panel !== "beat"}>
-							{beat}
-						</div>
-						<div className={layer} inert={panel !== null}>
-							{gauge}
+			{/* 上の余白には、入れ替わる途中のページがはみ出してよい。切り抜いた所は触れなくなるので、指を受ける親ではなくここで切る */}
+			<div
+				className={layer}
+				style={{ clipPath: `polygon(0 ${-lcd.top}px, 100% ${-lcd.top}px, 100% ${bottom}px, ${SEG_W}px ${bottom}px, ${SEG_W}px ${lcd.h}px, 0 ${lcd.h}px)` }}
+			>
+				<div className={layer} style={place(main[0], main[1])}>
+					<div className={layer} inert={panel === "sets"}>
+						{indicator}
+					</div>
+					{/* インジケーターと下半分の境の線。すき間のまん中に引く */}
+					<div
+						className={css({ position: "absolute", left: "12px", right: "12px", borderTop: "0.5px solid rgba(255,255,255,0.4)", pointerEvents: "none" })}
+						style={{ top: (lcd.indicatorBottom + lcd.gaugeTop) / 2 }}
+					/>
+					<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden" })} style={{ top: lcd.gaugeTop }}>
+						<div className={layer} style={place(0, stack)}>
+							<div className={layer} style={{ top: -lower, bottom: lower }} inert={panel !== "beat"}>
+								{beat}
+							</div>
+							<div className={layer} inert={panel !== null}>
+								{gauge}
+							</div>
 						</div>
 					</div>
 				</div>
-			</div>
-			<div className={layer} style={place(prac[0], prac[1])} inert={panel !== "sets"}>
-				{practice}
+				<div className={layer} style={place(prac[0], prac[1])} inert={panel !== "sets"}>
+					{practice}
+				</div>
 			</div>
 
 			{/* いまのページ。開けないページは暗くする */}
 			{panel && (
-				<div className={css({ position: "absolute", left: 0, right: 0, bottom: "6px", display: "flex", justifyContent: "center", gap: "5px", pointerEvents: "none" })} aria-hidden>
+				<div className={css({ position: "absolute", left: 0, right: 0, display: "flex", justifyContent: "center", gap: "5px", pointerEvents: "none" })} style={{ top: lcd.h - 9 }} aria-hidden>
 					{PAGES.map((p) => (
 						<span
 							key={p}

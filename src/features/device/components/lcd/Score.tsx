@@ -32,7 +32,8 @@ export const Score = (props: LcdContentProps) => {
 	const { panel, selected, onSelect, settings, playback, elapsed, onReset } = props;
 	const lcd = useLcd();
 	const areaH = lcd.h - lcd.gaugeTop - 23;
-	const stripH = Math.min(STRIP_H, areaH - 62);
+	// ふだんは、ループごとの BPM を帯の中に書いて、その行のぶんも帯に使う
+	const stripH = Math.min(STRIP_H, areaH - (panel ? 62 : 42));
 	const editing = panel === "sets";
 	const sel = (id: ParamId) => editing && selected === id;
 	const pick = (id: ParamId) => editing && onSelect(id);
@@ -148,11 +149,12 @@ export const Score = (props: LcdContentProps) => {
 				)}
 			</div>
 
-			{/* ループごとの BPM。タップで bpm step */}
-			<button
+			{/* ループごとの BPM。タップで bpm step。BPM が変わらないときは、左下の7セグと同じなので出さない */}
+			{(panel || s.bpmStep !== 0) && <button
 				type="button"
 				onClick={() => pick("bpmStep")}
-				className={cx(plain, css({ position: "relative", h: "12px", w: "full", cursor: editing ? "pointer" : "default" }))}
+				className={cx(plain, css({ position: "relative", h: "12px", w: "full", flexShrink: 0 }))}
+				style={panel ? { cursor: editing ? "pointer" : "default" } : { marginTop: -17, left: 3, cursor: "default", pointerEvents: "none" }}
 			>
 				{bpms.map((bpm, i) =>
 					i % labelEvery === 0 || i === n - 1 ? (
@@ -169,7 +171,7 @@ export const Score = (props: LcdContentProps) => {
 						</span>
 					) : null,
 				)}
-			</button>
+			</button>}
 
 			{/* 下の行: 編集中は項目と値、ふだんは位置 */}
 			<div className={css({ display: "flex", gap: "12px", alignItems: "baseline", h: "16px", mt: "auto" })}>

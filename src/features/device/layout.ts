@@ -90,10 +90,10 @@ export const layoutOf = ({ w, h, safeTop }: Viewport, minTop: number): Layout =>
 
 export const LayoutContext = createContext<Layout>(layoutOf({ w: 402, h: 874, safeTop: 0 }, 0));
 
-/** 計器の高さ。採用した組み合わせは低く詰めて、そのぶんインジケーターを広げる。比較用の案は中身の背が高い */
+/** 計器の高さ（下の帯の上まで）。採用した組み合わせは下の帯と1枚の面として詰めて並べ、そのぶんインジケーターを広げる。比較用の案は中身の背が高い */
 const gaugeH = (t: Tune) => {
 	if (t.lcdConcept !== "score") return 176;
-	return t.bareLcd === "sweep" && t.setsLcd === "score" && t.editLcd === "ladder" ? 137 : 157;
+	return t.bareLcd === "sweep" && t.setsLcd === "score" && t.editLcd === "ladder" ? 120 : 157;
 };
 
 /** 全体の拡大率（root 座標 → 画面の px） */
@@ -105,10 +105,10 @@ export const useLcdFace = () => {
 	return { left: x + RIM.x, top: RIM.top, w: lcd.w, h: lcd.h, path: lcdBg(lcd.w, lcd.h) };
 };
 
-/** LCD の中身（インジケーターと計器）を置く範囲。top は LCD の上端から。gaugeTop = 計器（拍の下の表示）が始まる高さ、indicatorBottom = インジケーターを描いてよい下端 */
+/** LCD の中身（インジケーターと計器）を置く範囲。top は LCD の上端から。gaugeTop = 計器（拍の下の表示）が始まる高さ、indicatorBottom = インジケーターを描いてよい下端、faceH = LCD の下端までの高さ（7セグと音量の帯、右の張り出しを含む） */
 export const useLcd = () => {
 	const { lcd } = useContext(LayoutContext);
 	const tune = useTune();
 	const gaugeTop = lcd.bodyH - gaugeH(tune);
-	return { top: lcd.bodyTop, w: lcd.w, h: lcd.bodyH, gaugeTop, indicatorBottom: gaugeTop - GAUGE_GAP };
+	return { top: lcd.bodyTop, w: lcd.w, h: lcd.bodyH, faceH: lcd.h - lcd.bodyTop, gaugeTop, indicatorBottom: gaugeTop - GAUGE_GAP };
 };

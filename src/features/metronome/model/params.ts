@@ -232,10 +232,11 @@ export const PARAMS: Record<ParamId, ParamDef> = {
 /** LCD に開く設定画面。beat = 拍と音符 / sets = practice（設定モードの中で左右に並ぶ） */
 export type LcdPanel = "beat" | "sets";
 
+/** 画面の並び。右の列ほどメーターを下まで伸ばせるので、段の多い beats と subdivision を右に置く */
 export const PANEL_ROWS: Record<LcdPanel, ParamId[]> = {
-	beat: ["beatsPerBar", "beatUnit", "subdivision", "voice", "indicatorView"],
+	beat: ["indicatorView", "voice", "beatUnit", "beatsPerBar", "subdivision"],
 	sets: ["playBars", "restBars", "loops", "bpmStep", "repeat"],
 };
 
 /** 設定画面を開いたときに最初に選ぶ項目 */
-export const firstParam = (panel: LcdPanel): ParamId => PANEL_ROWS[panel][0];
+export const firstParam = (panel: LcdPanel): ParamId => (panel === "beat" ? "beatsPerBar" : PANEL_ROWS[panel][0]);

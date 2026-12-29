@@ -232,8 +232,8 @@ const BarWindow = ({ p }: { p: LcdContentProps }) => (
 	</>
 );
 
-/** 弧と時計を、計器の範囲の上端から少し離す */
-export const SWEEP_TOP = 4;
+/** 弧と時計の位置。計器の範囲の上端から */
+export const SWEEP_TOP = 0;
 
 const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean }) => {
 	const scale = window ? SCALE_LOW : SCALE;

@@ -29,6 +29,8 @@ export const BpmView = ({
 			display: "flex",
 			alignItems: "flex-end",
 			gap: "6.88px",
+			// スワイプは下の面（LcdPager）が受ける
+			pointerEvents: "none",
 		})}
 		style={{ bottom: LCD_STEP + 14 }}
 	>

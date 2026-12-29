@@ -174,6 +174,12 @@ const App = () => {
 										isRest={m.playback.isRest}
 									/>
 								}
+								status={
+									<>
+										<Specs settings={m.settings} />
+										<BarCounter playback={m.playback} playing={m.playing} />
+									</>
+								}
 								foot={
 									<>
 										<BpmView
@@ -182,9 +188,6 @@ const App = () => {
 											note={active === "bpm" || active === "beatUnit" ? m.settings.beatUnit : undefined}
 											color={accent}
 										/>
-										{/* 設定中は同じ値が上に出ていて、単位の文字も長くなるので出さない */}
-										{!panel && <Specs settings={m.settings} />}
-										<BarCounter playback={m.playback} playing={m.playing} />
 										<LcdVolume value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 									</>
 								}

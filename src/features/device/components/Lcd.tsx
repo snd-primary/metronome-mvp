@@ -34,6 +34,8 @@ import { RunGauge } from "./lcd/Run";
 type Props = {
 	/** 上側に置く拍のインジケーター */
 	indicator: ReactNode;
+	/** 計器と一緒に動くもの（拍子などと小節のカウンター）。LCD の下端を基準に置く */
+	status: ReactNode;
 	/** 下側にいつも出しておくもの（7セグと音量） */
 	foot: ReactNode;
 	playing: boolean;
@@ -66,8 +68,9 @@ const SOFT = "blur(0.28px)";
 const REFLECTOR = "#e4ecda";
 
 // 1枚の LCD。画面の上端まで伸びていて、カメラが被る高さは空けておく。
-// 中身（useLcd の範囲）は、ふだんは上に拍のインジケーター、下に計器（gaugeTop から）。その下に foot を固定で置く。
-// 下半分を下へスワイプすると設定が降りてきて、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
+// 中身（useLcd の範囲）は、ふだんは上に拍のインジケーター、下に計器（gaugeTop から LCD の下端までの1枚の面）。
+// 7セグと音量（foot）だけは、設定を開いても動かさずに上に重ねておく。
+// 計器の面を下へスワイプすると設定が降りてきて、左右のスワイプで拍と音符 / practice のページを替える（LcdPager）
 export const Lcd = (props: Props) => {
 	const { settings, panel } = props;
 	const tune = useTune();
@@ -77,7 +80,7 @@ export const Lcd = (props: Props) => {
 	const pracLcd = practicing && panel === null ? tune.pracLcd : "off";
 	const ground = panel ? tune.lcdEditBg : pracLcd === "tint" ? tune.pracTint : "black";
 	const lcd = useLcdFace();
-	const { top: bodyTop, h: bodyH, gaugeTop } = useLcd();
+	const { top: bodyTop, h: bodyH, faceH, gaugeTop } = useLcd();
 	const film = tune.lcdWear > 0 || tune.lcdGlare > 0;
 	const soft = film && tune.lcdCell > 0;
 	const cellFilter = [soft && SOFT, tune.lcdGlare > 0 && GHOST].filter(Boolean).join(" ");
@@ -97,7 +100,7 @@ export const Lcd = (props: Props) => {
 					<path d={lcd.path} style={{ fill: ground, transition: "fill 220ms ease-out" }} />
 				</svg>
 				<div ref={cell} className={css({ position: "absolute", inset: 0 })} style={{ filter: cellFilter || undefined, clipPath: `path("${lcd.path}")` }}>
-					<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: bodyTop, height: bodyH }}>
+					<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: bodyTop, height: faceH }}>
 						<LcdPager
 							panel={panel}
 							isLocked={props.isLocked}
@@ -105,14 +108,19 @@ export const Lcd = (props: Props) => {
 							onOpen={props.onOpen}
 							onClose={props.onClose}
 							indicator={props.indicator}
-							gauge={<Centered><Gauge {...props} panel={null} /></Centered>}
-							beat={<Centered><Gauge {...props} panel="beat" /></Centered>}
+							gauge={
+								<>
+									<Centered h={bodyH - gaugeTop}><Gauge {...props} panel={null} /></Centered>
+									{props.status}
+								</>
+							}
+							beat={<Centered h={bodyH - gaugeTop}><Gauge {...props} panel="beat" /></Centered>}
 							practice={
 								concept === "score" && tune.editLcd === "ladder" ? (
-									<Centered><PracticePage {...props} panel="sets" /></Centered>
+									<Centered h={bodyH}><PracticePage {...props} panel="sets" /></Centered>
 								) : (
-									<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0 })} style={{ top: gaugeTop / 2 }}>
-										<Centered><Gauge {...props} panel="sets" /></Centered>
+									<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: gaugeTop / 2 }}>
+										<Centered h={bodyH - gaugeTop / 2}><Gauge {...props} panel="sets" /></Centered>
 									</div>
 								)
 							}
@@ -132,9 +140,9 @@ export const Lcd = (props: Props) => {
 	);
 };
 
-/** 計器と設定は決まった幅で描く。LCD が横に伸びたときは中央に置く */
-const Centered = ({ children }: { children: ReactNode }) => (
-	<div className={css({ position: "absolute", top: 0, bottom: 0, left: "50%" })} style={{ width: GAUGE_W, marginLeft: -GAUGE_W / 2 }}>
+/** 計器と設定は決まった幅で描く。LCD が横に伸びたときは中央に置く。h = 7セグの帯の上までの高さ */
+const Centered = ({ h, children }: { h: number; children: ReactNode }) => (
+	<div className={css({ position: "absolute", top: 0, left: "50%" })} style={{ height: h, width: GAUGE_W, marginLeft: -GAUGE_W / 2 }}>
 		{children}
 	</div>
 );

@@ -373,6 +373,12 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 	);
 };
 
+/** 並びの左端と、7セグの単位の文字（最長）が終わる位置。これより右の列は、7セグの横まで下へ伸ばす */
+const LADDER_X = 20;
+const SEG_END = 225;
+/** 下へ伸ばす長さ。音量の上で止める */
+const LADDER_EXTRA = 74;
+
 /** 縦メーターの並び。高さは、拍と音符のページでは下半分に合わせ、practice のページでは図の下いっぱい（h で渡す） */
 const LadderEdit = ({ p, rows, top = 8, h: fixed }: { p: Props; rows: ParamId[]; top?: number; h?: number }) => {
 	const lcd = useLcd();
@@ -380,14 +386,17 @@ const LadderEdit = ({ p, rows, top = 8, h: fixed }: { p: Props; rows: ParamId[];
 	const w = 350 / rows.length;
 	return (
 		<div
-			className={cx(text, css({ position: "absolute", left: "20px", w: "350px", display: "grid" }))}
-			style={{ top, height: h, gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
+			className={cx(text, css({ position: "absolute", w: "350px", display: "grid", alignItems: "start" }))}
+			style={{ left: LADDER_X, top, height: h, gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}
 		>
-			{rows.map((id, i) => (
-				<div key={id} className={css({ position: "relative", display: "grid" })} style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}>
-					<Ladder p={p} id={id} w={w} bottom={h - 1} />
-				</div>
-			))}
+			{rows.map((id, i) => {
+				const colH = LADDER_X + i * w > SEG_END ? h + LADDER_EXTRA : h;
+				return (
+					<div key={id} className={css({ position: "relative", display: "grid" })} style={{ height: colH, borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}>
+						<Ladder p={p} id={id} w={w} bottom={colH - 1} />
+					</div>
+				);
+			})}
 		</div>
 	);
 };
