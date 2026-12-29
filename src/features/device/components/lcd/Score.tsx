@@ -2,6 +2,7 @@ import { css, cx } from "../../../../../styled-system/css";
 import { PARAMS, type ParamId } from "../../../metronome/model/params";
 import { bpmForLoop } from "../../../metronome/model/sets";
 import { restFill, useTune } from "../../../../shared/tune/tune";
+import { useLcd } from "../../layout";
 import { derive, signed } from "./derive";
 import { ResetButton } from "./ResetButton";
 import { TimeReadout } from "./TimeReadout";
@@ -29,7 +30,8 @@ export const Score = (props: LcdContentProps) => {
 	const d = derive(props);
 	const { s } = d;
 	const { panel, selected, onSelect, settings, playback, elapsed, onReset } = props;
-	const areaH = 134;
+	const lcd = useLcd();
+	const areaH = lcd.h - lcd.gaugeTop - 23;
 	const stripH = Math.min(STRIP_H, areaH - 62);
 	const editing = panel === "sets";
 	const sel = (id: ParamId) => editing && selected === id;
@@ -44,7 +46,7 @@ export const Score = (props: LcdContentProps) => {
 	const bpms = Array.from({ length: n }, (_, i) => bpmForLoop(d.start, s, i));
 	const lo = Math.min(...bpms);
 	const hi = Math.max(...bpms);
-	const heightOf = (bpm: number) => (hi === lo ? 56 : 30 + ((bpm - lo) / (hi - lo)) * (stripH - 34));
+	const heightOf = (bpm: number) => (hi === lo ? Math.min(56, stripH) : 30 + ((bpm - lo) / (hi - lo)) * (stripH - 34));
 	const loopX = (i: number) => i * (d.len * unit + GAP);
 
 	// プレイヘッド（ループ内の位置まで）
@@ -70,9 +72,12 @@ export const Score = (props: LcdContentProps) => {
 							repeat {s.repeat ? "on" : "off"}
 						</Token>
 					)}
-					<span className={tiny}>
-						{settings.beatsPerBar} / {settings.beatUnit}
-					</span>
+					{/* ふだんは LCD の下の帯（Specs）に出ている */}
+					{panel && (
+						<span className={tiny}>
+							{settings.beatsPerBar} / {settings.beatUnit}
+						</span>
+					)}
 				</div>
 				<TimeReadout elapsed={elapsed} onReset={onReset}>
 					{(clock) => (

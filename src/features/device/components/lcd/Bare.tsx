@@ -13,7 +13,7 @@ import type { LcdContentProps } from "./types";
 /**
  * 素の状態（SETS なし・キーを開いていない）の LCD を計器らしくする案。
  * playground の look > bare lcd で切り替える。
- * - sweep: 車のメーター。インジケーターのすぐ下にステータス表示、その下に BPM の弧と時計（採用）。小節のカウンターは LCD の下の帯（BarCounter）
+ * - sweep: 車のメーター。BPM の弧と時計（採用）。拍子などのステータス（Specs）と小節のカウンター（BarCounter）は LCD の下の帯
  * - sweep-tape: sweep の左上に小節の物差しの小窓を足したもの（動きが多いため採用は保留）
  * - tape: 送り目盛り。小節の物差しが中央の指針の下を流れる
  * - panel: 小窓の集合。60秒の円形目盛りと、区切った窓
@@ -232,8 +232,8 @@ const BarWindow = ({ p }: { p: LcdContentProps }) => (
 	</>
 );
 
-/** 弧と時計を、上に置くステータスの行の分だけ下げる */
-export const SWEEP_TOP = 24;
+/** 弧と時計を、計器の範囲の上端から少し離す */
+export const SWEEP_TOP = 4;
 
 const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean }) => {
 	const scale = window ? SCALE_LOW : SCALE;
@@ -241,25 +241,6 @@ const Sweep = ({ window = false, ...p }: LcdContentProps & { window?: boolean })
 	const { bpm } = p.settings;
 	return (
 		<>
-			{/* ステータス: 文字だけ（枠はボタンと紛れる）。細い線で区切り、切ってあるものは斜線で消す */}
-			<div className={cx(text, css({ position: "absolute", left: "23px", top: "9px", w: "340px", display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }))}>
-				{specs(p).map((s, i) => (
-					<div
-						key={s.k}
-						className={css({ h: "16px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "9px", letterSpacing: "0.6px", color: "white" })}
-						style={{ borderLeft: i > 0 ? `0.5px solid ${DIM}` : undefined }}
-					>
-						<span className={css({ position: "relative" })}>
-							{s.k === SETS_NAME ? s.k : s.v}
-							{!s.on && (
-								<svg className={css({ position: "absolute", left: "-4px", top: "-1px", overflow: "visible" })} style={{ width: "calc(100% + 8px)", height: "calc(100% + 2px)" }} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="off">
-									<path d="M0 100L100 0" stroke="white" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-								</svg>
-							)}
-						</span>
-					</div>
-				))}
-			</div>
 			<div className={css({ position: "absolute", left: 0, right: 0 })} style={{ top: SWEEP_TOP, height: 180 }}>
 				<Canvas>
 					{scale.cells.map((c) => (

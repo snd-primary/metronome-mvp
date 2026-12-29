@@ -234,8 +234,6 @@ const ArcEdit = ({ p, rows }: { p: Props; rows: ParamId[] }) => {
 const LADDER = { top: 18, w: 14 };
 /** メーターをつかむまで押さえる時間（ms） */
 const GRAB_MS = 220;
-/** 縦メーターの並びの高さ。拍と音符のページは下半分、practice のページは図の下いっぱい */
-const LADDER_H = 131;
 const PRACTICE_LADDER_TOP = 138;
 /** 値を7セグで横に置ける列の幅。狭いときは項目名の下に文字で出し、メーターをその下から始める */
 const LADDER_ROOMY = 150;
@@ -261,6 +259,8 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 	const top = roomy ? LADDER.top : LADDER_TOP_NARROW;
 	const h = bottom - top;
 	const step = h / n;
+	// 段ごとに数字が出る細かい目盛り（beats）では、上下の数字がくっつかない大きさにする
+	const labelSize = n === s.n && n <= 12 ? Math.min(6.5, step * 0.85) : 6.5;
 	const seg = PARAMS[id].seg(PARAMS[id].get(p.settings));
 	const names = id === "voice" || id === "indicatorView" || id === "beatUnit" || id === "repeat";
 	const cells = Array.from({ length: n }, (_, i) => {
@@ -356,7 +356,7 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 								opacity={c.locked ? 0.35 : 1}
 							/>
 							{c.label && (
-								<text x={LADDER.w + 5} y={c.y + step / 2 + 2.3} fontSize={6.5} fill={c.lit && names ? color : "rgba(255,255,255,0.55)"}>
+								<text x={LADDER.w + 5} y={c.y + step / 2 + labelSize * 0.35} fontSize={labelSize} fill={c.lit && names ? color : "rgba(255,255,255,0.55)"}>
 									{c.label}
 								</text>
 							)}
@@ -373,7 +373,10 @@ const Ladder = ({ p, id, w, bottom }: { p: Props; id: ParamId; w: number; bottom
 	);
 };
 
-const LadderEdit = ({ p, rows, top = 8, h = LADDER_H }: { p: Props; rows: ParamId[]; top?: number; h?: number }) => {
+/** 縦メーターの並び。高さは、拍と音符のページでは下半分に合わせ、practice のページでは図の下いっぱい（h で渡す） */
+const LadderEdit = ({ p, rows, top = 8, h: fixed }: { p: Props; rows: ParamId[]; top?: number; h?: number }) => {
+	const lcd = useLcd();
+	const h = fixed ?? lcd.h - lcd.gaugeTop - 26;
 	const w = 350 / rows.length;
 	return (
 		<div

@@ -90,8 +90,11 @@ export const layoutOf = ({ w, h, safeTop }: Viewport, minTop: number): Layout =>
 
 export const LayoutContext = createContext<Layout>(layoutOf({ w: 402, h: 874, safeTop: 0 }, 0));
 
-/** 計器の高さ。score 以外の案は中身の背が高い */
-const gaugeH = (t: Tune) => (t.lcdConcept === "score" ? 157 : 176);
+/** 計器の高さ。採用した組み合わせは低く詰めて、そのぶんインジケーターを広げる。比較用の案は中身の背が高い */
+const gaugeH = (t: Tune) => {
+	if (t.lcdConcept !== "score") return 176;
+	return t.bareLcd === "sweep" && t.setsLcd === "score" && t.editLcd === "ladder" ? 137 : 157;
+};
 
 /** 全体の拡大率（root 座標 → 画面の px） */
 export const useScale = () => useContext(LayoutContext).scale;

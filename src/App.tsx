@@ -17,6 +17,7 @@ import { LcdVolume } from "./features/device/components/LcdVolume";
 import { CameraCutout } from "./features/device/components/CameraCutout";
 import { PlayButton, TapTempoButton } from "./features/device/components/PhysicalButtons";
 import { SpeakerHoles } from "./features/device/components/SpeakerHoles";
+import { Specs } from "./features/device/components/Specs";
 
 const readViewport = (): Viewport => ({
 	w: window.innerWidth,
@@ -181,6 +182,8 @@ const App = () => {
 											note={active === "bpm" || active === "beatUnit" ? m.settings.beatUnit : undefined}
 											color={accent}
 										/>
+										{/* 設定中は同じ値が上に出ていて、単位の文字も長くなるので出さない */}
+										{!panel && <Specs settings={m.settings} />}
 										<BarCounter playback={m.playback} playing={m.playing} />
 										<LcdVolume value={m.volume} steps={m.volumeSteps} onChange={m.setVolume} />
 									</>
