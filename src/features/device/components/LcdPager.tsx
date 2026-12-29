@@ -163,6 +163,11 @@ export const LcdPager = ({ panel, mode, isLocked, onOpen, onClose, indicator, ga
 				<div className={layer} inert={panel === "sets"}>
 					{indicator}
 				</div>
+				{/* インジケーターと下半分の境の線。すき間のまん中に引く */}
+				<div
+					className={css({ position: "absolute", left: "12px", right: "12px", borderTop: "0.5px solid rgba(255,255,255,0.4)", pointerEvents: "none" })}
+					style={{ top: (lcd.indicatorBottom + lcd.gaugeTop) / 2 }}
+				/>
 				<div className={css({ position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden" })} style={{ top: lcd.gaugeTop }}>
 					<div className={layer} style={place(0, stack)}>
 						<div className={layer} style={{ top: -lower, bottom: lower }} inert={panel !== "beat"}>
