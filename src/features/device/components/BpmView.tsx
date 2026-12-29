@@ -1,6 +1,7 @@
 import { css } from "../../../../styled-system/css";
 import { SevenSeg } from "../../../shared/ui/SevenSeg";
 import { LCD_STEP } from "../assets/shapes";
+import { NoteGlyph } from "./NoteGlyph";
 
 // LCD の左下。7セグは選択中の値、右下のラベルはその単位（通常は bpm）
 // 大きさは time の7セグとそろえる
@@ -11,10 +12,13 @@ export const FOOT_SEG_OFF = "rgba(255,255,255,0.15)";
 export const BpmView = ({
 	value,
 	unit,
+	note,
 	color = "white",
 }: {
 	value: string;
 	unit: string;
+	/** 1拍と数える音符（拍子の分母）。単位の上に出す。BPM と関係ない値のときは渡さない */
+	note?: number;
 	/** 値を選んでいるときは選択色 */
 	color?: string;
 }) => (
@@ -33,6 +37,9 @@ export const BpmView = ({
 		</div>
 		<p
 			className={css({
+				display: "flex",
+				flexDir: "column",
+				gap: "5px",
 				fontFamily: "michroma",
 				fontSize: "17px",
 				letterSpacing: "1.7px",
@@ -41,6 +48,7 @@ export const BpmView = ({
 			})}
 			style={{ color }}
 		>
+			{note !== undefined && <NoteGlyph unit={note} height={25} />}
 			{unit}
 		</p>
 	</div>
